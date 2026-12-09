@@ -636,7 +636,7 @@ function map(peek) {
   // depth lines, then routes
   const sd = R.seed >>> 0; let s = '';
   for (let i = 0; i < 9; i++) { const y0 = H * (i / 8), a = 18 + (sd >> i) % 22; let d = `M-10 ${y0}`; for (let x = 0; x <= W + 120; x += 120) d += ` q60 ${(x / 120 + i) % 2 ? a : -a} 120 ${((i * 7 + x / 120 * 5) % 9 - 4) * 2}`; s += `<path d="${d}" fill="none" stroke="#b3d0c4" stroke-width="${i % 3 ? 1.5 : 3}"/>`; }
-  for (let i = 0; i < 26; i++) s += `<text x="${(i * 197 + sd % 90) % W}" y="${(i * 131 + sd % 70) % H}" font-size="14" fill="#9fc0b4" font-family="Barlow Semi Condensed,sans-serif">${2 + (i * 7 + sd % 11) % 39}</text>`;
+  for (let i = 0; i < 26; i++) s += `<text x="${(i * 197 + sd % 90) % W}" y="${(i * 131 + sd % 70) % H}" font-size="14" fill="#9fc0b4" font-family="Alegreya Sans,sans-serif">${2 + (i * 7 + sd % 11) % 39}</text>`;
   const been = [...R.path], nx = UT.nextNodes(R), isN = n => nx.includes(n);
   const seg = (a, b, n1, n2) => {
     const [x1, y1] = a, [x2, y2] = b, i = been.findIndex(p => p[0] === n1.r && p[1] === n1.c), walked = i >= 0 && been[i + 1] && been[i + 1][0] === n2.r && (been[i + 1][1] === n2.c || n2.k === 'boss'), open = n1.r === R.row && n1.c === R.col && isN(n2);
