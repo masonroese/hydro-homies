@@ -104,6 +104,9 @@ function hurt(C, u, n, src, by) {
 function barbs(C, by) {
   if (C.pw.barbs && by && !by.dead && by.side === 'e') hurt(C, by, C.pw.barbs, 'barb');
 }
+// Beacon lost per point of damage to the house on tile i: 1, or more for the battle's landmark.
+function bldPer(C, i) { const d = C.bld && C.bld.i === i && UT.BLD[C.bld.id]; return d ? d.worth / d.hp : 1; }
+UT.bldPer = bldPer;
 function hurtHouse(C, x, y, n, by, tide) {
   const i = ix(x, y);
   if (C.SH[i]) { C.SH[i] = 0; ev(C, 'unshield', { x, y }); barbs(C, by); return; }
@@ -116,10 +119,11 @@ function hurtHouse(C, x, y, n, by, tide) {
   if (loss <= 0) return;
   C.H[i] -= loss;
   C.st.house += loss;
-  C.beacon = Math.max(0, C.beacon - loss);
+  const b = loss * bldPer(C, i);   // a landmark dims the Beacon by more per point
+  C.beacon = Math.max(0, C.beacon - b);
   const gone = C.H[i] <= 0;
   if (gone) { C.T[i] = GROUND; C.K[i] = 9; }
-  ev(C, 'house', { x, y, n: loss, gone });
+  ev(C, 'house', { x, y, n: loss, b, gone });
   if (C.beacon <= 0 && !C.over) C.over = 'lose';
 }
 // Damage whatever stands on a tile. opt.house === false spares houses.
@@ -506,7 +510,7 @@ function scoreAttack(C, u, it, x, y, claim) {
       else s += q.type === 'buoy' ? 5 : 1;
     } else if (C.T[i] === HOUSE) {
       const left = C.H[i] - (claim[i] || 0);
-      s += left > 0 ? 5.5 + Math.min(left, it.d) * 0.5 - (C.SH[i] ? 2 : 0) : 1;
+      s += left > 0 ? 5.5 + Math.min(left, it.d) * 0.5 - (C.SH[i] ? 2 : 0) + (bldPer(C, i) - 1) : 1;
     }
   }
   if (it.k === 'charge') {
@@ -947,6 +951,13 @@ UT.newCombat = o => {
     tough: e.tough || 0, mean: e.mean || 0, bossHp: e.bossHp || 0, over: null, log: null, kind: e.kind
   };
   const starts = UT.shuffle(C, UT.makeBoard(C, { houses: e.houses || 7, wet: (e.wet || 0) + (has(C, 'pump') ? 2 : 0) }));
+  // the landmark takes one house's place; the dry dock wants to be by the water
+  if (e.bld && UT.BLD[e.bld]) {
+    const hs = [], wet = [];
+    for (let i = 0; i < 64; i++) if (C.T[i] === HOUSE) { hs.push(i); if (DIRS.some(([dx, dy]) => on(i % N + dx, ((i / N) | 0) + dy) && C.T[ix(i % N + dx, ((i / N) | 0) + dy)] === WATER)) wet.push(i); }
+    const i = UT.pick(C, e.bld === 'drydock' && wet.length ? wet : hs);
+    C.H[i] = UT.BLD[e.bld].hp; C.bld = { id: e.bld, i };
+  }
   // wardens land on the near side, spread out where there is room
   let spots = [];
   for (const need of [3, 2, 1]) {

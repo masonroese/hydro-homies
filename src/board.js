@@ -136,7 +136,7 @@ const ANIM = {
   },
   async house(e) {
     const [x, y] = at(e.x, e.y); snd('house'); bang(11, .28, '#e8452f');
-    float(x, y - 60 * k, 'Beacon −' + e.n, '#ff8a6a', 1);
+    float(x, y - 60 * k, 'Beacon −' + (e.b || e.n), '#ff8a6a', 1);
     add(x, y - 18 * k, e.gone ? 26 : 12, { c: ['#efe6d0', '#c8452f', '#8f8577', '#ffd96a'], v: 230, r: 5.5 });
     add(x, y - 20 * k, 8, { c: 'rgba(90,86,80,.5)', v: 40, g: -50, r: 11, m: 1.3, grow: 1 });
     await wait(260);
@@ -417,12 +417,12 @@ function draw() {
   for (const [, kind, q] of L) if (kind) unit(q, live, F); else {
     const x = q % 8, y = q >> 3, X = px(x, y), Y = py(x, y), t = V.T[q];
     c.save(); c.translate(X, Y); c.scale(k, k);
-    if (t === HOUSE) { if (F && F.H[q] < (base || C).H[q]) c.translate(Math.sin(now * 38) * .7, 0); spr('h' + V.H[q] + V.K[q], g => A.house(g, V.H[q], V.K[q], B.act)); }
+    if (t === HOUSE) { if (F && F.H[q] < (base || C).H[q]) c.translate(Math.sin(now * 38) * .7, 0); if (!(C && C.bld && C.bld.i === q && landmark(C.bld.id))) spr('h' + V.H[q] + V.K[q], g => A.house(g, V.H[q], V.K[q], B.act)); }
     else if (t === ROCK) spr('r' + V.H[q] + V.K[q], g => A.rock(g, V.H[q], V.K[q] % 3, B.act));
     else if (t === REEDS) spr('w' + V.K[q], g => A.reeds(g, V.K[q], B.act));
     else if (V.K[q] === 9) spr('x', g => A.rubble(g));
     if (V.F[q]) for (const [a, b, s] of [[-14, -3, .62], [13, 0, .7], [0, 7, .85]]) { const f = 1 + Math.sin(now * 11 + a + q) * .13; fxProps(p => { c.save(); c.translate(a, b); c.scale(.9, f); c.globalAlpha = V.F[q] > 1 ? 1 : .65; p.flame(0, 0, s); c.restore(); }); }
-    if (t === HOUSE && V.SH[q]) fxProps(p => p.bubble(0, -18, 41));
+    if (t === HOUSE && V.SH[q]) houseBubble(C, q);
     c.restore();
   }
   if (live) overlays(U, C, base, F);
@@ -497,6 +497,21 @@ function drawBurrow(x, y) {
 
 // terrain sprites, cached
 const tc = new Map();
+// Landmark sprites (src/sprites/buildings), with each one's footprint centre and footprint width in sprite pixels
+// from footprints.json. A board tile is 92 units wide, so the lighthouse's 2-tile base is shrunk onto one tile.
+const BLDS = { lighthouse: [70, 143, 144], bar: [34, 41, 72], drydock: [34, 27, 72] }, bldIm = {};
+function landmark(id) {
+  let m = bldIm[id];
+  if (!m) { m = bldIm[id] = new Image(); m.src = 'src/sprites/buildings/' + id + '.png'; }
+  if (!m.complete || !m.naturalWidth) return false;
+  const f = BLDS[id], s = 92 / f[2]; c.drawImage(m, -f[0] * s, -f[1] * s, m.naturalWidth * s, m.naturalHeight * s);
+  return true;
+}
+// the shield bubble over a house tile, stretched tall for the lighthouse (drawn in tile units, origin at the tile centre)
+function houseBubble(C, q) {
+  if (C && C.bld && C.bld.i === q && C.bld.id === 'lighthouse') fxProps(p => { c.save(); c.translate(0, -52); c.scale(1.1, 1.75); p.bubble(0, 0, 41); c.restore(); });
+  else fxProps(p => p.bubble(0, -18, 41));
+}
 function spr(key, f) {
   const K = key + '|' + B.act;
   let im = tc.get(K);
