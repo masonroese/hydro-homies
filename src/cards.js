@@ -23,7 +23,8 @@ shove: { n: 'Shove', a: 'force', ty: 'A', r: 'b', c: 1, tg: STRIKE, v: [2, 1], v
   f: K => { const q = unitAt(K); UT.doomed(K.C, q, () => { H.atk(K, K.t.x, K.t.y, K.v[0]); H.push(K, q, K.t.dx, K.t.dy, K.v[1]); }); } },
 harpoon: { n: 'Harpoon', a: 'force', ty: 'A', r: 'b', c: 1, tg: LINE, v: [1, 1], vu: [2, 1],
   d: v => `Hit the first thing in a line for ${v[0]} and {pull} it ${v[1]}.`,
-  f: K => { const q = unitAt(K); ev(K, 'line'); H.atk(K, K.t.x, K.t.y, K.v[0]); if (q && UT.dist(q, K.u) > 1) H.push(K, q, -K.t.dx, -K.t.dy, K.v[1]); } },
+  // pulls even from point blank: an adjacent target is yanked into the warden and both take the collision
+  f: K => { const q = unitAt(K); ev(K, 'line'); UT.doomed(K.C, q, () => { H.atk(K, K.t.x, K.t.y, K.v[0]); H.push(K, q, -K.t.dx, -K.t.dy, K.v[1]); }); } },
 charge: { n: 'Depth Charge', a: 'force', ty: 'A', r: 'b', c: 1, tg: lob(), v: [1], vu: [2],
   d: v => `{Lob}. Deal ${v[0]}, then {push} everything beside it away 1.`,
   f: K => { lobEv(K, 'bomb'); H.atk(K, K.t.x, K.t.y, K.v[0]); ring(K, (x, y, dx, dy) => H.push(K, at(K.C, x, y), dx, dy, 1)); } },
