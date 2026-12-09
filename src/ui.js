@@ -109,7 +109,7 @@ function layout() {
     return;
   }
   if (w >= 1000) B.setArea({ x: 150, y: 60, w: w - 300, h: h - 60 - (h < 640 ? 104 : 142) });
-  else { const s = $('#side').getBoundingClientRect(), top = Math.max(120, s.top + Math.max(...['#turnbox', '#cast', '#goal'].map(q => $(q).offsetHeight)) + 4); B.setArea({ x: 4, y: top, w: w - 8, h: h - top - 262 - ($('#coach').hidden ? 0 : $('#coach').offsetHeight + 2) }); }
+  else { const s = $('#side').getBoundingClientRect(), top = Math.max(120, s.top + Math.max(...['#turnbox', '#goal'].map(q => $(q).offsetHeight)) + 4); B.setArea({ x: 4, y: top, w: w - 8, h: h - top - 262 - ($('#coach').hidden ? 0 : $('#coach').offsetHeight + 2) }); }
 }
 addEventListener('resize', () => { B.resize(); layout(); if (R && R.scr.k === 'map') map(); if (C && !busy) drawHand(); });
 
@@ -163,25 +163,20 @@ function update() {
 function sidebar() {
   const last = C.turn === C.limit;
   $('#turnbox').innerHTML = C.boss ? `<h2>Turn ${C.turn}</h2><span>${C.rage ? `Enraged: +${C.rage} damage` : C.turn < C.floodFrom ? `The tide rises on turn ${C.floodFrom}` : 'The tide is rising'}</span>` : `<h2>Turn ${C.turn} of ${C.limit}</h2><span>${last ? 'Last one' : 'or clear the shore'}</span>`;
-  const F = pre ? pre.F : fc, base = pre ? pre.D : C, li = [];
-  if (F) {
-    if (base.over === 'win' || F.over === 'win' && C.boss) li.push(['The battle is won', '', 'good']);
-    else {
-      const db = F.beacon - C.beacon;
-      li.push(db < 0 ? ['Beacon', String(db).replace('-', '−'), 'bad'] : ['Houses', 'safe', 'good']);
-      for (const w of UT.wardens(C)) { const q = F.units.find(x => x.id === w.id); if (!q) li.push([UT.W[w.type].n, 'goes down', 'bad']); else if (q.hp < w.hp) li.push([UT.W[w.type].n, '−' + (w.hp - q.hp), 'bad']); }
-      const gone = UT.monsters(C).filter(m => !F.units.some(q => q.id === m.id)).length;
-      if (gone) li.push(['Monsters lost', gone, 'good']);
-    }
+  // the bonus objective and weather: a small chip of icons that opens into the full text
+  let rows = '', chips = '';
+  if (node.bounty) {
+    const b = UT.BOUNTY[node.bounty], [a, z] = b.f(C), done = a >= z && !b.end, miss = b.end && node.bounty === 'safe' && !a;
+    rows += `<div class="row${done ? ' done' : ''}"><img src="${prizeIcon(node.prize)}" alt=""><span><b>${b.d}</b><br>${done ? 'Done' : b.end ? (miss ? 'Missed' : 'Bounty') : `${Math.min(a, z)} of ${z}`}</span></div>`;
+    chips += `<span class="gi${done ? ' done' : ''}"><img src="${prizeIcon(node.prize)}" alt=""><i>${done ? '✓' : miss ? '✗' : b.end ? '' : `${Math.min(a, z)}/${z}`}</i></span>`;
   }
-  $('#cast').className = pre ? 'pre' : '';
-  $('#cast').innerHTML = `<h3>${pre ? 'After this, at end of turn' : 'If you end the turn now'}</h3><ul>${li.map(l => `<li class="${l[2]}"><span>${l[0]}</span><b>${l[1]}</b></li>`).join('')}</ul>`;
-  let g = '';
-  if (node.bounty) { const b = UT.BOUNTY[node.bounty], [a, z] = b.f(C), done = a >= z && !b.end; g += `<div class="row${done ? ' done' : ''}"><img src="${prizeIcon(node.prize)}" alt=""><span><b>${b.d}</b><br>${done ? 'Done' : b.end ? (node.bounty === 'safe' && !a ? 'Missed' : 'Bounty') : `${Math.min(a, z)} of ${z}`}</span></div>`; }
-  if (C.weather) g += `<div class="row"><img src="${img('m', C.weather)}" alt=""><span><b>${UT.WEATHER[C.weather][0]}</b><br>${UT.WEATHER[C.weather][1]}</span></div>`;
-  else if (C.env && C.env.rise) g += `<div class="row"><img src="${img('m', 'tide')}" alt=""><span><b>Rising tide</b><br>Marked tiles go under when you end your turn.</span></div>`;
-  $('#goal').innerHTML = g;
+  if (C.weather) { rows += `<div class="row"><img src="${img('m', C.weather)}" alt=""><span><b>${UT.WEATHER[C.weather][0]}</b><br>${UT.WEATHER[C.weather][1]}</span></div>`; chips += `<span class="gi"><img src="${img('m', C.weather)}" alt=""></span>`; }
+  else if (C.env && C.env.rise) { rows += `<div class="row"><img src="${img('m', 'tide')}" alt=""><span><b>Rising tide</b><br>Marked tiles go under when you end your turn.</span></div>`; chips += `<span class="gi"><img src="${img('m', 'tide')}" alt=""></span>`; }
+  const open = !!meta.seen.goalOpen, G = $('#goal');
+  G.classList.toggle('open', open);
+  G.innerHTML = rows ? `<button class="gtog" type="button" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Show'} the bonus objective">${chips}<b class="chev"></b></button><div class="gbody">${rows}</div>` : '';
 }
+$('#goal').addEventListener('click', e => { if (!e.target.closest('.gtog')) return; meta.seen.goalOpen = meta.seen.goalOpen ? 0 : 1; saveMeta(); snd('ui'); sidebar(); });
 const prizeIcon = p => p === 'bottle' ? img('b', 'rum') : img('m', p === 'beacon' ? 'beacon' : 'pearl');
 const prizeText = p => ({ pearls: '20 pearls', bottle: 'a bottle', beacon: '1 Beacon' })[p];
 const faces = {};
@@ -443,7 +438,7 @@ const STEPS = [
   ['move', () => 'Each warden walks once a turn. Pick one, then tap a pale tile.', () => UT.wardens(C).some(w => w.moved)],
   ['card', () => 'Now pick a card. <b>Any warden can play any card</b>, so where you stand decides what it can do.', () => !!sel || C.st.cards > 0],
   ['aim', () => 'Hold over a yellow tile to see exactly what will happen. Attacks move with the monster, so a <b>push</b> makes it miss. Or hit its friend.', () => C.st.cards > 0],
-  ['cast', () => 'The forecast always tells you how the turn will end. When it looks good, end the turn.', () => !!meta.seen.ended],
+  ['cast', () => 'Red tiles and blinking health show how the turn will end. When it looks good, end the turn.', () => !!meta.seen.ended],
   ['clear', () => 'Last thing: monsters shoved into the <b>sea</b> are gone, however tough. Clear the shore and you win early.', () => false, 'Right']
 ];
 function coach() { const e = $('#coach'), was = e.offsetHeight; coachStep(e); if (innerWidth < 1000 && e.offsetHeight !== was) layout(); }
@@ -551,7 +546,7 @@ function resume(sv) {
 }
 function how() {
   over.hidden = false; over.scrollTop = 0;
-  const I = [['m', 'fight', 'Read the red tiles', 'Monsters show exactly what they will hit. Nothing is random once you can see it, and the forecast adds it all up.'], ['m', 'beacon', 'Guard the houses', 'Each hit on a house dims the Beacon. It carries over between battles. At 0, the run is over.'], ['m', 'card', 'Any warden, any card', 'Play cards through whoever is best placed. Each warden also walks once a turn and has a talent of their own.'], ['m', 'push', 'Push beats punch', 'Attacks move with the monster. Push it and it misses, or bites its neighbour. Run it into something and both get hurt.'], ['m', 'swept', 'Use the sea', 'A monster pushed into deep water is gone, whatever its health. Floating ones don\'t care.'], ['m', 'map', 'Build a deck', 'Win cards, relics and bottles on the way along three coasts. Hold out until the turn limit, or clear the shore to win early.'], ['m', 'coin', 'Earn coins', 'Finishing a run, completing bounties and ticking off objectives all pay coins. Coins are yours to keep, win or lose, and unlock new crews.'], ['m', 'lock', 'Eight crews', 'Three are ready now. The other five each bring their own wardens, talents, relic and starting deck.']];
+  const I = [['m', 'fight', 'Read the red tiles', 'Monsters show exactly what they will hit. Nothing is random once you can see it, and blinking health shows who gets hurt.'], ['m', 'beacon', 'Guard the houses', 'Each hit on a house dims the Beacon. It carries over between battles. At 0, the run is over.'], ['m', 'card', 'Any warden, any card', 'Play cards through whoever is best placed. Each warden also walks once a turn and has a talent of their own.'], ['m', 'push', 'Push beats punch', 'Attacks move with the monster. Push it and it misses, or bites its neighbour. Run it into something and both get hurt.'], ['m', 'swept', 'Use the sea', 'A monster pushed into deep water is gone, whatever its health. Floating ones don\'t care.'], ['m', 'map', 'Build a deck', 'Win cards, relics and bottles on the way along three coasts. Hold out until the turn limit, or clear the shore to win early.'], ['m', 'coin', 'Earn coins', 'Finishing a run, completing bounties and ticking off objectives all pay coins. Coins are yours to keep, win or lose, and unlock new crews.'], ['m', 'lock', 'Eight crews', 'Three are ready now. The other five each bring their own wardens, talents, relic and starting deck.']];
   over.innerHTML = ''; const s = el('sheet', `<h1>How to play</h1><div class="how">${I.map(i => `<div><img src="${img(i[0], i[1])}" alt=""><span><b>${i[2]}</b>${i[3]}</span></div>`).join('')}</div><p class="sub">Keys: 1 to 9 pick a card, Q W E pick a warden, Space ends the turn, Z undoes, Esc lets go. You can also drag cards onto the shore.</p>`), b = el('btn red', 'Close', 'button');
   b.onclick = () => { over.hidden = true; snd('ui'); }; s.append(b); over.append(s);
 }

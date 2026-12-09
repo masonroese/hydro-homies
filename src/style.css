@@ -59,13 +59,15 @@ p{margin:0}
 #turnbox{display:block}
 #turnbox h2{font-size:27px;font-weight:400}
 #turnbox span{font-size:15px;color:var(--foam)}
-#cast h3,#goal h3{font:400 19px/1.1 var(--head);margin-bottom:4px}
-#cast ul{list-style:none;margin:0;padding:0;font-size:16px;display:grid;gap:1px}
-#cast li{display:flex;justify-content:space-between;gap:8px}
-#cast li b{font-weight:700;white-space:nowrap}
-#cast .bad{color:#ff9a85}#cast .good{color:#a5f0a8}
-#cast.pre{border-color:var(--gold)}
-#goal{font-size:15px;color:var(--foam)}
+#goal{font-size:15px;color:var(--foam);position:relative;padding:0!important;justify-self:end}
+#goal h3{font:400 19px/1.1 var(--head);margin-bottom:4px}
+.gtog{display:flex;align-items:center;gap:8px;background:none;border:0;color:inherit;font:700 16px var(--body);padding:5px 9px;cursor:pointer}
+.gtog .gi{display:flex;align-items:center;gap:3px}.gtog .gi i{font-style:normal;color:var(--enamel)}.gtog .gi.done i{color:#a5f0a8}
+.gtog img{width:28px;height:28px}
+.gtog .chev{width:9px;height:9px;border:solid var(--foam);border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+#goal.open .chev{transform:translateY(2px) rotate(-135deg)}
+.gbody{display:none;position:absolute;top:calc(100% + 6px);right:-2.5px;width:240px;background:rgba(10,36,42,.96);border:2.5px solid var(--ink);border-radius:9px;padding:9px 12px;z-index:3}
+#goal.open .gbody{display:block}
 #goal .row{flex-wrap:nowrap;justify-content:flex-start;gap:8px}
 #goal .row+.row{margin-top:7px;padding-top:7px;border-top:1.5px solid #20545c}
 #goal img{width:30px;height:30px;flex:none}
@@ -308,11 +310,11 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
   #relics img{width:32px;height:32px}
   .bot{width:36px;height:42px}.bot img{width:32px;height:32px}
   .round{width:42px}
-  #side{left:9px;right:9px;top:66px;width:auto;grid-template-columns:auto minmax(0,1.1fr) minmax(0,1.3fr);gap:6px;align-items:stretch}
+  #side{left:9px;right:9px;top:66px;width:auto;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:start}
+  #goal{grid-column:1;grid-row:1;justify-self:start}#goal .gbody{left:-2.5px;right:auto}
+  #turnbox{grid-column:3;grid-row:1;text-align:right}
   #side>div{padding:6px 10px}
-  #turnbox{display:block}#turnbox h2{font-size:23px;white-space:nowrap}#turnbox span{text-align:left;font-size:13.5px;display:block}
-  #cast h3,#goal h3{font-size:17px;margin-bottom:1px}
-  #cast ul{font-size:14.5px}#goal{font-size:14px;line-height:1.2}
+  #turnbox{display:block}#turnbox h2{font-size:23px;white-space:nowrap}#turnbox span{font-size:13.5px;display:block}
   #goal img{width:24px;height:24px}
   #goal .row+.row{margin-top:3px;padding-top:3px}
   #inspect{position:absolute;right:0;top:calc(100% + 6px);width:230px}
@@ -364,7 +366,6 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
   .cards{gap:16px 12px}.cards.big .card{--w:140px}.cards .card,.grid .card{--w:132px}
   .scene .pic{height:140px}.scene .bd{padding:14px 16px 18px}
   .storm div{min-width:0;width:190px}
-  #goal .row+.row{display:none}
 }
 @media(max-height:640px) and (min-width:1000px){
   #crew{bottom:124px}.war{height:50px}#orb{width:72px;height:72px}#orb b{font-size:32px}.pile{height:54px}
