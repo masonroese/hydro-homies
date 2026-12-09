@@ -6,6 +6,11 @@ const UT = G.UT, A = UT.ART, { N, DIRS, GROUND, WATER, ROCK, HOUSE, REEDS, ix, o
 const B = UT.BOARD = { speed: 1, calm: false };
 // Units on the board are drawn at this share of their full size.
 const SPR = .8;
+// A shield bubble around a unit at (X, feetY), drawn at scale s: an oval tall and wide enough to hold the whole sprite.
+function shieldAround(type, X, feetY, s, grow) {
+  const top = A.TOP[type] || 60, ry = top * .56 + 4, rx = Math.max(31 * (A.WIDE[type] || 1), ry * .8), g = grow || 1;
+  c.save(); c.translate(X, feetY - (ry - 7) * s); c.scale(s * rx / ry * g, s * g); fxProps(p => p.bubble(0, 0, ry)); c.restore();
+}
 let cv, c, W = 0, H = 0, dpr = 1, hw = 50, hh = 25, k = 1, ox = 0, oy = 0, now = 0, last = 0;
 let V = null;                       // what is on screen right now
 let ground = null, groundKey = '';
@@ -138,7 +143,13 @@ const ANIM = {
   },
   async beacon(e) { snd('heal'); float(W / 2, 110, 'Beacon +' + e.n, '#ffe27a', 1); await wait(150); },
   async rock(e) { const [x, y] = at(e.x, e.y); snd('crack'); add(x, y - 14 * k, e.gone ? 16 : 7, { c: ['#8a948c', '#6b756e'], v: 150 }); await wait(70); },
-  async shield(e) { const [x, y] = at(e.x, e.y); snd('shield'); fx(300, t => { c.globalAlpha = 1 - t * .6; fxProps(p => p.bubble(x, y - 22 * k, (46 - 16 * ease(t)) * k)); c.globalAlpha = 1; }); await wait(140); },
+  async shield(e) {
+    const [x, y] = at(e.x, e.y), v = e.id != null && V.units.get(e.id); snd('shield');
+    // a unit's bubble starts wide and settles onto it; a house keeps the round one
+    if (v) fx(300, t => { c.globalAlpha = 1 - t * .6; shieldAround(v.s.type, x, y + 6 * k, k * SPR, 1.4 - .4 * ease(t)); c.globalAlpha = 1; });
+    else fx(300, t => { c.globalAlpha = 1 - t * .6; fxProps(p => p.bubble(x, y - 22 * k, (46 - 16 * ease(t)) * k)); c.globalAlpha = 1; });
+    await wait(140);
+  },
   async unshield(e) { const [x, y] = at(e.x, e.y); snd('unshield'); add(x, y - 24 * k, 14, { c: ['#e6fbff', '#9fdcf0'], v: 190, r: 4 }); float(x, y - 60 * k, 'Blocked', '#9fe4f6'); bang(2); await wait(150); },
   async burn(e) { const [x, y] = at(e.x, e.y); snd('fire'); add(x, y - 18 * k, 10, { up: 1, c: ['#ff8a2a', '#ffd35a'], v: 110, g: -60, m: .6 }); await wait(70); },
   async fire(e) { const [x, y] = at(e.x, e.y); snd('fire'); add(x, y, 10, { up: 1, c: ['#f0652a', '#ffd35a'], v: 120, g: -50, w: 34 }); await wait(45); },
@@ -521,7 +532,7 @@ function unit(v, live, F) {
   if (u.stun) { c.save(); c.translate(X, y - ((A.TOP[u.type] || 60) - 2) * s); c.scale(k, k); c.rotate(Math.sin(now * 3) * .12); fxProps(p => p.stars(0, 0)); c.restore(); }
   if (u.burn) { c.save(); c.translate(X + 13 * s * big, y - 2 * k); c.scale(k, k * (1 + Math.sin(now * 12 + v.ph) * .14)); fxProps(p => p.flame(0, 0, .8)); c.restore(); }
   if (u.crack) { c.save(); c.translate(X - 4 * s, y - 24 * s); c.scale(s * .62, s * .62); fxProps(p => p.cracks(0, 0, 1)); c.restore(); }
-  if (u.shield) { c.save(); c.translate(X, y - 27 * s); c.scale(s, s); fxProps(p => p.bubble(0, 0, 33 * Math.max(1, big * .95))); c.restore(); }
+  if (u.shield) shieldAround(u.type, X, y, s);
   if (v.a > .5 && !v.clip && !B.ui.demo) pips(v, X, y - (A.TOP[u.type] || 60) * s - (u.stun ? 15 * k : 5 * k), F, can);
 }
 // Health: solid pips are what is left after the forecast, blinking ones are about to go.
@@ -575,7 +586,7 @@ function overlays(U, C, base, F) {
       if (gone) { c.save(); c.translate(X, Y - 24 * k); c.scale(k, k); if (gone.how === 'swept') fxProps(q => q.splash(0, 22, .8)); for (const [w, f] of [[11, INK], [6, u.side === 'w' ? '#ff6a50' : '#fff']]) { c.strokeStyle = f; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(-12, -12); c.lineTo(12, 12); c.moveTo(12, -12); c.lineTo(-12, 12); c.stroke(); } c.restore(); }
       else if (d.hp < u.hp) label(X + 22 * k, Y - 46 * k, '−' + (u.hp - d.hp), 22 * k, '#fff');
       if (d && d.stun && !u.stun) { c.save(); c.translate(X, Y - 66 * k); c.scale(k, k); fxProps(q => q.stars(0, 0)); c.restore(); }
-      if (d && d.shield && !u.shield) { c.save(); c.globalAlpha = .7; c.translate(X, Y - 22 * k); c.scale(k, k); fxProps(q => q.bubble(0, 0, 33)); c.restore(); }
+      if (d && d.shield && !u.shield) { c.save(); c.globalAlpha = .7; shieldAround(u.type, X, Y + 6 * k, k * SPR); c.restore(); }
       if (d && d.burn && !u.burn) { c.save(); c.translate(X - 14 * k, Y); c.scale(k, k); fxProps(q => q.flame(0, 0, .8)); c.restore(); }
       if (d && d.crack && !u.crack) { c.save(); c.translate(X, Y - 24 * k); c.scale(k, k); fxProps(q => q.cracks(0, 0, .9)); c.restore(); }
     }
