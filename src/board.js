@@ -502,7 +502,7 @@ function drawBurrow(x, y) {
 const tc = new Map();
 // Landmark sprites (src/sprites/buildings), with each one's footprint centre and footprint width in sprite pixels
 // from footprints.json. A board tile is 92 units wide. A 2x2 landmark is drawn once, from its front tile, centred on its block.
-const BLDS = { lighthouse: [70, 164, 72], bar: [34, 43, 72], drydock: [34, 46, 72] }, bldIm = {};
+const BLDS = { lighthouse: [70, 157, 72], bar: [34, 54, 72], drydock: [34, 58, 72] }, bldIm = {};
 // footprints.json is the source of truth when it loads (the numbers above are its last known values)
 fetch('src/sprites/buildings/footprints.json').then(r => r.json()).then(j => { for (const id in j) if (j[id].anchor_px) BLDS[id] = [j[id].anchor_px[0], j[id].anchor_px[1], j[id].tile_width_px || 72]; }).catch(() => {});
 function landmark(id) {
