@@ -668,7 +668,7 @@ function map(peek) {
   // peeking: a Back button pinned to the corner, so tapping markers (which rewrites the panel) can't hide it
   if (peek) { const b = el('btn red mapback', 'Back', 'button'); b.onclick = () => { over.hidden = true; over.className = ''; snd('ui'); }; info.innerHTML = '<h3>The way so far</h3>'; peek.append(b); }
 }
-function peekMap() { over.hidden = false; over.innerHTML = ''; map(over); $('#over #chart').style.top = '0'; }
+function peekMap() { over.hidden = false; over.innerHTML = ''; over.className = 'peekmap'; map(over); $('#over #chart').style.top = '0'; }
 function enter(n) {
   hideTip(); node = n; R.row = n.r; R.col = n.c; R.path.push([n.r, n.c]);
   if (n.enc) { snd('horn'); return startFight(); }
