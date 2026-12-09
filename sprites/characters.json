@@ -1,0 +1,647 @@
+{
+ "image": "characters.png",
+ "scale": 2,
+ "cell": [
+  440,
+  360
+ ],
+ "note": "Every frame is the same size. feet is the point in the frame where the character stands, measured from its top-left corner. All characters face right.",
+ "frames": {
+  "bosun": {
+   "name": "Bosun",
+   "group": "wardens",
+   "x": 0,
+   "y": 0,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "harpooner": {
+   "name": "Harpooner",
+   "group": "wardens",
+   "x": 440,
+   "y": 0,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "keeper": {
+   "name": "Keeper",
+   "group": "wardens",
+   "x": 880,
+   "y": 0,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "kite": {
+   "name": "Kite",
+   "group": "wardens",
+   "x": 1320,
+   "y": 0,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "dynamo": {
+   "name": "Dynamo",
+   "group": "wardens",
+   "x": 1760,
+   "y": 0,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "lineman": {
+   "name": "Lineman",
+   "group": "wardens",
+   "x": 2200,
+   "y": 0,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "stoker": {
+   "name": "Stoker",
+   "group": "wardens",
+   "x": 2640,
+   "y": 0,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "bellows": {
+   "name": "Bellows",
+   "group": "wardens",
+   "x": 3080,
+   "y": 0,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "wick": {
+   "name": "Wick",
+   "group": "wardens",
+   "x": 0,
+   "y": 360,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "selkie": {
+   "name": "Selkie",
+   "group": "wardens",
+   "x": 440,
+   "y": 360,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "drifter": {
+   "name": "Drifter",
+   "group": "wardens",
+   "x": 880,
+   "y": 360,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "sluice": {
+   "name": "Sluice",
+   "group": "wardens",
+   "x": 1320,
+   "y": 360,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "sapper": {
+   "name": "Sapper",
+   "group": "wardens",
+   "x": 1760,
+   "y": 360,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "fuse": {
+   "name": "Fuse",
+   "group": "wardens",
+   "x": 2200,
+   "y": 360,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "mortar": {
+   "name": "Mortar",
+   "group": "wardens",
+   "x": 2640,
+   "y": 360,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "mimic": {
+   "name": "Mimic",
+   "group": "wardens",
+   "x": 3080,
+   "y": 360,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "jester": {
+   "name": "Jester",
+   "group": "wardens",
+   "x": 0,
+   "y": 720,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "shade": {
+   "name": "Shade",
+   "group": "wardens",
+   "x": 440,
+   "y": 720,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "drummer": {
+   "name": "Drummer",
+   "group": "wardens",
+   "x": 880,
+   "y": 720,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "bugler": {
+   "name": "Bugler",
+   "group": "wardens",
+   "x": 1320,
+   "y": 720,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "piper": {
+   "name": "Piper",
+   "group": "wardens",
+   "x": 1760,
+   "y": 720,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "bulkhead": {
+   "name": "Bulkhead",
+   "group": "wardens",
+   "x": 2200,
+   "y": 720,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "rivet": {
+   "name": "Rivet",
+   "group": "wardens",
+   "x": 2640,
+   "y": 720,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "anchor": {
+   "name": "Anchor",
+   "group": "wardens",
+   "x": 3080,
+   "y": 720,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "nipper": {
+   "name": "Nipper",
+   "group": "monsters",
+   "x": 0,
+   "y": 1080,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "spitter": {
+   "name": "Spitfish",
+   "group": "monsters",
+   "x": 440,
+   "y": 1080,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "urchin": {
+   "name": "Mortar Urchin",
+   "group": "monsters",
+   "x": 880,
+   "y": 1080,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "skipper": {
+   "name": "Mudskipper",
+   "group": "monsters",
+   "x": 1320,
+   "y": 1080,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "puffer": {
+   "name": "Puffer",
+   "group": "monsters",
+   "x": 1760,
+   "y": 1080,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "hermit": {
+   "name": "Hermit",
+   "group": "monsters",
+   "x": 2200,
+   "y": 1080,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "sawfish": {
+   "name": "Sawfish",
+   "group": "monsters",
+   "x": 2640,
+   "y": 1080,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "jelly": {
+   "name": "Lantern Jelly",
+   "group": "monsters",
+   "x": 3080,
+   "y": 1080,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "eel": {
+   "name": "Conger",
+   "group": "monsters",
+   "x": 0,
+   "y": 1440,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "angler": {
+   "name": "Angler",
+   "group": "monsters",
+   "x": 440,
+   "y": 1440,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "conch": {
+   "name": "Siren Conch",
+   "group": "monsters",
+   "x": 880,
+   "y": 1440,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "brood": {
+   "name": "Broodmother",
+   "group": "monsters",
+   "x": 1320,
+   "y": 1440,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "kelper": {
+   "name": "Kelp Hurler",
+   "group": "monsters",
+   "x": 1760,
+   "y": 1440,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "worm": {
+   "name": "Bristleworm",
+   "group": "monsters",
+   "x": 2200,
+   "y": 1440,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "egg": {
+   "name": "Egg",
+   "group": "monsters",
+   "x": 2640,
+   "y": 1440,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "fry": {
+   "name": "Fry",
+   "group": "monsters",
+   "x": 3080,
+   "y": 1440,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "oldpincers": {
+   "name": "Old Pincers",
+   "group": "monsters",
+   "x": 0,
+   "y": 1800,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "matron": {
+   "name": "The Matron",
+   "group": "monsters",
+   "x": 440,
+   "y": 1800,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "stormray": {
+   "name": "Storm Ray",
+   "group": "monsters",
+   "x": 880,
+   "y": 1800,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "gulper": {
+   "name": "Gulper",
+   "group": "monsters",
+   "x": 1320,
+   "y": 1800,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "ironsaw": {
+   "name": "Ironsaw",
+   "group": "monsters",
+   "x": 1760,
+   "y": 1800,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "choir": {
+   "name": "The Choir",
+   "group": "monsters",
+   "x": 2200,
+   "y": 1800,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "dredger": {
+   "name": "The Dredger",
+   "group": "monsters",
+   "x": 2640,
+   "y": 1800,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "bell": {
+   "name": "The Drowned Bell",
+   "group": "monsters",
+   "x": 3080,
+   "y": 1800,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "tentacle": {
+   "name": "Tentacle",
+   "group": "monsters",
+   "x": 0,
+   "y": 2160,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "mother": {
+   "name": "Old Mother Low",
+   "group": "monsters",
+   "x": 440,
+   "y": 2160,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "barrel": {
+   "name": "Barrel",
+   "group": "props",
+   "x": 0,
+   "y": 2520,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "buoy": {
+   "name": "Buoy",
+   "group": "props",
+   "x": 440,
+   "y": 2520,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  },
+  "rod": {
+   "name": "Rod",
+   "group": "props",
+   "x": 880,
+   "y": 2520,
+   "w": 440,
+   "h": 360,
+   "feet": [
+    220,
+    290
+   ]
+  }
+ }
+}

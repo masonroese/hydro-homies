@@ -1,0 +1,317 @@
+// Hydro Homies: wardens, monsters, relics, bottles, encounters, events.
+(function (G) {
+'use strict';
+const UT = G.UT = G.UT || {};
+
+UT.KEY = {
+  push: ['Push', 'Move a unit in a straight line. If something is in the way they collide and both take 1. Land creatures pushed into the sea are swept away for good.'],
+  pull: ['Pull', 'A push toward you. The same collisions and the same sea.'],
+  collision: ['Collision', 'A pushed unit that hits a house, rock or another unit takes 1, and so does what it hit. Houses too.'],
+  shock: ['Shock', 'Hits the target and jumps to everything touching it, edge to edge, again and again. Wardens included. The warden using it and houses are safe.'],
+  burn: ['Burn', 'Burning units take 1 when you end your turn. Monsters burn until they die; wardens put themselves out after one hit.'],
+  ignite: ['Ignite', 'Sets a tile on fire for 3 turns and whatever stands on it or enters it starts to Burn. Houses are stone and don\'t catch. Water puts it out.'],
+  shield: ['Shield', 'Blocks the next damage completely, however big. Stays until used.'],
+  stun: ['Stun', 'A stunned monster loses the attack it is about to make. Bosses can only be stunned once.'],
+  crack: ['Crack', 'A cracked monster takes 1 more from every single hit, for the rest of the battle.'],
+  swept: ['Swept away', 'A land creature in deep water is gone, whatever its health. Wardens are divers: they can stand in water but can\'t use Attacks there.'],
+  spent: ['Spent', 'Leaves your deck until the battle is over.'],
+  lob: ['Lob', 'Hits a tile at least 2 away in a straight line, over anything in between.'],
+  beacon: ['Beacon', 'Your life. Every point of damage to a house dims it by 1. At 0 the coast goes dark and the run ends.'],
+  heavy: ['Heavy', 'Can\'t be moved. A push hurts it like a collision instead.']
+};
+UT.KEYALIAS = { pushes: 'push', pushed: 'push', collisions: 'collision', shocks: 'shock', burning: 'burn', ignites: 'ignite', shields: 'shield', pulls: 'pull' };
+
+// ---------- wardens
+UT.W = {
+  bosun: { n: 'Bosun', hp: 4, mv: 3, t: 'Heavy Hands', d: 'Monsters take +1 from collisions caused by cards Bosun plays.' },
+  harpooner: { n: 'Harpooner', hp: 3, mv: 4, t: 'Long Eye', d: 'Attacks Harpooner plays deal +1 to targets 3 or more tiles away.' },
+  keeper: { n: 'Keeper', hp: 3, mv: 3, t: 'Steady Lamp', d: 'The first Skill Keeper plays each turn costs 1 less.' },
+  kite: { n: 'Kite', hp: 3, mv: 4, fly: 1, t: 'On the Wind', d: 'Flies over everything, and can fight from above water.' },
+  dynamo: { n: 'Dynamo', hp: 3, mv: 3, t: 'Grounded', d: 'Immune to Shock. The first Shock to reach Dynamo each turn gives 1 energy.' },
+  lineman: { n: 'Lineman', hp: 4, mv: 3, t: 'Quick Splice', d: 'The first 0-cost card Lineman plays each turn draws 1.' },
+  stoker: { n: 'Stoker', hp: 4, mv: 3, t: 'Asbestos', d: 'Can\'t Burn. Attacks Stoker plays deal +1 to burning targets.' },
+  bellows: { n: 'Bellows', hp: 3, mv: 3, t: 'Big Lungs', d: 'Cards Bellows plays push 1 tile further.' },
+  wick: { n: 'Wick', hp: 3, mv: 4, t: 'Dripping Oil', d: 'The first time Wick walks each turn, the tile left behind catches fire.' },
+  selkie: { n: 'Selkie', hp: 3, mv: 4, t: 'Sea Blood', d: 'Can use Attacks while standing in water, and they deal +1 from there.' },
+  drifter: { n: 'Drifter', hp: 3, mv: 4, t: 'Goes Under', d: 'Gains a Shield after walking into water.' },
+  sluice: { n: 'Sluice', hp: 4, mv: 3, t: 'Finders Keepers', d: 'The first time each turn a card Sluice plays sweeps a monster away, draw 2.' },
+  sapper: { n: 'Sapper', hp: 4, mv: 3, t: 'Blast Suit', d: 'Blasts can\'t hurt Sapper.' },
+  fuse: { n: 'Fuse', hp: 3, mv: 4, t: 'Loves the Noise', d: 'The first blast each turn gives 1 energy, wherever it is.' },
+  mortar: { n: 'Mortar', hp: 3, mv: 3, t: 'High Arc', d: 'Lobbed Attacks Mortar plays deal +1.' },
+  mimic: { n: 'Mimic', hp: 3, mv: 3, t: 'Long Sleeves', d: 'Cards Mimic plays that say “within” reach 2 tiles further.' },
+  jester: { n: 'Jester', hp: 3, mv: 4, t: 'Stirs the Pot', d: 'Monsters take +1 when another monster hits them.' },
+  shade: { n: 'Shade', hp: 3, mv: 4, t: 'Slips Past', d: 'Walks straight through monsters.' },
+  drummer: { n: 'Drummer', hp: 4, mv: 3, t: 'Downbeat', d: 'The third card you play each turn gives 1 energy, whoever plays it.' },
+  bugler: { n: 'Bugler', hp: 3, mv: 4, t: 'Fanfare', d: 'Gains a Shield after the first card Bugler plays each turn.' },
+  piper: { n: 'Piper', hp: 3, mv: 3, t: 'Second Verse', d: 'The first Skill Piper plays each turn draws 1.' },
+  bulkhead: { n: 'Bulkhead', hp: 6, mv: 2, t: 'Stands in the Door', d: 'When a house beside Bulkhead would be damaged, Bulkhead takes it instead.' },
+  rivet: { n: 'Rivet', hp: 4, mv: 3, t: 'Running Repairs', d: 'The first Skill Rivet plays each turn repairs 1 on your most damaged warden.' },
+  anchor: { n: 'Anchor', hp: 5, mv: 2, t: 'Spiked Hull', d: 'Monsters that hit Anchor take 2.' }
+};
+UT.CREWS = [
+  { id: 'breakwater', n: 'The Breakwater', w: ['bosun', 'harpooner', 'keeper'], relic: 'bell', fam: ['force', 'tide'], lv: 'Good first crew',
+    d: 'Dock hands in diving brass. They move monsters like cargo, preferably into each other.',
+    deck: ['shove', 'shove', 'shove', 'harpoon', 'harpoon', 'charge', 'charge', 'sandbag', 'sandbag', 'bulwark'] },
+  { id: 'stormwatch', n: 'The Stormwatch', w: ['kite', 'dynamo', 'lineman'], relic: 'jar', fam: ['storm', 'force'], lv: 'For planners',
+    d: 'Telegraph crew. Herd the monsters together, then complete the circuit.',
+    deck: ['jolt','jolt','jolt','arc','shove','shove','charge','sandbag','sandbag','shoulder'] },
+  { id: 'furnace', n: 'The Furnace', w: ['stoker', 'bellows', 'wick'], relic: 'coal', fam: ['ember', 'tide'], lv: 'For arsonists',
+    d: 'Boiler room hands. Everything is flammable if you are patient.',
+    deck: ['flare', 'flare', 'flare', 'shove', 'shove', 'shove', 'harpoon', 'sandbag', 'sandbag', 'torch'] },
+  // unlocked with coins
+  { id: 'sluicegate', n: 'The Sluicegate', w: ['selkie', 'drifter', 'sluice'], relic: 'pump', fam: ['tide', 'force'], lv: 'For swimmers', price: 60,
+    d: 'Canal workers gone feral. If there isn\'t any sea nearby, they dig some.',
+    deck: ['channel', 'channel', 'shove', 'shove', 'shove', 'harpoon', 'harpoon', 'charge', 'sandbag', 'sandbag'] },
+  { id: 'powder', n: 'The Powder Room', w: ['sapper', 'fuse', 'mortar'], relic: 'buckets', fam: ['ember', 'force'], lv: 'For the loud', price: 100,
+    d: 'Quarry blasters. They have nine fingers between them and would do it all again.',
+    deck: ['roll', 'roll', 'roll', 'charge', 'charge', 'flare', 'shove', 'shove', 'sandbag', 'sandbag'] },
+  { id: 'masquerade', n: 'The Masquerade', w: ['mimic', 'jester', 'shade'], relic: 'mirror', fam: ['tide', 'storm'], lv: 'For schemers', price: 150,
+    d: 'A travelling theatre, stranded by the weather. They would rather the monsters did the fighting.',
+    deck: ['twist', 'twist', 'twist', 'shove', 'shove', 'harpoon', 'charge', 'sandbag', 'sandbag', 'bait'] },
+  { id: 'band', n: 'The Brass Band', w: ['drummer', 'bugler', 'piper'], relic: 'metronome', fam: ['storm', 'tide'], lv: 'For fast hands', price: 200,
+    d: 'The harbour band, mid-parade when the sea came in. Nobody has told them to stop.',
+    deck: ['staccato', 'staccato', 'staccato', 'shoulder', 'shove', 'shove', 'jolt', 'charge', 'sandbag', 'spyglass'] },
+  { id: 'ironworks', n: 'The Ironworks', w: ['bulkhead', 'rivet', 'anchor'], relic: 'boiler', fam: ['tide', 'ember'], lv: 'For the stubborn', price: 250,
+    d: 'Shipyard plate with people somewhere inside. They don\'t dodge.',
+    deck: ['bash', 'bash', 'bash', 'shove', 'shove', 'harpoon', 'charge', 'bulwark', 'sandbag', 'sandbag'] }
+];
+
+// ---------- monsters. atk.k is the shape; d the damage.
+UT.E = {
+  nipper: { n: 'Nipper', hp: 3, mv: 3, atk: { k: 'melee', d: 1 }, d: 'Pinches the tile in front.' },
+  spitter: { n: 'Spitfish', hp: 2, mv: 3, atk: { k: 'shot', d: 1 }, d: 'Spits in a line and hits the first thing in the way.' },
+  urchin: { n: 'Mortar Urchin', hp: 2, mv: 2, atk: { k: 'lob', d: 1, max: 5 }, d: 'Lobs a spine over obstacles onto one tile.' },
+  skipper: { n: 'Mudskipper', hp: 2, mv: 5, leap: 1, atk: { k: 'melee', d: 2 }, d: 'Leaps over anything, then bites hard.' },
+  puffer: { n: 'Puffer', hp: 3, mv: 3, boom: 1, atk: { k: 'melee', d: 1 }, d: 'Bursts when killed, dealing 1 to everything beside it. Houses too.' },
+  hermit: { n: 'Hermit', hp: 2, mv: 2, armor: 1, atk: { k: 'melee', d: 2 }, d: 'Shell takes 1 off every attack. Collisions and fire get through.' },
+  sawfish: { n: 'Sawfish', hp: 3, mv: 2, atk: { k: 'charge', d: 2 }, d: 'Charges in a line, hits and pushes the first thing in the way. Will charge straight into the sea.' },
+  jelly: { n: 'Lantern Jelly', hp: 2, mv: 3, fly: 1, atk: { k: 'burst', d: 1 }, d: 'Floats, so water can\'t take it. Stings all four tiles around it.' },
+  eel: { n: 'Conger', hp: 3, mv: 3, atk: { k: 'beam', n: 3, d: 1 }, d: 'A jolt that goes through everything in the next three tiles.' },
+  angler: { n: 'Angler', hp: 4, mv: 2, atk: { k: 'pull', d: 2 }, d: 'Hooks the first unit in a line, drags it in and bites.' },
+  conch: { n: 'Siren Conch', hp: 2, mv: 2, atk: { k: 'ward', n: 2, d: 0 }, d: 'Doesn\'t attack. Shields the two monsters closest to it.' },
+  brood: { n: 'Broodmother', hp: 4, mv: 2, atk: { k: 'egg', d: 1, max: 4 }, d: 'Lays an egg. It hatches next turn unless you break it.' },
+  kelper: { n: 'Kelp Hurler', hp: 3, mv: 2, atk: { k: 'lob', d: 1, max: 4, kelp: 1, s: 'kelp' }, d: 'Lobs kelp at one tile and puts a useless Kelp card in your discard pile.' },
+  worm: { n: 'Bristleworm', hp: 4, mv: 4, leap: 1, atk: { k: 'tee', d: 1 }, d: 'Tunnels under anything. Hits three tiles side by side.' },
+  egg: { n: 'Egg', hp: 1, mv: 0, small: 1, d: 'Hatches into a Fry at the start of your next turn.' },
+  fry: { n: 'Fry', hp: 1, mv: 3, small: 1, atk: { k: 'melee', d: 1 }, d: 'Small, quick, hungry.' },
+  // elites
+  oldpincers: { n: 'Old Pincers', hp: 7, mv: 3, elite: 1, armor: 0, atk: { k: 'tee', d: 2 }, d: 'Sweeps three tiles side by side.' },
+  matron: { n: 'The Matron', hp: 6, mv: 2, elite: 1, atks: [{ k: 'egg', d: 2, max: 5 }, { k: 'burst8', d: 1 }], d: 'Lays eggs one turn, thrashes at everything around it the next.' },
+  stormray: { n: 'Storm Ray', hp: 8, mv: 3, fly: 1, elite: 1, atk: { k: 'cross', n: 3, d: 1 }, d: 'Floats. Lightning three tiles out in all four directions. Rocks stop it.' },
+  gulper: { n: 'Gulper', hp: 9, mv: 3, elite: 1, atks: [{ k: 'pull', d: 3 }, { k: 'tee', d: 2 }], d: 'Drags in its dinner, or sweeps the plate.' },
+  ironsaw: { n: 'Ironsaw', hp: 10, mv: 3, elite: 1, armor: 1, atk: { k: 'charge', d: 3 }, d: 'Plated. Charges whatever is in the way.' },
+  choir: { n: 'The Choir', hp: 8, mv: 2, elite: 1, atks: [{ k: 'ward', n: 5, d: 0 }, { k: 'lob', d: 2, splash: 1, max: 5 }], d: 'Shields everything one turn. Screams at a whole block the next.' },
+  // bosses
+  dredger: { n: 'The Dredger', hp: 13, mv: 2, boss: 1, heavy: 1,
+    atks: [{ k: 'tee', d: 2 }, { k: 'burst8', d: 1, push: 1 }, { k: 'call', n: 2, type: 'nipper', d: 0 }],
+    d: 'Heavy: can\'t be moved, but pushes hurt it. Sweeps, stamps, then calls its young.' },
+  bell: { n: 'The Drowned Bell', hp: 17, mv: 3, boss: 1, heavy: 1, fly: 1,
+    d: 'Heavy and floating. Tolls on marked tiles, then four tiles out in every direction, then calls jellies.',
+    plan(C, u) {
+      const m = C.turn % 3;
+      if (m === 1) marks(C, u, 4, 1);
+      else if (m === 2) { drift(C, u); u.intent = { k: 'cross', n: 4, dx: 0, dy: 0, d: 1 + (C.mean || 0) }; }
+      else u.intent = { k: 'call', n: 2, type: 'jelly', dx: 0, dy: 0, d: 0 };
+    } },
+  mother: { n: 'Old Mother Low', hp: 24, mv: 0, boss: 1, heavy: 1,
+    d: 'Heavy. Slams marked tiles, raises tentacles, and floods the shore column by column. Kill her and it all goes out with the tide.',
+    plan(C, u) {
+      const m = C.turn % 3;
+      if (m === 1) marks(C, u, 5, 2);
+      else if (m === 2) u.intent = { k: 'call', n: 2, type: 'tentacle', dx: 0, dy: 0, d: 0 };
+      else u.intent = { k: 'burst8', dx: 0, dy: 0, d: 2, push: 2 };
+    } },
+  tentacle: { n: 'Tentacle', hp: 3, mv: 0, heavy: 1, small: 1, atk: { k: 'beam', n: 4, d: 1 }, d: 'Heavy. Comes down across four tiles in a line.' }
+};
+// Marks a set of tiles, favouring houses and wardens that are there right now.
+function marks(C, u, n, d) {
+  const h = [], w = UT.wardens(C).map(q => [q.x, q.y]), c = UT.claimed(C);
+  for (let i = 0; i < 64; i++) if (C.T[i] === UT.HOUSE && !c[i]) h.push([i % 8, (i / 8) | 0]);
+  UT.shuffle(C, h); UT.shuffle(C, w);
+  const at = h.slice(0, Math.ceil(n / 2)).concat(w.slice(0, Math.floor(n / 2)));
+  u.intent = { k: 'marks', dx: 0, dy: 0, at, d: d + (C.mean || 0) };
+}
+function drift(C, u) {
+  const r = UT.reach(C, u, u.move), o = [];
+  for (const i of [UT.ix(u.x, u.y), ...r.keys()]) {
+    const x = i % 8, y = (i / 8) | 0;
+    let s = UT.rnd(C) * 3;
+    for (const [a, b] of UT.tilesOf(C, u, { k: 'cross', n: 4, dx: 0, dy: 0 }, x, y)) { const q = UT.at(C, a, b); if (q && q.side === 'w') s += 3; if (C.T[UT.ix(a, b)] === UT.HOUSE) s += 3; }
+    o.push([s, x, y, i]);
+  }
+  o.sort((a, b) => b[0] - a[0]);
+  const [, x, y, i] = o[0];
+  if (x !== u.x || y !== u.y) { const path = UT.path(r, i); u.x = x; u.y = y; UT.ev(C, 'walk', { id: u.id, path }); }
+}
+
+UT.O = {
+  barrel: { n: 'Powder Barrel', hp: 1, boom: 2, d: 'Breaks for 2 to everything beside it, houses too, and sets it alight. Can be pushed.' },
+  buoy: { n: 'Buoy', hp: 2, d: 'Blocks shots and monsters. Can be pushed.' },
+  rod: { n: 'Lightning Rod', hp: 2, heavy: 1, d: 'Strikes every monster beside it for 1 at the start of your turn.' }
+};
+
+// ---------- relics
+UT.RELICS = {
+  // starters
+  bell: { n: 'Harbour Bell', r: 's', d: 'Two houses start every battle with a Shield.' },
+  jar: { n: 'Leyden Jar', r: 's', d: 'Start every battle with 1 extra energy and 1 extra card.' },
+  coal: { n: 'Everburning Coal', r: 's', d: 'The first monster to burrow up each turn comes out burning.' },
+  pump: { n: 'Bilge Pump', r: 's', d: 'Every battlefield has more water on it.' },
+  buckets: { n: 'Sand Buckets', r: 's', d: 'Blasts don\'t hurt houses.' },
+  mirror: { n: 'Cracked Mirror', r: 's', d: 'If monsters have hit each other since your last turn, start with 1 extra energy and card.' },
+  metronome: { n: 'Metronome', r: 's', d: 'The fourth card you play each turn draws 2.' },
+  boiler: { n: 'Boiler Plate', r: 's', d: 'On odd turns, your warden with the least health gains a Shield.' },
+  // common
+  oilskin: { n: 'Oilskin Coats', r: 'c', d: 'Wardens start every battle with a Shield.' },
+  lantern: { n: 'Storm Lantern', r: 'c', d: 'Start every battle with 1 extra energy.' },
+  tobacco: { n: 'Plug of Tobacco', r: 'c', d: 'Draw 2 extra cards on the first turn of each battle.' },
+  tar: { n: 'Tar Pot', r: 'c', d: 'The first hit on a house each battle does nothing.' },
+  net: { n: 'Drift Net', r: 'c', d: 'Gain 3 pearls for every monster swept away.' },
+  purse: { n: 'Oilcloth Purse', r: 'c', d: 'Battles pay a third more pearls.' },
+  tooth: { n: 'Shark Tooth', r: 'c', d: 'The toughest monster starts every battle Cracked.' },
+  flint: { n: 'Flint and Steel', r: 'c', d: 'A random monster starts every battle burning.' },
+  limpet: { n: 'Limpet Boots', r: 'c', d: 'Wardens who block a burrow take no damage, and seal it for good.' },
+  hammock: { n: 'Good Hammock', r: 'c', d: 'Resting restores 2 more Beacon.' },
+  cork: { n: 'Cork Vests', r: 'c', d: 'Wardens can use Attacks while standing in water.' },
+  boots: { n: 'Rubber Boots', r: 'c', d: 'Your wardens are immune to Shock.' },
+  asbestos: { n: 'Asbestos Gloves', r: 'c', d: 'Your wardens can\'t Burn.' },
+  // uncommon
+  sprung: { n: 'Sprung Boots', r: 'u', d: 'Wardens walk 1 tile further.' },
+  whet: { n: 'Whetstone', r: 'u', d: 'Your first Attack each turn deals +1.' },
+  plates: { n: 'Riveted Plates', r: 'u', d: 'Wardens have 1 more health.' },
+  battery: { n: 'Eel Battery', r: 'u', d: 'If you end a turn with no energy left, draw 1 extra next turn.' },
+  tally: { n: 'Tally Stick', r: 'u', d: 'Every sixth card you play in a battle gives 1 energy.' },
+  crate2: { n: 'Padded Crate', r: 'u', d: 'Carry 2 more bottles.' },
+  manual: { n: 'Drill Manual', r: 'u', d: 'Attacks you add to your deck are already upgraded.' },
+  almanac: { n: 'Almanac', r: 'u', d: 'Skills you add to your deck are already upgraded.' },
+  wire: { n: 'Copper Wire', r: 'u', d: 'Once a turn, a Shock that hits 3 or more monsters gives 1 energy.' },
+  figurehead: { n: 'Figurehead', r: 'u', d: 'Killing three monsters in one turn restores 1 Beacon.' },
+  // rare
+  ram: { n: 'Iron Ram', r: 'r', d: 'Monsters take +1 from collisions.' },
+  wickbox: { n: 'Spare Wicks', r: 'r', d: 'After every battle, restore 1 Beacon.' },
+  needle: { n: 'True Needle', r: 'r', d: 'Card rewards show 5 cards instead of 3.' },
+  tides: { n: 'Tide Tables', r: 'r', d: 'Ordinary battles are 1 turn shorter.' },
+  // boss
+  flag: { n: 'Black Flag', r: 'b', d: '+1 energy every turn. Battles start with 1 more monster.' },
+  compass: { n: 'Cracked Compass', r: 'b', d: '+1 energy every turn. Wardens walk 1 tile less.' },
+  idol: { n: 'Salt Idol', r: 'b', d: '+1 energy every turn. You can no longer rest at drydocks.' },
+  crate: { n: 'Millstone', r: 'b', d: '+1 energy every turn. Draw 1 card fewer.' },
+  goldglass: { n: 'Brass Telescope', r: 'b', d: 'Draw 1 more card every turn.' },
+  bigwick: { n: 'Second Lamp', r: 'b', d: 'Beacon maximum +5, and refill it.' }
+};
+for (const k in UT.RELICS) UT.RELICS[k].id = k;
+
+// ---------- bottles
+const near = (r, need) => ({ k: 'near', r, need });
+const SELF = { k: 'self' }, on = UT.on, at = UT.at;
+UT.BOTTLES = {
+  rum: { n: 'Navy Rum', d: 'Gain 2 energy.', tg: SELF, f: K => { K.C.energy += 2; } },
+  grog: { n: 'Hot Grog', d: 'Draw 3 cards.', tg: SELF, f: K => { UT.drawCards(K.C, 3); } },
+  bolt: { n: 'Bottled Lightning', d: 'Deal 2 to any monster and {stun} it.', tg: near(20, 'foe'), f: K => { const q = at(K.C, K.t.x, K.t.y); UT.ev(K.C, 'strike', K.t); UT.hurt(K.C, q, 2, 'atk'); UT.stun(K.C, q); } },
+  fire: { n: 'Greek Fire', d: '{Ignite} any tile and the four around it.', tg: near(20, 'tile'), f: K => { UT.ignite(K.C, K.t.x, K.t.y); for (const [a, b] of UT.DIRS) UT.ignite(K.C, K.t.x + a, K.t.y + b); } },
+  fog: { n: 'Bottled Fog', d: '{Stun} every monster.', rare: 1, tg: SELF, f: K => { UT.ev(K.C, 'ring', { x: K.u.x, y: K.u.y }); for (const q of UT.monsters(K.C)) UT.stun(K.C, q); } },
+  pitch: { n: 'Barrel Pitch', d: '{Shield} every house.', rare: 1, tg: SELF, f: K => { for (let i = 0; i < 64; i++) if (K.C.T[i] === UT.HOUSE) UT.shieldHouse(K.C, i % 8, (i / 8) | 0); } },
+  brine: { n: 'Pickling Brine', d: '{Crack} every monster.', tg: SELF, f: K => { for (const q of UT.monsters(K.C)) UT.crack(K.C, q); } },
+  tonic: { n: 'Ship\'s Tonic', d: 'Fully repair a warden, {shield} it and let it move again.', tg: near(20, 'ally'), f: K => { const q = at(K.C, K.t.x, K.t.y); q.hp = q.max; q.burn = 0; q.moved = 0; UT.ev(K.C, 'heal', { x: q.x, y: q.y, id: q.id, n: 0 }); UT.shieldUnit(K.C, q); } },
+  squall: { n: 'Bottled Squall', d: '{Push} everything around any tile away 2.', tg: near(20, 'tile'), f: K => { UT.ev(K.C, 'whirl', K.t); for (const [a, b] of UT.DIRS) { const q = at(K.C, K.t.x + a, K.t.y + b); if (q) UT.push(K.C, q, a, b, 2); } } },
+  oil: { n: 'Whale Oil', d: 'Restore 2 {Beacon}.', tg: SELF, f: K => { UT.gainBeacon(K.C, 2); } }
+};
+for (const k in UT.BOTTLES) UT.BOTTLES[k].id = k;
+
+// ---------- bounties: one optional goal on every battle
+UT.BOUNTY = {
+  sweep: { n: 'Give them back', d: 'Sweep 2 monsters into the sea', f: C => [C.st.swept, 2] },
+  bump: { n: 'Knock heads', d: 'Finish 2 monsters with collisions', f: C => [C.st.bumpKills, 2] },
+  ff: { n: 'Turncoats', d: 'Make monsters hit each other twice', f: C => [C.st.ff, 2] },
+  kill: { n: 'Cull', d: 'Defeat 5 monsters', f: C => [C.st.kills, 5] },
+  block: { n: 'Not today', d: 'Block or seal 2 burrows', f: C => [C.st.blocked, 2] },
+  safe: { n: 'Not a scratch', d: 'No warden loses health', f: C => [C.st.wardHurt ? 0 : 1, 1], end: 1 },
+  flurry: { n: 'Busy hands', d: 'Play 5 cards in one turn', f: C => [C.st.most, 5] },
+  rout: { n: 'Clear the shore', d: 'Win by defeating every monster', f: C => [C.routed ? 1 : 0, 1], end: 1 }
+};
+
+// ---------- the three coasts
+UT.ACTS = [
+  { n: 'The Harbour', boss: 'dredger', d: 'Fishing villages and good stone walls. They have been through storms before, though not like this.' },
+  { n: 'The Salt Marsh', boss: 'bell', d: 'Stilt houses in the mist. Something under the water is ringing.' },
+  { n: 'The Black Shelf', boss: 'mother', d: 'The last rock before the deep. The lamp is still lit. She has noticed.' }
+];
+const POOL = [
+  [['nipper', 5], ['spitter', 4], ['urchin', 2], ['skipper', 2], ['puffer', 1.5]],
+  [['nipper', 2], ['spitter', 2], ['urchin', 2], ['skipper', 2], ['puffer', 3], ['hermit', 2], ['jelly', 3], ['eel', 3], ['sawfish', 2], ['kelper', 2], ['conch', 1]],
+  [['skipper', 2], ['urchin', 2], ['hermit', 2], ['jelly', 2], ['eel', 3], ['sawfish', 2], ['angler', 3], ['worm', 3], ['brood', 2], ['kelper', 2], ['conch', 1.5]]
+];
+const ELITES = [['oldpincers', 'matron'], ['stormray', 'gulper'], ['ironsaw', 'choir']];
+// Tuned with tools/sim.js. Storm is the difficulty level, 0 to 5.
+UT.encounter = (R, kind, row, S) => {
+  const a = R.act, pool = POOL[a], st = R.storm;
+  const pick = () => UT.weighted(S, pool, p => p[1])[0];
+  const e = { kind, pool, houses: 7 + (a > 0 ? 1 : 0), limit: 5, tough: [0, 0, 1][a] + (st >= 4 ? 1 : 0), mean: a === 2 && st >= 5 ? 1 : 0, bossHp: st >= 3 ? 4 : 0, start: [], perTurn: 1, extra: 0 };
+  if (kind === 'fight') {
+    const early = a === 0 && row <= 1;
+    const n = early ? 2 + (row ? 1 : 0) : 3 + (a + (row > 3 ? 1 : 0) > 1 ? 1 : 0);
+    while (e.start.length < n) e.start.push(pick());
+    e.limit = early ? 4 : 5;
+    e.perTurn = 1; e.extra = early ? 0 : [0.45, 0.5, 0.5][a] + row * 0.03;
+    if (!early && UT.rnd(S) < 0.4) e.weather = UT.pick(S, ['lightning', 'tide', 'gale']);
+  } else if (kind === 'elite') {
+    e.start = [UT.pick(S, ELITES[a]), pick(), pick()];
+    if (a > 1) e.start.push(pick());
+    e.extra = [0.1, 0.2, 0.4][a];
+    if (UT.rnd(S) < 0.3) e.weather = UT.pick(S, ['lightning', 'tide', 'gale']);
+  } else {
+    e.boss = 1; e.limit = 99; e.houses = 8;
+    e.start = [UT.ACTS[a].boss].concat(a === 2 ? ['tentacle', 'tentacle'] : a === 1 ? ['jelly', pick()] : ['nipper', pick()]);
+    e.perTurn = 1 + (a === 2 ? 1 : 0); e.floodFrom = 5;
+  }
+  if (st >= 1 && kind === 'fight') e.extra += 0.25;
+  if (st >= 2 && kind === 'elite') e.start.push(pick());
+  if (kind === 'fight' && R.relics.includes('tides')) e.limit--;
+  return e;
+};
+UT.STORM = ['Fair weather', 'More monsters in ordinary battles', 'Elites bring company', 'Elites and bosses are tougher', 'All monsters are tougher', 'The last coast hits harder'];
+UT.WEATHER = {
+  lightning: ['Lightning', 'Three marked tiles are struck for 3 when you end your turn.'],
+  tide: ['Crumbling shore', 'Two marked tiles collapse into the sea when you end your turn.'],
+  gale: ['Gale', 'When you end your turn the wind pushes everything 1 tile.']
+};
+
+// ---------- events. o: options; each has label l, hint h, optional need(R), and run(R, S) returning text.
+UT.EVENTS = {
+  diver: { n: 'The Empty Suit', t: 'A diving suit stands on the beach, visor facing the sea. Nobody is inside it. Something heavy rattles in the boot.',
+    o: [{ l: 'Reach into the boot', h: 'Gain a relic. Add a Slow Leak to your deck.', run: (R, S) => { const r = UT.giveRelic(R, S); UT.addCard(R, 'leak'); return `You come up with ${UT.RELICS[r].n}. The suit's arm is now resting on your shoulder. It was not, before.`; } },
+      { l: 'Bury it properly', h: 'Restore 2 Beacon.', run: R => { UT.heal(R, 2); return 'You dig until dusk. Behind you, up the cliff, the Beacon burns a shade brighter.'; } }] },
+  tollgirl: { n: 'The Toll Keeper', t: 'A child sits on a lobster pot across the only path. “Forty pearls,” the child says, “or a secret.”',
+    o: [{ l: 'Pay the toll', h: 'Lose 40 pearls. Upgrade 2 random cards.', need: R => R.pearls >= 40, run: (R, S) => { R.pearls -= 40; const c = UT.upgradeRandom(R, S, 2); return `The child counts every one, then tells you something about ${c.join(' and ') || 'the weather'} you had never considered.`; } },
+      { l: 'Tell a secret', h: 'Remove a card.', pickCard: 'remove', run: () => 'You say it quietly. The child nods, and you find you no longer remember what it was.' },
+      { l: 'Step over the lobster pot', h: 'Nothing happens.', run: () => '“Rude,” says the child.' }] },
+  wreck: { n: 'Fresh Wreck', t: 'A cutter on the rocks, broken clean in two. The bow half is out of reach. The stern half is sinking while you look at it.',
+    o: [{ l: 'Grab the strongbox', h: 'Gain 70 pearls. Lose 1 Beacon.', run: R => { R.pearls += 70; R.beacon -= 1; return 'While you prise at the lock, something gets past you and in among the houses.'; }, need: R => R.beacon > 1 },
+      { l: 'Grab the sea chest', h: 'Gain 2 bottles.', run: (R, S) => { UT.giveBottle(R, S); UT.giveBottle(R, S); return 'Straw, glass, and a smell of cloves.'; } },
+      { l: 'Grab the sailor', h: 'Restore 1 Beacon. Gain a card.', run: (R, S) => { UT.heal(R, 1); const c = UT.randomCard(R, S, 'u'); UT.addCard(R, c); return `Half drowned and extremely grateful, the sailor teaches you ${UT.CARDS[c].n}.`; } }] },
+  bellbuoy: { n: 'A Bell Out of Time', t: 'A bell buoy rings off the point. You count the strokes: thirteen, then a pause, then your name.',
+    o: [{ l: 'Answer it', h: 'Gain a rare card. Add a Dented Hull to your deck.', run: (R, S) => { const c = UT.randomCard(R, S, 'r'); UT.addCard(R, c); UT.addCard(R, 'dent'); return `Now you know ${UT.CARDS[c].n}. You also have a dent in your helmet, from the inside.`; } },
+      { l: 'Cut its chain', h: 'Gain 35 pearls.', run: R => { R.pearls += 35; return 'It drifts off, still ringing. There were pearls in the anchor mud.'; } }] },
+  kiln: { n: 'The Lime Kiln', t: 'The old kiln is hot, though nobody has fired it in years. Tools hang around its mouth, glowing a little.',
+    o: [{ l: 'Temper a card', h: 'Upgrade a card.', pickCard: 'upgrade', run: () => 'It comes out singing.' },
+      { l: 'Melt one down', h: 'Remove a card. Gain 25 pearls.', pickCard: 'remove', run: R => { R.pearls += 25; return 'It runs like candle wax, and leaves pearls behind.'; } }] },
+  gulls: { n: 'Parliament of Gulls', t: 'Four hundred gulls stand in a ring on the sand. They all look at your lunch, then at you.',
+    o: [{ l: 'Share the lunch', h: 'Gain a bottle.', run: (R, S) => { const b = UT.giveBottle(R, S); return b ? `One of them drops a bottle of ${UT.BOTTLES[b].n} on your foot. The motion carries.` : 'They eat it all. Your bottle rack is full anyway.'; } },
+      { l: 'Address the chamber', h: 'Half the time, gain a relic. Half the time, lose 30 pearls.', run: (R, S) => { if (UT.rnd(S) < 0.5) { const r = UT.giveRelic(R, S); return `Uproar, then silence. A very old gull brings you ${UT.RELICS[r].n}.`; } R.pearls = Math.max(0, R.pearls - 30); return 'The motion is defeated. So is your purse.'; } }] },
+  twin: { n: 'Tide Pool', t: 'The pool is perfectly still. Your reflection is holding a better hand of cards than you are.',
+    o: [{ l: 'Trade with it', h: 'Turn a card into a random one of higher quality.', pickCard: 'transform', run: () => 'Your reflection looks pleased. You try not to think about why.' },
+      { l: 'Copy its hand', h: 'Duplicate a card. Lose 1 Beacon.', pickCard: 'copy', need: R => R.beacon > 1, run: R => { R.beacon -= 1; return 'You take twice as long as you should have. Up the coast, a window goes dark.'; } },
+      { l: 'Disturb the water', h: 'Nothing happens.', run: () => 'For a moment it doesn\'t ripple.' }] },
+  widow: { n: 'The Net Mender', t: 'An old fisher mends a net by feel, eyes on the horizon. “You lot leave things lying about,” comes the remark. “I could tidy.”',
+    o: [{ l: 'Hand over your scraps', h: 'Remove every Dented Hull and Slow Leak.', need: R => R.deck.some(c => UT.CARDS[c.id].ty === 'X'), run: R => { R.deck = R.deck.filter(c => UT.CARDS[c.id].ty !== 'X'); return 'They go into the net, and the net goes over the side.'; } },
+      { l: 'Ask for a net', h: 'Gain Drift Net, or 40 pearls if you have it.', run: R => { if (R.relics.includes('net')) R.pearls += 40; else UT.addRelic(R, 'net'); return 'It weighs nothing at all. “It will,” the fisher says.'; } },
+      { l: 'Sit a while', h: 'Restore 1 Beacon.', run: R => { UT.heal(R, 1); return 'Neither of you says anything. It helps.'; } }] },
+  bargain: { n: 'A Voice in the Speaking Tube', t: 'The ship\'s speaking tube was disconnected years ago. “Evening,” it says. “I have a proposal about your lamp.”',
+    o: [{ l: 'Hear it out', h: 'Beacon maximum −2. Gain a relic.', need: R => R.beacon > 2, run: (R, S) => { R.maxBeacon -= 2; R.beacon = Math.min(R.beacon, R.maxBeacon); const r = UT.giveRelic(R, S); return `“Pleasure,” says the tube. ${UT.RELICS[r].n} slides out of it, wet.`; } },
+      { l: 'Stuff a rag in it', h: 'Beacon maximum +1.', run: R => { R.maxBeacon++; R.beacon++; return 'A muffled laugh. Then nothing, which is better.'; } }] },
+  smugglers: { n: 'Smugglers\' Cave', t: 'Crates to the ceiling, a lamp still warm, and voices coming back up the tunnel.',
+    o: [{ l: 'Take the small crate', h: 'Gain 2 common cards.', run: (R, S) => { const a = UT.randomCard(R, S, 'c'), b = UT.randomCard(R, S, 'c'); UT.addCard(R, a); UT.addCard(R, b); return `Technical drawings: ${UT.CARDS[a].n} and ${UT.CARDS[b].n}.`; } },
+      { l: 'Take the heavy crate', h: 'Gain 60 pearls. Add a Slow Leak to your deck.', run: R => { R.pearls += 60; UT.addCard(R, 'leak'); return 'You get it out, along with a bullet hole.'; } },
+      { l: 'Leave by the other tunnel', h: 'Nothing happens.', run: () => 'The voices stop exactly when you do.' }] }
+};
+})(typeof globalThis !== 'undefined' ? globalThis : window);

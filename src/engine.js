@@ -1,0 +1,964 @@
+// Hydro Homies: combat rules. No DOM in here, so it also runs headless (tools/sim.js).
+// Everything the player can see is deterministic: the forecast simply runs the
+// monsters' phase on a clone of the state.
+(function (G) {
+'use strict';
+const UT = G.UT = G.UT || {};
+const N = 8;
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const GROUND = 0, WATER = 1, ROCK = 2, HOUSE = 3, REEDS = 4;
+Object.assign(UT, { N, DIRS, GROUND, WATER, ROCK, HOUSE, REEDS });
+
+const ix = (x, y) => y * N + x;
+const on = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+UT.ix = ix; UT.on = on;
+
+// ---------- random numbers (the state lives on the object, so saves replay exactly)
+UT.rnd = S => {
+  S.rng = (S.rng + 0x6D2B79F5) | 0;
+  let t = Math.imul(S.rng ^ (S.rng >>> 15), 1 | S.rng);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+UT.ri = (S, n) => Math.floor(UT.rnd(S) * n);
+UT.pick = (S, a) => a[UT.ri(S, a.length)];
+UT.shuffle = (S, a) => {
+  for (let i = a.length - 1; i > 0; i--) { const j = UT.ri(S, i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+UT.weighted = (S, list, w) => {
+  let tot = 0; for (const e of list) tot += w(e);
+  let r = UT.rnd(S) * tot;
+  for (const e of list) { r -= w(e); if (r < 0) return e; }
+  return list[list.length - 1];
+};
+
+// ---------- cloning and events
+UT.clone = C => {
+  const D = Object.assign({}, C);
+  D.T = C.T.slice(); D.H = C.H.slice(); D.F = C.F.slice(); D.SH = C.SH.slice(); D.K = C.K.slice();
+  D.units = C.units.map(u => Object.assign({}, u));
+  D.spawns = C.spawns.slice();
+  D.hand = C.hand.slice(); D.draw = C.draw.slice(); D.discard = C.discard.slice(); D.exhaust = C.exhaust.slice();
+  D.pw = Object.assign({}, C.pw); D.fl = Object.assign({}, C.fl); D.st = Object.assign({}, C.st);
+  D.fallen = C.fallen.slice();
+  D.log = null;
+  return D;
+};
+const snap = C => ({
+  units: C.units.map(u => Object.assign({}, u)),
+  T: C.T.slice(), H: C.H.slice(), F: C.F.slice(), SH: C.SH.slice(), K: C.K.slice(),
+  spawns: C.spawns.slice(), beacon: C.beacon, env: C.env
+});
+UT.snap = snap;
+const ev = (C, t, d) => { if (C.log) C.log.push(Object.assign({ t, snap: snap(C) }, d)); };
+UT.ev = ev;
+
+const has = (C, id) => C.relics.includes(id);
+UT.has = has;
+const at = (C, x, y) => { for (const u of C.units) if (u.x === x && u.y === y && !u.dead) return u; return null; };
+const byId = (C, id) => C.units.find(u => u.id === id);
+UT.at = at; UT.byId = byId;
+const solid = (C, x, y) => { const t = C.T[ix(x, y)]; return t === ROCK || t === HOUSE; };
+const blocked = (C, x, y) => solid(C, x, y) || !!at(C, x, y);
+UT.solid = solid; UT.blocked = blocked;
+const monsters = C => C.units.filter(u => u.side === 'e' && !u.dead);
+const wardens = C => C.units.filter(u => u.side === 'w' && !u.dead);
+UT.monsters = monsters; UT.wardens = wardens;
+const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+UT.dist = dist;
+
+// Is a warden of this type still standing? (for talents that work from anywhere)
+const alive = (C, type) => C.units.some(u => u.type === type && !u.dead);
+
+// ---------- damage
+function hurt(C, u, n, src, by) {
+  if (u.dead || n <= 0) return 0;
+  if (u.side === 'w' && src === 'shock') {
+    if (u.type === 'dynamo') {
+      if (!C.fl.dyn) { C.fl.dyn = 1; C.energy++; ev(C, 'text', { x: u.x, y: u.y, s: '+1 energy', c: 'good' }); }
+      return 0;
+    }
+    if (has(C, 'boots')) return 0;
+  }
+  if (src === 'boom' && u.type === 'sapper') { ev(C, 'tink', { x: u.x, y: u.y, id: u.id }); return 0; }
+  if (u.type === 'anchor' && by && !by.dead && by.side === 'e') hurt(C, by, 2, 'barb');
+  if (u.side === 'e' && src === 'enemy' && alive(C, 'jester')) n++;
+  if (u.shield) {
+    u.shield = 0;
+    ev(C, 'unshield', { x: u.x, y: u.y, id: u.id });
+    if (u.side === 'w') barbs(C, by);
+    return 0;
+  }
+  if (u.crack) n++;
+  if (u.armor && (src === 'atk' || src === 'enemy' || src === 'shock')) n -= u.armor;
+  if (n <= 0) { ev(C, 'tink', { x: u.x, y: u.y, id: u.id }); return 0; }
+  n = Math.min(n, u.hp);
+  u.hp -= n;
+  if (u.side === 'w') C.st.wardHurt += n;
+  if (u.side === 'e' && src === 'enemy') C.st.ff++;
+  ev(C, 'hit', { x: u.x, y: u.y, id: u.id, n, src });
+  if (u.hp <= 0) die(C, u, src);
+  return n;
+}
+function barbs(C, by) {
+  if (C.pw.barbs && by && !by.dead && by.side === 'e') hurt(C, by, C.pw.barbs, 'barb');
+}
+function hurtHouse(C, x, y, n, by, tide) {
+  const i = ix(x, y);
+  if (C.SH[i]) { C.SH[i] = 0; ev(C, 'unshield', { x, y }); barbs(C, by); return; }
+  if (!tide) for (const [p, q] of DIRS) {
+    const g = at(C, x + p, y + q);
+    if (g && g.type === 'bulkhead') { ev(C, 'text', { x, y, s: 'Bulkhead takes it', c: 'good' }); hurt(C, g, n, 'guard', by); return; }
+  }
+  if (has(C, 'tar') && !C.st.tar) { C.st.tar = 1; ev(C, 'text', { x, y, s: 'Tar Pot', c: 'good' }); return; }
+  const loss = Math.min(n, C.H[i]);
+  if (loss <= 0) return;
+  C.H[i] -= loss;
+  C.st.house += loss;
+  C.beacon = Math.max(0, C.beacon - loss);
+  const gone = C.H[i] <= 0;
+  if (gone) { C.T[i] = GROUND; C.K[i] = 9; }
+  ev(C, 'house', { x, y, n: loss, gone });
+  if (C.beacon <= 0 && !C.over) C.over = 'lose';
+}
+// Damage whatever stands on a tile. opt.house === false spares houses.
+function hitTile(C, x, y, n, src, by, opt) {
+  if (!on(x, y)) return 0;
+  const u = at(C, x, y), i = ix(x, y);
+  let r = 0;
+  if (u) r = hurt(C, u, n, src, by);
+  else if (C.T[i] === HOUSE) { if ((!opt || opt.house !== false) && !(src === 'boom' && has(C, 'buckets'))) hurtHouse(C, x, y, n, by); }
+  else if (C.T[i] === ROCK) {
+    C.H[i] -= n;
+    const gone = C.H[i] <= 0;
+    if (gone) { C.T[i] = GROUND; C.K[i] = 0; }
+    ev(C, 'rock', { x, y, gone });
+  }
+  if (C.T[i] === REEDS && n > 0) ignite(C, x, y);
+  return r;
+}
+function die(C, u, how) {
+  if (u.dead) return;
+  u.dead = true;
+  C.units = C.units.filter(q => q !== u);
+  ev(C, how === 'swept' ? 'swept' : 'die', { x: u.x, y: u.y, id: u.id, type: u.type, side: u.side });
+  if (u.side === 'w') {
+    C.fallen.push(u.type);
+    if (!wardens(C).length && !C.over) C.over = 'lose';
+    return;
+  }
+  if (u.side === 'e') {
+    C.st.kills++; C.fl.kills = (C.fl.kills || 0) + 1; C.st.spree = Math.max(C.st.spree || 0, C.fl.kills);
+    if (how === 'bump') C.st.bumpKills++;
+    if (how === 'swept') {
+      C.st.swept++;
+      if (has(C, 'net')) C.st.pearls += 3;
+      if (C.pw.undertow && !C.sim) { C.energy += C.pw.undertow; draw(C, C.pw.undertow); }
+    }
+    if (u.burn && C.pw.wildfire) {
+      for (const [dx, dy] of DIRS) { const q = at(C, u.x + dx, u.y + dy); if (q && q.side === 'e') burnUnit(C, q); }
+      if (!C.sim) draw(C, 1);
+    }
+    if (has(C, 'figurehead') && C.fl.kills === 3) gainBeacon(C, 1);
+    if (u.boss && !C.over) C.over = 'win';
+  }
+  if (u.boom && how !== 'swept') {
+    ev(C, 'boom', { x: u.x, y: u.y, n: u.boom });
+    if (!C.fl.fuse && alive(C, 'fuse')) { C.fl.fuse = 1; C.energy++; ev(C, 'text', { x: u.x, y: u.y, s: '+1 energy', c: 'good' }); }
+    for (const [dx, dy] of DIRS) {
+      hitTile(C, u.x + dx, u.y + dy, u.boom, 'boom', null);
+      if (u.type === 'barrel') ignite(C, u.x + dx, u.y + dy);
+    }
+    if (u.type === 'barrel') ignite(C, u.x, u.y);
+  }
+}
+function gainBeacon(C, n) {
+  const g = Math.min(n, C.maxBeacon - C.beacon);
+  if (g > 0) { C.beacon += g; ev(C, 'beacon', { n: g }); }
+}
+Object.assign(UT, { hurt, hitTile, die, gainBeacon, hurtHouse });
+
+// ---------- statuses
+function burnUnit(C, u) {
+  if (!u || u.dead || u.burn || u.type === 'stoker') return;
+  if (u.side === 'w' && has(C, 'asbestos')) return;
+  if (C.T[ix(u.x, u.y)] === WATER && !u.fly) return;
+  u.burn = 1;
+  ev(C, 'burn', { x: u.x, y: u.y, id: u.id });
+}
+function ignite(C, x, y) {
+  if (!on(x, y)) return;
+  const i = ix(x, y), t = C.T[i];
+  if (t === WATER || t === HOUSE || t === ROCK) { burnUnit(C, at(C, x, y)); return; }
+  if (t === REEDS) C.T[i] = GROUND;
+  C.F[i] = 3;
+  ev(C, 'fire', { x, y });
+  burnUnit(C, at(C, x, y));
+}
+function shieldUnit(C, u) { if (u && !u.dead && !u.shield) { u.shield = 1; ev(C, 'shield', { x: u.x, y: u.y, id: u.id }); } }
+function shieldHouse(C, x, y) { const i = ix(x, y); if (C.T[i] === HOUSE && !C.SH[i]) { C.SH[i] = 1; ev(C, 'shield', { x, y }); } }
+function shieldTile(C, x, y) {
+  if (!on(x, y)) return;
+  const u = at(C, x, y);
+  if (u) { if (u.side === 'w') shieldUnit(C, u); } else shieldHouse(C, x, y);
+}
+function stun(C, u) {
+  if (!u || u.dead || u.side !== 'e') return;
+  if (u.boss) { if (u.stunned) return; u.stunned = 1; }   // a boss only falls for it once
+  u.stun = 1; ev(C, 'stun', { x: u.x, y: u.y, id: u.id });
+}
+function crack(C, u) { if (u && !u.dead && !u.crack) { u.crack = 1; ev(C, 'crack', { x: u.x, y: u.y, id: u.id }); } }
+Object.assign(UT, { burnUnit, ignite, shieldUnit, shieldHouse, shieldTile, stun, crack });
+
+// ---------- movement
+function enter(C, u) {
+  const i = ix(u.x, u.y);
+  if (C.T[i] === WATER && !u.fly) {
+    u.burn = 0;
+    if (u.side !== 'w') { die(C, u, 'swept'); return false; }
+  }
+  if (C.F[i]) burnUnit(C, u);
+  return !u.dead;
+}
+function bumpDmg(C, u, opt) {
+  if (u.side !== 'e') return 1;
+  return 1 + (C.pw.momentum || 0) + (has(C, 'ram') ? 1 : 0) + ((opt && opt.bump) || 0);
+}
+function collide(C, u, x, y, opt) {
+  const q = at(C, x, y);
+  ev(C, 'bump', { x: u.x, y: u.y, id: u.id, tx: x, ty: y });
+  const a = bumpDmg(C, u, opt), b = q ? bumpDmg(C, q, opt) : 1;
+  hurt(C, u, a, 'bump');
+  if (q) hurt(C, q, b, 'bump'); else hitTile(C, x, y, 1, 'bump', null);
+  return q;
+}
+// Push a unit n tiles. Returns tiles travelled.
+function push(C, u, dx, dy, n, opt) {
+  if (!u || u.dead || n <= 0) return 0;
+  if (u.heavy) {
+    ev(C, 'bump', { x: u.x, y: u.y, id: u.id, tx: u.x + dx, ty: u.y + dy });
+    hurt(C, u, bumpDmg(C, u, opt), 'bump');
+    return 0;
+  }
+  let k = 0;
+  while (k < n) {
+    const x = u.x + dx, y = u.y + dy;
+    if (!on(x, y)) break;
+    if (blocked(C, x, y)) {
+      const o = opt && opt.sail ? Object.assign({}, opt, { bump: (opt.bump || 0) + k }) : opt;
+      const q = collide(C, u, x, y, o);
+      if (opt && opt.chain && q && !q.dead) push(C, q, dx, dy, opt.chain, { bump: opt.bump });
+      break;
+    }
+    u.x = x; u.y = y; k++;
+    ev(C, 'slide', { id: u.id });
+    if (!enter(C, u)) break;
+  }
+  return k;
+}
+// Push a group, front-runners first, so they don't trip over each other.
+function pushAll(C, list, dx, dy, n, opt) {
+  list = list.slice().sort((a, b) => (b.x * dx + b.y * dy) - (a.x * dx + a.y * dy));
+  for (const u of list) push(C, u, dx, dy, n, opt);
+}
+Object.assign(UT, { push, pushAll, enter, collide });
+
+// Tiles a unit can walk to: Map index -> previous index.
+function reach(C, u, mv) {
+  const prev = new Map([[ix(u.x, u.y), -1]]);
+  let q = [[u.x, u.y]];
+  const air = u.fly || u.leap;
+  for (let s = 0; s < mv; s++) {
+    const nq = [];
+    for (const [x, y] of q) for (const [dx, dy] of DIRS) {
+      const a = x + dx, b = y + dy;
+      if (!on(a, b)) continue;
+      const i = ix(a, b);
+      if (prev.has(i)) continue;
+      if (!air) {
+        if (solid(C, a, b)) continue;
+        if (u.side === 'e' && C.T[i] === WATER) continue;
+        const o = at(C, a, b);
+        if (o && o.side !== u.side && u.type !== 'shade') continue;
+      }
+      prev.set(i, ix(x, y)); nq.push([a, b]);
+    }
+    q = nq;
+  }
+  const out = new Map();
+  for (const [i, p] of prev) {
+    const x = i % N, y = (i / N) | 0;
+    if (x === u.x && y === u.y) continue;
+    if (blocked(C, x, y)) continue;
+    if (u.side === 'e' && C.T[i] === WATER && !u.fly) continue;
+    out.set(i, p);
+  }
+  out.prev = prev;
+  return out;
+}
+UT.reach = reach;
+UT.path = (r, i) => { const p = []; while (i !== -1 && i !== undefined) { p.unshift([i % N, (i / N) | 0]); i = r.prev.get(i); } return p; };
+UT.moveOf = (C, u) => Math.max(1, u.move + (C.pw.legs || 0) + (has(C, 'sprung') ? 1 : 0) - (has(C, 'compass') ? 1 : 0));
+UT.moveWarden = (C, id, x, y) => {
+  const u = byId(C, id);
+  if (!u || u.moved || C.over) return false;
+  const r = reach(C, u, UT.moveOf(C, u));
+  if (!r.has(ix(x, y))) return false;
+  const ox = u.x, oy = u.y, path = UT.path(r, ix(x, y));
+  u.x = x; u.y = y; u.moved = 1;
+  ev(C, 'walk', { id, path });
+  if (u.type === 'wick' && !C.fl.wick) { C.fl.wick = 1; ignite(C, ox, oy); }
+  enter(C, u);
+  if (u.type === 'drifter' && !u.dead && C.T[ix(x, y)] === WATER) shieldUnit(C, u);
+  checkWin(C);
+  return true;
+};
+
+// ---------- monsters' attacks
+function ray(C, x, y, dx, dy, self) {
+  let a = x + dx, b = y + dy;
+  if (!on(a, b)) return null;
+  for (;;) {
+    const u = at(C, a, b);
+    if (solid(C, a, b) || (u && u !== self)) return [a, b];
+    if (!on(a + dx, b + dy)) return [a, b];
+    a += dx; b += dy;
+  }
+}
+UT.ray = ray;
+// The tiles an attack covers if it went off right now (or from px, py).
+function tilesOf(C, u, it, px, py) {
+  const x = px === undefined ? u.x : px, y = py === undefined ? u.y : py;
+  const { dx, dy } = it, out = [], add = (a, b) => { if (on(a, b)) out.push([a, b]); };
+  switch (it.k) {
+    case 'melee': add(x + dx, y + dy); break;
+    case 'tee': add(x + dx, y + dy); add(x + dx + dy, y + dy + dx); add(x + dx - dy, y + dy - dx); break;
+    case 'shot': case 'charge': case 'pull': { const r = ray(C, x, y, dx, dy, u); if (r) out.push(r); break; }
+    case 'beam': for (let i = 1; i <= it.n; i++) add(x + dx * i, y + dy * i); break;
+    case 'lob': case 'egg':
+      if (!on(x + dx * it.dist, y + dy * it.dist)) break;
+      add(x + dx * it.dist, y + dy * it.dist);
+      if (it.splash) for (const [p, q] of DIRS) add(x + dx * it.dist + p, y + dy * it.dist + q);
+      break;
+    case 'burst': for (const [p, q] of DIRS) add(x + p, y + q); break;
+    case 'burst8': for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) if (p || q) add(x + p, y + q); break;
+    case 'cross':
+      for (const [p, q] of DIRS) for (let i = 1; i <= (it.n || N); i++) {
+        if (!on(x + p * i, y + q * i)) break;
+        add(x + p * i, y + q * i);
+        if (C.T[ix(x + p * i, y + q * i)] === ROCK) break;
+      }
+      break;
+    case 'marks': for (const [a, b] of it.at) add(a, b); break;
+  }
+  return out;
+}
+UT.tilesOf = tilesOf;
+function attack(C, u) {
+  const it = u.intent;
+  if (!it || u.dead) return;
+  const d = it.d || 0;
+  switch (it.k) {
+    case 'charge': {
+      const from = [u.x, u.y];
+      for (;;) {
+        const p = u.x + it.dx, q = u.y + it.dy;
+        if (!on(p, q) || blocked(C, p, q)) break;
+        u.x = p; u.y = q;
+        if (C.T[ix(p, q)] === WATER && !u.fly) break;
+      }
+      ev(C, 'dash', { id: u.id, from });
+      if (!enter(C, u)) return;
+      const tx = u.x + it.dx, ty = u.y + it.dy;
+      if (on(tx, ty)) {
+        const q = at(C, tx, ty);
+        ev(C, 'swing', { id: u.id, x: tx, y: ty });
+        hitTile(C, tx, ty, d, 'enemy', u);
+        if (q && !q.dead) push(C, q, it.dx, it.dy, 1);
+      }
+      return;
+    }
+    case 'pull': {
+      const r = ray(C, u.x, u.y, it.dx, it.dy, u);
+      if (!r) return;
+      ev(C, 'proj', { x: u.x, y: u.y, tx: r[0], ty: r[1], s: 'line' });
+      const q = at(C, r[0], r[1]);
+      if (q) {
+        const g = dist(u, q) - 1;
+        if (!q.heavy) push(C, q, -it.dx, -it.dy, g);
+        if (!q.dead && !u.dead && dist(u, q) === 1) { ev(C, 'swing', { id: u.id, x: q.x, y: q.y }); hurt(C, q, d, 'enemy', u); }
+      } else hitTile(C, r[0], r[1], d, 'enemy', u);
+      return;
+    }
+    case 'egg': {
+      const [t] = tilesOf(C, u, it);
+      if (!t) return;
+      ev(C, 'lob', { x: u.x, y: u.y, tx: t[0], ty: t[1], s: 'egg' });
+      if (blocked(C, t[0], t[1])) hitTile(C, t[0], t[1], 1, 'enemy', u);
+      else if (C.T[ix(t[0], t[1])] !== WATER) addUnit(C, 'egg', t[0], t[1]);
+      return;
+    }
+    case 'ward': {
+      const o = monsters(C).filter(q => q !== u && !q.shield && q.type !== 'egg').sort((a, b) => dist(a, u) - dist(b, u) || a.n - b.n);
+      for (const q of o.slice(0, it.n || 1)) shieldUnit(C, q);
+      return;
+    }
+    case 'call': {
+      for (let i = 0; i < it.n; i++) { const t = freeSpot(C, u); if (t) addUnit(C, it.type, t[0], t[1]); }
+      return;
+    }
+  }
+  const ts = tilesOf(C, u, it);
+  if (!ts.length) return;
+  if (it.k === 'shot') ev(C, 'proj', { x: u.x, y: u.y, tx: ts[0][0], ty: ts[0][1], s: it.s || 'spit' });
+  else if (it.k === 'lob') ev(C, 'lob', { x: u.x, y: u.y, tx: ts[0][0], ty: ts[0][1], s: it.s || 'spine' });
+  else if (it.k === 'beam' || it.k === 'cross') ev(C, 'beam', { x: u.x, y: u.y, tiles: ts });
+  else if (it.k === 'marks') ev(C, 'slam', { id: u.id, tiles: ts });
+  else if (it.k === 'burst' || it.k === 'burst8') ev(C, 'sting', { id: u.id, tiles: ts });
+  else ev(C, 'swing', { id: u.id, x: u.x + it.dx, y: u.y + it.dy });
+  const hits = ts.map(([a, b]) => at(C, a, b));
+  for (const [a, b] of ts) hitTile(C, a, b, d, 'enemy', u);
+  if (it.push) for (const q of hits) if (q && !q.dead) {
+    let dx = it.dx, dy = it.dy;
+    if (!dx && !dy) { dx = Math.sign(q.x - u.x); dy = dx ? 0 : Math.sign(q.y - u.y); }
+    push(C, q, dx, dy, it.push);
+  }
+  if (it.kelp && !C.sim) { C.discard.push({ uid: C.nid++, id: 'kelp', up: 0 }); ev(C, 'text', { x: ts[0][0], y: ts[0][1], s: '+1 Kelp', c: 'bad' }); }
+}
+UT.attack = attack;
+function freeSpot(C, u) {
+  const c = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = ix(x, y);
+    if (blocked(C, x, y) || C.T[i] === WATER || C.F[i] || C.spawns.some(s => s.x === x && s.y === y)) continue;
+    c.push([x, y, Math.abs(x - u.x) + Math.abs(y - u.y)]);
+  }
+  if (!c.length) return null;
+  c.sort((a, b) => a[2] - b[2]);
+  return UT.pick(C, c.slice(0, 5));
+}
+
+function addUnit(C, type, x, y, extra) {
+  const d = UT.E[type] || UT.W[type] || UT.O[type];
+  const side = UT.E[type] ? 'e' : UT.W[type] ? 'w' : 'o';
+  const u = Object.assign({
+    id: C.nid++, type, side, x, y, hp: d.hp, max: d.hp, move: d.mv || 0,
+    shield: 0, burn: 0, stun: 0, crack: 0, moved: 0, armor: d.armor || 0,
+    fly: d.fly ? 1 : 0, leap: d.leap ? 1 : 0, heavy: d.heavy ? 1 : 0, boom: d.boom || 0, boss: d.boss ? 1 : 0,
+    intent: null
+  }, extra);
+  if (side === 'e') {
+    const b = d.boss || d.elite ? C.bossHp || 0 : d.small ? 0 : C.tough || 0;
+    u.hp += b; u.max += b;
+    u.n = C.enemyNo = (C.enemyNo || 0) + 1;
+  }
+  C.units.push(u);
+  ev(C, 'spawn', { x, y, id: u.id, type });
+  return u;
+}
+UT.addUnit = addUnit;
+
+// ---------- planning: where each monster goes and what it threatens
+function claimed(C) {
+  const m = {};
+  for (const u of monsters(C)) if (u.intent) for (const [a, b] of tilesOf(C, u, u.intent)) m[ix(a, b)] = (m[ix(a, b)] || 0) + (u.intent.d || 0);
+  return m;
+}
+const envTiles = C => {
+  const s = new Set();
+  if (C.env && C.env.tiles) for (const [a, b] of C.env.tiles) s.add(ix(a, b));
+  return s;
+};
+function templates(C, u) {
+  const d = UT.E[u.type];
+  const a = d.atks ? d.atks[(C.turn + u.n) % d.atks.length] : d.atk;
+  const out = [];
+  if (!a) return out;
+  if (['burst', 'burst8', 'cross', 'ward', 'call'].includes(a.k)) out.push(Object.assign({ dx: 0, dy: 0 }, a));
+  else for (const [dx, dy] of DIRS) {
+    if (a.k === 'lob' || a.k === 'egg') for (let i = 2; i <= (a.max || 5); i++) out.push(Object.assign({ dx, dy, dist: i }, a));
+    else out.push(Object.assign({ dx, dy }, a));
+  }
+  return out;
+}
+function scoreAttack(C, u, it, x, y, claim) {
+  let s = 0;
+  if (it.k === 'ward' || it.k === 'call') {
+    // keep out of reach of the wardens
+    let near = 99; for (const w of wardens(C)) near = Math.min(near, Math.abs(w.x - x) + Math.abs(w.y - y));
+    return 3 + Math.min(near, 6);
+  }
+  for (const [a, b] of tilesOf(C, u, it, x, y)) {
+    const i = ix(a, b), q = at(C, a, b);
+    if (it.k === 'egg') { s += blocked(C, a, b) || C.T[i] === WATER || C.F[i] || C.spawns.some(p => p.x === a && p.y === b) ? -9 : 4; continue; }
+    if (q && q !== u) {
+      if (q.side === 'w') s += 8 + (q.hp <= it.d ? 1 : 0) - (q.shield ? 3 : 0);
+      else if (q.side === 'e') s -= 8;
+      else s += q.type === 'buoy' ? 5 : 1;
+    } else if (C.T[i] === HOUSE) {
+      const left = C.H[i] - (claim[i] || 0);
+      s += left > 0 ? 5.5 + Math.min(left, it.d) * 0.5 - (C.SH[i] ? 2 : 0) : 1;
+    }
+  }
+  if (it.k === 'charge') {
+    let a = x, b = y;
+    for (;;) {
+      const p = a + it.dx, q = b + it.dy;
+      if (!on(p, q) || solid(C, p, q) || (at(C, p, q) && at(C, p, q) !== u)) break;
+      a = p; b = q;
+      if (C.T[ix(a, b)] === WATER) { s -= 30; break; }
+    }
+  }
+  return s;
+}
+function plan(C, u) {
+  const d = UT.E[u.type];
+  u.intent = null;
+  if (d.plan) { d.plan(C, u); if (u.intent) ev(C, 'intent', { id: u.id }); return; }
+  if (!d.atk && !d.atks) return;
+  const r = reach(C, u, u.move), claim = claimed(C), env = envTiles(C);
+  const spots = [[u.x, u.y]];
+  for (const i of r.keys()) spots.push([i % N, (i / N) | 0]);
+  const ts = templates(C, u);
+  const houses = [];
+  for (let k = 0; k < 64; k++) if (C.T[k] === HOUSE) houses.push([k % N, (k / N) | 0]);
+  let best = null, bs = -1e9;
+  for (const [x, y] of spots) {
+    const i = ix(x, y);
+    let base = 0;
+    if (C.F[i] && !u.burn) base -= 12;
+    if (env.has(i)) base -= 14;
+    if (C.spawns.some(s => s.x === x && s.y === y)) base -= 6;
+    let nh = 12;
+    for (const [a, b] of houses) nh = Math.min(nh, Math.abs(a - x) + Math.abs(b - y));
+    base -= nh * 0.15;
+    // Standing next to the sea is dangerous; monsters have learned that a little.
+    if (!u.fly) for (const [p, q] of DIRS) if (on(x + p, y + q) && C.T[ix(x + p, y + q)] === WATER) base -= 0.1;
+    for (const it of ts) {
+      const s = base + scoreAttack(C, u, it, x, y, claim) + UT.rnd(C) * 5;
+      if (s > bs) { bs = s; best = [x, y, it]; }
+    }
+  }
+  if (!best) return;
+  const [x, y, it] = best;
+  if (x !== u.x || y !== u.y) {
+    const path = UT.path(r, ix(x, y));
+    u.x = x; u.y = y;
+    ev(C, 'walk', { id: u.id, path, hop: d.leap });
+    if (!enter(C, u)) return;
+  }
+  u.intent = Object.assign({}, it);
+  if (u.intent.d) u.intent.d += C.mean || 0;
+  ev(C, 'intent', { id: u.id });
+}
+UT.plan = plan; UT.claimed = claimed;
+
+function markSpawns(C, n) {
+  for (let k = 0; k < n; k++) {
+    const c = [], env = envTiles(C);
+    for (let y = 0; y < N; y++) for (let x = 3; x < N; x++) {
+      const i = ix(x, y);
+      if (C.T[i] !== GROUND || C.F[i] || blocked(C, x, y) || env.has(i) || C.spawns.some(s => s.x === x && s.y === y)) continue;
+      c.push([x, y]);
+    }
+    if (!c.length) return;
+    const [x, y] = UT.weighted(C, c, t => t[0] >= 5 ? 3 : 1);
+    C.spawns.push({ x, y, type: UT.weighted(C, C.pool, p => p[1])[0] });
+  }
+  ev(C, 'holes', {});
+}
+function rollEnv(C) {
+  C.env = null;
+  if (!C.weather) return;
+  if (C.weather === 'gale') {
+    const [dx, dy] = UT.pick(C, DIRS);
+    C.env = { k: 'gale', dx, dy };
+  } else {
+    const c = [];
+    for (let y = 0; y < N; y++) for (let x = 1; x < N; x++) {
+      const i = ix(x, y), u = at(C, x, y);
+      if (solid(C, x, y) || C.T[i] === WATER || C.spawns.some(s => s.x === x && s.y === y) || (u && u.boss)) continue;
+      if (C.weather === 'tide' && !DIRS.some(([p, q]) => on(x + p, y + q) && C.T[ix(x + p, y + q)] === WATER)) continue;
+      c.push([x, y]);
+    }
+    C.env = { k: C.weather, tiles: UT.shuffle(C, c).slice(0, C.weather === 'tide' ? 2 : 3) };
+  }
+  ev(C, 'env', {});
+}
+// Boss fights have no clock. Instead the sea comes in, one column at a time.
+function risingTide(C) {
+  if (!C.boss || C.turn < C.floodFrom) return;
+  const col = N - 1 - (C.turn - C.floodFrom);
+  if (col < 2) return;
+  const tiles = [];
+  for (let y = 0; y < N; y++) { const i = ix(col, y); if (C.T[i] !== WATER && !monsters(C).some(b => b.boss && Math.abs(b.x - col) + Math.abs(b.y - y) <= 1)) tiles.push([col, y]); }
+  C.env = { k: 'tide', rise: 1, tiles };
+  ev(C, 'env', {});
+}
+function doEnv(C) {
+  const e = C.env;
+  if (!e) return;
+  if (e.k === 'lightning') for (const [x, y] of e.tiles) { ev(C, 'strike', { x, y }); hitTile(C, x, y, 3, 'env', null); }
+  if (e.k === 'gale') { ev(C, 'gale', { dx: e.dx, dy: e.dy }); pushAll(C, C.units.filter(u => !u.heavy), e.dx, e.dy, 1); }
+  if (e.k === 'tide') {
+    for (const [x, y] of e.tiles) {
+      const i = ix(x, y);
+      if (C.T[i] === HOUSE) { C.SH[i] = 0; hurtHouse(C, x, y, C.H[i], null, 1); if (C.T[i] === HOUSE) continue; }
+      C.T[i] = WATER; C.F[i] = 0; C.H[i] = 0;
+    }
+    ev(C, 'flood', { tiles: e.tiles });
+    for (const [x, y] of e.tiles) { const u = at(C, x, y); if (u && !u.boss) enter(C, u); }
+    C.spawns = C.spawns.filter(s => C.T[ix(s.x, s.y)] !== WATER);
+  }
+  C.env = null;
+}
+
+// ---------- phases
+// Everything the player can foresee: fire, weather, attacks, emergence.
+function resolve(C) {
+  for (const u of C.units.slice()) if (u.burn && !u.dead) {
+    const w = u.side === 'w';
+    hurt(C, u, w ? 1 : 1 + (C.pw.stoke || 0), 'burn');
+    if (w && !u.dead) u.burn = 0;
+  }
+  if (C.over) return;
+  doEnv(C);
+  if (C.over) return;
+  for (const u of monsters(C).sort((a, b) => a.n - b.n)) {
+    if (u.dead) continue;
+    if (u.stun) { ev(C, 'text', { x: u.x, y: u.y, s: 'Stunned' }); u.intent = null; u.stun = 0; continue; }
+    if (u.intent) { ev(C, 'act', { id: u.id }); attack(C, u); u.intent = null; }
+    if (C.over) return;
+  }
+  for (const s of C.spawns.slice()) {
+    const q = at(C, s.x, s.y);
+    if (q || solid(C, s.x, s.y)) {
+      C.st.blocked++;
+      ev(C, 'blocked', { x: s.x, y: s.y });
+      const lim = q && q.side === 'w' && has(C, 'limpet');
+      if (q && !lim) hurt(C, q, 1, 'spawn');
+      if (lim) C.spawns = C.spawns.filter(z => z !== s);
+    } else {
+      C.spawns = C.spawns.filter(z => z !== s);
+      const u = addUnit(C, s.type, s.x, s.y);
+      if (has(C, 'coal') && !C.fl.coal) { C.fl.coal = 1; burnUnit(C, u); }
+    }
+    if (C.over) return;
+  }
+}
+UT.forecast = C => {
+  const D = UT.clone(C);
+  D.sim = 1;
+  if (!D.over) resolve(D);
+  return D;
+};
+
+UT.endTurn = C => {
+  if (C.over) return;
+  let leak = 0;
+  for (const c of C.hand) { if (UT.CARDS[c.id].leak) leak++; C.discard.push(c); }
+  C.hand = [];
+  const left = C.energy;
+  ev(C, 'enemyphase', {});
+  resolve(C);
+  if (C.over) return;
+  for (let i = 0; i < 64; i++) if (C.F[i]) C.F[i]--;
+  if (!C.boss && C.turn >= C.limit) { C.over = 'win'; C.held = 1; return; }
+  C.turn++;
+  if (C.boss && C.turn > 8) { C.mean++; C.rage = (C.rage || 0) + 1; }   // long boss fights get worse, so they end
+  ev(C, 'newturn', { n: C.turn });
+  for (const u of monsters(C)) if (u.type === 'egg') {
+    C.units = C.units.filter(q => q !== u);
+    const f = addUnit(C, 'fry', u.x, u.y); f.burn = u.burn; f.crack = u.crack;
+  }
+  rollEnv(C); risingTide(C);
+  const n = C.boss ? (C.turn % 2 === 0 ? C.perTurn : 0) : C.turn >= C.limit ? 0 : C.perTurn + (UT.rnd(C) < C.extra ? 1 : 0);
+  for (const u of monsters(C).sort((a, b) => a.n - b.n)) if (!u.dead) plan(C, u);
+  if (n && monsters(C).length < (C.boss ? 5 : 7)) markSpawns(C, n);
+  startTurn(C, left, leak);
+  checkWin(C);
+};
+function startTurn(C, left, leak) {
+  C.fl = {};
+  const first = C.turn === 1;
+  C.energy = Math.max(0, C.maxEnergy + (C.pw.capacitor ? left : 0) + (C.pw.steam || 0) - leak
+    + (first && has(C, 'lantern') ? 1 : 0) + (first && has(C, 'jar') ? 1 : 0));
+  for (const u of wardens(C)) u.moved = 0;
+  ev(C, 'turn', { n: C.turn });
+  let n = 5 + (has(C, 'goldglass') ? 1 : 0) - (has(C, 'crate') ? 1 : 0) + (first && has(C, 'tobacco') ? 2 : 0) + (first && has(C, 'jar') ? 1 : 0);
+  if (!first && has(C, 'battery') && left === 0) n++;
+  if (has(C, 'mirror') && C.st.ff > (C.ffSeen || 0)) { n++; C.energy++; }
+  C.ffSeen = C.st.ff;
+  draw(C, n);
+  if (has(C, 'boiler')) { const w = wardens(C).filter(u => !u.shield).sort((a, b) => a.hp - b.hp || a.slot - b.slot)[0]; if (w && C.turn % 2) shieldUnit(C, w); }
+  for (const u of C.units.slice()) if (u.type === 'rod' && !u.dead) {
+    const list = DIRS.map(([p, q]) => at(C, u.x + p, u.y + q)).filter(q => q && q.side === 'e');
+    if (list.length) ev(C, 'shock', { tiles: [[u.x, u.y]].concat(list.map(q => [q.x, q.y])) });
+    for (const q of list) hurt(C, q, 1 + (C.pw.tempest || 0), 'shock');
+  }
+  if (C.pw.night) {
+    const D = UT.forecast(C), danger = [], rest = [];
+    for (let i = 0; i < 64; i++) if (C.T[i] === HOUSE && !C.SH[i]) (D.H[i] < C.H[i] ? danger : rest).push(i);
+    const l = UT.shuffle(C, danger).concat(UT.shuffle(C, rest));
+    for (const i of l.slice(0, C.pw.night)) shieldHouse(C, i % N, (i / N) | 0);
+  }
+}
+// Clear the shore and whatever is still in the water turns back.
+function checkWin(C) {
+  if (C.over || C.boss) return;
+  if (!monsters(C).length) { C.over = 'win'; C.routed = 1; }
+}
+UT.checkWin = checkWin;
+
+function draw(C, n) {
+  for (let k = 0; k < n; k++) {
+    if (C.hand.length >= 10) return;
+    if (!C.draw.length) {
+      if (!C.discard.length) return;
+      C.draw = UT.shuffle(C, C.discard); C.discard = [];
+      ev(C, 'shuffle', {});
+    }
+    C.hand.push(C.draw.pop());
+    C.revealed = (C.revealed || 0) + 1;   // the UI uses this to know when undo would leak information
+  }
+}
+UT.drawCards = draw;
+
+// ---------- cards
+UT.val = c => { const d = UT.CARDS[c.id]; return c.up && d.vu ? d.vu : d.v || []; };
+UT.baseCost = c => { const d = UT.CARDS[c.id]; return c.up && d.cu !== undefined ? d.cu : d.c; };
+UT.costOf = (C, c, u) => {
+  let n = UT.baseCost(c);
+  if (n < 0) return n;
+  if (C && u && u.type === 'keeper' && UT.CARDS[c.id].ty === 'S' && !C.fl.keeper) n--;
+  return Math.max(0, n);
+};
+UT.tgOf = c => { const d = UT.CARDS[c.id]; return (c.up && d.tgu) || d.tg; };
+UT.exhausts = c => { const d = UT.CARDS[c.id]; return c.up && d.xu !== undefined ? d.xu : !!d.x; };
+UT.canPlay = (C, c, u) => {
+  const d = UT.CARDS[c.id];
+  if (!u || u.dead || C.over || d.c < 0) return false;
+  if (UT.costOf(C, c, u) > C.energy) return false;
+  if (d.ty === 'A' && UT.sunk(C, u)) return false;
+  return true;
+};
+UT.sunk = (C, u) => C.T[ix(u.x, u.y)] === WATER && !u.fly && u.type !== 'selkie' && !has(C, 'cork');
+// Every legal target of a card or bottle for a given warden: {x, y, dx, dy}
+UT.targets = (C, u, tg) => {
+  const out = [];
+  const ok = (x, y) => {
+    const q = at(C, x, y), t = C.T[ix(x, y)];
+    switch (tg.need) {
+      case 'unit': return !!q;
+      case 'foe': return !!q && q.side === 'e';
+      case 'acts': return !!q && q.side === 'e' && !!q.intent && !q.stun;
+      case 'turns': return !!q && q.side === 'e' && !!q.intent && !!(q.intent.dx || q.intent.dy) && !q.boss;
+      case 'other': return !!q && q !== u && !q.heavy;
+      case 'ally': return !!q && q.side === 'w';
+      case 'moved': return !!q && q.side === 'w' && !!q.moved;
+      case 'hurt': return !!q && q.side === 'w' && (q.hp < q.max || !!q.burn);
+      case 'guard': return q ? q.side === 'w' && !q.shield : t === HOUSE && !C.SH[ix(x, y)];
+      case 'empty': return !q && !solid(C, x, y) && t !== WATER;
+      case 'dig': return !q && !solid(C, x, y) && t !== WATER && !C.spawns.some(s => s.x === x && s.y === y);
+      case 'land': return !q && !solid(C, x, y);
+      case 'hole': return C.spawns.some(s => s.x === x && s.y === y);
+      case 'tile': return t !== HOUSE && t !== ROCK;
+      case 'light': return !!q && q.side === 'e' && !q.heavy;
+      case 'strike': return q ? true : t === ROCK;
+      default: return true;
+    }
+  };
+  switch (tg.k) {
+    case 'self': out.push({ x: u.x, y: u.y, dx: 0, dy: 0 }); break;
+    case 'melee': for (const [dx, dy] of DIRS) if (on(u.x + dx, u.y + dy) && ok(u.x + dx, u.y + dy)) out.push({ x: u.x + dx, y: u.y + dy, dx, dy }); break;
+    case 'line': for (const [dx, dy] of DIRS) { const r = ray(C, u.x, u.y, dx, dy, u); if (r && ok(r[0], r[1])) out.push({ x: r[0], y: r[1], dx, dy }); } break;
+    case 'lob': for (const [dx, dy] of DIRS) for (let i = 2; i < N; i++) { const x = u.x + dx * i, y = u.y + dy * i; if (on(x, y) && ok(x, y)) out.push({ x, y, dx, dy }); } break;
+    case 'dir': for (const [dx, dy] of DIRS) { const x = u.x + dx, y = u.y + dy; if (on(x, y) && (!tg.open || !blocked(C, x, y))) out.push({ x, y, dx, dy }); } break;
+    case 'near': for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (Math.abs(x - u.x) + Math.abs(y - u.y) <= tg.r + (u.type === 'mimic' ? 2 : 0) && ok(x, y)) out.push({ x, y, dx: Math.sign(x - u.x), dy: Math.sign(y - u.y) }); break;
+  }
+  return out;
+};
+UT.play = (C, uid, userId, t) => {
+  const i = C.hand.findIndex(c => c.uid === uid);
+  if (i < 0) return false;
+  const c = C.hand[i], d = UT.CARDS[c.id], u = byId(C, userId);
+  if (!UT.canPlay(C, c, u)) return false;
+  const tt = UT.targets(C, u, UT.tgOf(c)).find(q => q.x === t.x && q.y === t.y);
+  if (!tt) return false;
+  C.energy -= UT.costOf(C, c, u);
+  if (u.type === 'keeper' && d.ty === 'S') C.fl.keeper = 1;
+  C.hand.splice(i, 1);
+  const echo = C.fl.echo && c.id !== 'echo' && d.ty !== 'P';
+  if (echo) C.fl.echo = 0;
+  ev(C, 'play', { id: u.id, card: c.id, ty: d.ty, tx: tt.x, ty2: tt.y });
+  const swept = C.st.swept;
+  d.f({ C, u, t: tt, v: UT.val(c), up: c.up, card: c, d });
+  C.fl.cards = (C.fl.cards || 0) + 1;
+  C.st.cards++;
+  C.st.most = Math.max(C.st.most, C.fl.cards);
+  if (d.ty === 'A') C.fl.atk = (C.fl.atk || 0) + 1;
+  if (u.type === 'lineman' && UT.baseCost(c) === 0 && !C.fl.line) { C.fl.line = 1; draw(C, 1); }
+  if (u.type === 'sluice' && C.st.swept > swept && !C.fl.sluice) { C.fl.sluice = 1; draw(C, 2); }
+  if (u.type === 'piper' && d.ty === 'S' && !C.fl.piper) { C.fl.piper = 1; draw(C, 1); }
+  if (u.type === 'bugler' && !C.fl.bugle) { C.fl.bugle = 1; shieldUnit(C, u); }
+  if (u.type === 'rivet' && d.ty === 'S' && !C.fl.rivet) {
+    const w = wardens(C).filter(q => q.hp < q.max).sort((a, b) => a.hp - a.max - b.hp + b.max)[0];
+    if (w) { C.fl.rivet = 1; w.hp++; ev(C, 'heal', { x: w.x, y: w.y, id: w.id, n: 1 }); }
+  }
+  if (C.fl.cards === 3 && alive(C, 'drummer')) { C.energy++; ev(C, 'text', { x: u.x, y: u.y, s: '+1 energy', c: 'good' }); }
+  if (C.fl.cards === 4 && has(C, 'metronome')) draw(C, 2);
+  if (has(C, 'tally') && C.st.cards % 6 === 0) C.energy++;
+  if (d.ty === 'P') C.exhaust.push(c);
+  else if (echo) C.hand.push(c);
+  else if (UT.exhausts(c)) C.exhaust.push(c);
+  else C.discard.push(c);
+  checkWin(C);
+  return true;
+};
+UT.useBottle = (C, id, userId, t) => {
+  const d = UT.BOTTLES[id], u = byId(C, userId) || wardens(C)[0];
+  if (!u || C.over) return false;
+  const tt = UT.targets(C, u, d.tg).find(q => q.x === t.x && q.y === t.y);
+  if (!tt) return false;
+  ev(C, 'play', { id: u.id, card: id, ty: 'B', tx: tt.x, ty2: tt.y });
+  d.f({ C, u, t: tt, v: [], card: null, d });
+  checkWin(C);
+  return true;
+};
+
+// Helpers the card list uses. K = {C, u (warden), t (target), v (numbers)}
+const H = UT.H = {
+  atk(K, x, y, n, src) {
+    const { C, u } = K, q = at(C, x, y);
+    if (K.d.ty === 'A') {
+      if (u.type === 'harpooner' && Math.abs(x - u.x) + Math.abs(y - u.y) >= 3) n++;
+      if (has(C, 'whet') && !C.fl.atk) n++;
+      if (u.type === 'stoker' && q && q.burn) n++;
+      if (u.type === 'mortar' && K.card && UT.tgOf(K.card).k === 'lob') n++;
+      if (u.type === 'selkie' && C.T[ix(u.x, u.y)] === WATER) n++;
+    }
+    return hitTile(C, x, y, n, src || 'atk', null, { house: false });
+  },
+  push(K, q, dx, dy, n, o) {
+    const { C, u } = K;
+    if (!q || q.dead || n <= 0) return 0;
+    const opt = Object.assign({}, o);
+    if (u.type === 'bellows') n++;
+    if (u.type === 'bosun') opt.bump = (opt.bump || 0) + 1;
+    return push(C, q, dx, dy, n, opt);
+  },
+  // Hits a unit and everything chained to it edge to edge, except the warden using it.
+  shock(K, x, y, n) {
+    const { C, u } = K, s = at(C, x, y);
+    if (!s) { H.atk(K, x, y, n, 'shock'); return; }
+    const seen = [s], q = [s];
+    while (q.length) {
+      const a = q.shift();
+      for (const [dx, dy] of DIRS) { const b = at(C, a.x + dx, a.y + dy); if (b && b !== u && !seen.includes(b)) { seen.push(b); q.push(b); } }
+    }
+    ev(C, 'shock', { tiles: [[u.x, u.y]].concat(seen.map(a => [a.x, a.y])) });
+    const foes = seen.filter(a => a.side === 'e').length;
+    n += C.pw.tempest || 0;
+    for (const a of seen) if (!a.dead) H.atk(K, a.x, a.y, n, 'shock');
+    if (has(C, 'wire') && foes >= 3 && !C.fl.wire) { C.fl.wire = 1; C.energy++; }
+  }
+};
+
+// ---------- board and battle setup
+UT.makeBoard = (C, o) => {
+  for (let tries = 0; tries < 400; tries++) {
+    for (const k of ['T', 'H', 'F', 'SH', 'K']) C[k] = Array(64).fill(0);
+    const set = (x, y, t, h) => { const i = ix(x, y); C.T[i] = t; C.H[i] = h || 0; C.K[i] = UT.ri(C, 4); };
+    // the sea: one ragged coastline, plus a pool or two
+    const side = UT.ri(C, 3);   // 0 far end, 1 and 2 the flanks
+    let depth = 1;
+    for (let k = 0; k < N; k++) {
+      depth = Math.max(0, Math.min(2, depth + UT.ri(C, 3) - 1));
+      for (let d = 0; d < depth; d++) {
+        if (side === 0) set(N - 1 - d, k, WATER);
+        else if (k > 1 || d === 0) set(k, side === 1 ? d : N - 1 - d, WATER);
+      }
+    }
+    for (let p = 0, n = 2 + UT.ri(C, 2) + (o.wet || 0); p < n; p++) {
+      let x = 2 + UT.ri(C, 5), y = 1 + UT.ri(C, 6);
+      for (let k = 0, len = 1 + UT.ri(C, 3); k < len; k++) { if (on(x, y)) set(x, y, WATER); if (UT.ri(C, 2)) x++; else y += UT.ri(C, 2) ? 1 : -1; }
+    }
+    for (let k = 0, n = 2 + UT.ri(C, 3); k < n; k++) { const x = 1 + UT.ri(C, 7), y = UT.ri(C, 8); if (C.T[ix(x, y)] === GROUND) set(x, y, ROCK, 2); }
+    for (let k = 0, n = 3 + UT.ri(C, 4); k < n; k++) { const x = 1 + UT.ri(C, 7), y = UT.ri(C, 8); if (C.T[ix(x, y)] === GROUND) set(x, y, REEDS); }
+    let left = o.houses, guard = 0;
+    while (left > 0 && guard++ < 200) {
+      let a = UT.ri(C, 5), b = UT.ri(C, 8);
+      for (let k = 0, size = 1 + UT.ri(C, 3); k < size && left > 0; k++) {
+        if (on(a, b) && a <= 4 && (C.T[ix(a, b)] === GROUND || C.T[ix(a, b)] === REEDS)) { set(a, b, HOUSE, left % 4 === 0 ? 2 : 1); left--; }
+        if (UT.ri(C, 2)) a++; else b++;
+      }
+    }
+    if (left) continue;
+    const land = [];
+    for (let i = 0; i < 64; i++) if (C.T[i] === GROUND || C.T[i] === REEDS) land.push(i);
+    const starts = land.filter(i => i % N >= 1 && i % N <= 3 && C.T[i] === GROUND), far = land.filter(i => i % N >= 5);
+    if (starts.length < 6 || far.length < 12) continue;
+    const seen = new Set([starts[0]]), q = [starts[0]];
+    while (q.length) {
+      const i = q.pop(), x = i % N, y = (i / N) | 0;
+      for (const [dx, dy] of DIRS) { const a = x + dx, b = y + dy, j = ix(a, b); if (on(a, b) && !seen.has(j) && (C.T[j] === GROUND || C.T[j] === REEDS)) { seen.add(j); q.push(j); } }
+    }
+    if (seen.size < land.length - 3) continue;
+    const water = C.T.filter(t => t === WATER).length;
+    if (water < 9 + (o.wet ? 4 : 0) || water > 19 + (o.wet ? 3 : 0)) continue;
+    return starts.filter(i => seen.has(i));
+  }
+  throw new Error('no board');
+};
+
+// o: {seed, crew:[types], deck, relics, beacon, maxBeacon,
+//     enc:{kind, start, pool, perTurn, extra, limit, boss, weather, houses, tough, mean, bossHp}}
+UT.newCombat = o => {
+  const e = o.enc;
+  const C = {
+    rng: o.seed | 0, nid: 1, turn: 1, limit: e.limit || 5, boss: e.boss ? 1 : 0, floodFrom: e.floodFrom || 5,
+    units: [], spawns: [], hand: [], draw: [], discard: [], exhaust: [], pw: {}, fl: {},
+    st: { kills: 0, swept: 0, bumpKills: 0, ff: 0, blocked: 0, house: 0, wardHurt: 0, cards: 0, most: 0, pearls: 0, tar: 0 },
+    fallen: [], relics: o.relics.slice(), beacon: o.beacon, maxBeacon: o.maxBeacon,
+    maxEnergy: 3 + ['flag', 'compass', 'idol', 'crate'].filter(r => o.relics.includes(r)).length,
+    energy: 0, pool: e.pool, perTurn: e.perTurn, extra: e.extra || 0, weather: e.weather || null, env: null,
+    tough: e.tough || 0, mean: e.mean || 0, bossHp: e.bossHp || 0, over: null, log: null, kind: e.kind
+  };
+  const starts = UT.shuffle(C, UT.makeBoard(C, { houses: e.houses || 7, wet: (e.wet || 0) + (has(C, 'pump') ? 2 : 0) }));
+  // wardens land on the near side, spread out where there is room
+  let spots = [];
+  for (const need of [3, 2, 1]) {
+    spots = [];
+    for (const i of starts) { if (spots.every(j => Math.abs(i % N - j % N) + Math.abs(((i / N) | 0) - ((j / N) | 0)) >= need)) spots.push(i); if (spots.length === 3) break; }
+    if (spots.length === 3) break;
+  }
+  spots.sort((a, b) => a - b);
+  o.crew.forEach((t, k) => {
+    const u = addUnit(C, t, spots[k] % N, (spots[k] / N) | 0);
+    if (has(C, 'plates')) u.hp = ++u.max;
+    if (has(C, 'oilskin')) u.shield = 1;
+    u.slot = k;
+  });
+  const put = type => {
+    const d = UT.E[type], c = [];
+    for (let y = 0; y < N; y++) for (let x = 5; x < N; x++) if (!blocked(C, x, y) && C.T[ix(x, y)] !== WATER) c.push([x, y]);
+    if (d.boss) c.sort((a, b) => Math.abs(a[0] - 6) + Math.abs(a[1] - 3.5) - Math.abs(b[0] - 6) - Math.abs(b[1] - 3.5));
+    const [x, y] = d.boss ? c[0] : UT.pick(C, c);
+    return addUnit(C, type, x, y);
+  };
+  for (const t of e.start) put(t);
+  if (has(C, 'flag')) put(UT.weighted(C, C.pool, p => p[1])[0]);
+  const ms = monsters(C);
+  if (has(C, 'bell')) { const h = []; for (let i = 0; i < 64; i++) if (C.T[i] === HOUSE) h.push(i); UT.shuffle(C, h).slice(0, 2).forEach(i => { C.SH[i] = 1; }); }
+  if (has(C, 'flint')) UT.pick(C, ms).burn = 1;
+  if (has(C, 'tooth')) ms.slice().sort((a, b) => b.hp - a.hp)[0].crack = 1;
+  C.draw = UT.shuffle(C, o.deck.map(c => ({ uid: C.nid++, id: c.id, up: c.up ? 1 : 0 })));
+  rollEnv(C);
+  for (const u of monsters(C).sort((a, b) => a.n - b.n)) if (!u.dead) plan(C, u);
+  if (!C.boss) markSpawns(C, C.perTurn);
+  startTurn(C, 0, 0);
+  C.revealed = 0;
+  return C;
+};
+})(typeof globalThis !== 'undefined' ? globalThis : window);

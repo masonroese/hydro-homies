@@ -1,0 +1,114 @@
+// Hydro Homies: all sound is synthesised. Nothing to download.
+(function (G) {
+'use strict';
+const UT = G.UT, S = UT.SND = { on: true, music: true, vol: .8 };
+let ac = null, out = null, mus = null, noise = null, started = false;
+const ok = () => ac && S.on;
+S.wake = () => {
+  if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
+  const AC = G.AudioContext || G.webkitAudioContext;
+  if (!AC) return;
+  try { ac = new AC(); } catch (e) { return; }
+  const lim = ac.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 8; lim.connect(ac.destination);
+  out = ac.createGain(); out.gain.value = S.on ? S.vol : 0; out.connect(lim);
+  mus = ac.createGain(); mus.gain.value = S.music ? .5 : 0; mus.connect(out);
+  noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+  const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  if (!started) { started = true; sea(); beat(); }
+};
+if (G.document) document.addEventListener('visibilitychange', () => { if (ac) (document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); });
+S.setOn = v => { S.on = v; if (out) out.gain.setTargetAtTime(v ? S.vol : 0, ac.currentTime, .05); };
+S.setMusic = v => { S.music = v; if (mus) mus.gain.setTargetAtTime(v ? .5 : 0, ac.currentTime, .3); };
+
+function tone(f, dur, o) {
+  o = o || {};
+  const t = ac.currentTime + (o.at || 0), g = ac.createGain(), s = ac.createOscillator();
+  s.type = o.type || 'sine'; s.frequency.setValueAtTime(f, t);
+  if (o.to) s.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.v || .2, t + (o.a || .004)); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+  s.connect(g);
+  if (o.lp) { const f2 = ac.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = o.lp; g.connect(f2); f2.connect(o.to2 || out); } else g.connect(o.to2 || out);
+  s.start(t); s.stop(t + dur + .05);
+}
+function hiss(dur, o) {
+  o = o || {};
+  const t = ac.currentTime + (o.at || 0), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noise; s.loop = true; f.type = o.type || 'bandpass'; f.Q.value = o.q || 1;
+  f.frequency.setValueAtTime(o.f || 1000, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.v || .2, t + (o.a || .004)); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+  s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + dur + .05);
+}
+const FX = {
+  ui: () => tone(520, .05, { type: 'triangle', v: .08 }),
+  pick: () => { hiss(.05, { f: 3200, v: .09 }); tone(330, .06, { type: 'triangle', v: .06 }); },
+  no: () => { tone(150, .12, { type: 'square', v: .05, lp: 700 }); tone(120, .14, { type: 'square', v: .05, at: .07, lp: 700 }); },
+  card: () => hiss(.11, { f: 1700, to: 4200, v: .12, q: .8 }),
+  deal: () => hiss(.06, { f: 2600, to: 4600, v: .07 }),
+  step: () => { hiss(.05, { f: 420, v: .13 }); tone(96, .06, { v: .13 }); },
+  whoosh: () => hiss(.18, { f: 500, to: 2400, v: .16, a: .04 }),
+  slide: () => hiss(.12, { f: 700, to: 380, v: .13 }),
+  hit: () => { tone(190, .13, { type: 'triangle', to: 60, v: .4 }); hiss(.09, { f: 1500, v: .25 }); },
+  bump: () => { tone(120, .2, { type: 'triangle', to: 42, v: .55 }); hiss(.12, { f: 600, v: .34 }); },
+  tink: () => { tone(2100, .16, { type: 'triangle', v: .09 }); tone(3150, .12, { v: .05 }); },
+  splash: () => { hiss(.5, { f: 900, to: 260, v: .4, q: .5, a: .01 }); hiss(.4, { f: 3600, to: 1200, v: .14, at: .07 }); tone(240, .28, { to: 60, v: .25 }); for (let i = 0; i < 4; i++) tone(380 + i * 130, .07, { to: 800 + i * 130, v: .05, at: .22 + i * .06 }); },
+  shock: () => { for (let i = 0; i < 5; i++) { tone(900 + Math.random() * 1600, .05, { type: 'sawtooth', to: 200, v: .08, at: i * .032 }); hiss(.04, { f: 4800, v: .16, at: i * .032 }); } },
+  boom: () => { tone(110, .6, { to: 26, v: .75 }); hiss(.5, { type: 'lowpass', f: 1800, to: 110, v: .6 }); },
+  strike: () => { hiss(.09, { f: 5200, v: .4 }); tone(85, .6, { to: 26, v: .6, at: .03 }); hiss(.55, { type: 'lowpass', f: 2400, to: 120, v: .4, at: .04 }); },
+  fire: () => { hiss(.35, { f: 600, to: 2000, v: .15, a: .05 }); for (let i = 0; i < 4; i++) hiss(.02, { f: 3000 + Math.random() * 2000, v: .12, at: .05 + Math.random() * .22 }); },
+  shield: () => { tone(523, .35, { type: 'sine', v: .12 }); tone(784, .4, { v: .1, at: .05 }); tone(1046, .4, { v: .06, at: .1 }); },
+  unshield: () => { for (let i = 0; i < 5; i++) tone(1500 + Math.random() * 1800, .16, { type: 'triangle', v: .07, at: i * .018 }); hiss(.12, { f: 4200, v: .16 }); },
+  stun: () => { tone(700, .25, { to: 1100, v: .1 }); tone(1050, .25, { to: 700, v: .08, at: .08 }); },
+  crack: () => { hiss(.04, { f: 2200, v: .4 }); hiss(.06, { f: 1200, v: .3, at: .05 }); },
+  heal: () => [523, 659, 784].forEach((f, i) => tone(f, .25, { type: 'triangle', v: .12, at: i * .06 })),
+  power: () => [196, 294, 392, 587].forEach((f, i) => tone(f, .5, { type: 'triangle', v: .11, at: i * .05 })),
+  shoot: () => { hiss(.1, { f: 900, to: 300, v: .22 }); tone(300, .1, { to: 110, v: .18 }); },
+  spawn: () => { tone(70, .35, { to: 150, type: 'triangle', v: .3 }); hiss(.3, { f: 300, to: 700, v: .2, a: .06 }); },
+  die: () => { tone(420, .22, { type: 'square', to: 70, v: .1, lp: 1200 }); hiss(.2, { f: 1000, to: 240, v: .24 }); },
+  house: () => { hiss(.6, { type: 'lowpass', f: 1500, to: 160, v: .5 }); tone(92, .5, { to: 38, v: .5 }); tone(233, 1.5, { v: .16, at: .05 }); tone(277, 1.5, { v: .1, at: .05 }); },
+  dive: () => { tone(330, .7, { type: 'triangle', to: 65, v: .25 }); hiss(.5, { f: 600, to: 150, v: .3 }); },
+  horn: () => { for (const f of [87.3, 130.8, 174.6]) tone(f, 1.1, { type: 'sawtooth', v: .07, a: .12, lp: 520 }); },
+  turn: () => { tone(392, .4, { type: 'triangle', v: .12 }); tone(587, .5, { type: 'triangle', v: .1, at: .09 }); },
+  gale: () => hiss(.8, { f: 400, to: 1300, v: .3, a: .25, q: .7 }),
+  pearl: () => [1318, 1760, 2093].forEach((f, i) => tone(f, .16, { v: .07, at: i * .05 })),
+  win: () => [[392, 0], [494, .12], [587, .24], [784, .38]].forEach(([f, t]) => { tone(f, .8, { type: 'triangle', v: .16, at: t }); tone(f / 2, .8, { v: .12, at: t }); }),
+  lose: () => [[294, 0], [277, .3], [233, .6], [147, .95]].forEach(([f, t]) => { tone(f, 1.2, { type: 'triangle', v: .16, at: t }); tone(f / 2, 1.2, { v: .14, at: t }); }),
+  bell: () => { for (const [m, v] of [[1, .2], [2.01, .11], [2.98, .07], [4.2, .04]]) tone(220 * m, 2.2 / m ** .4, { v }); }
+};
+const last = {};
+S.fx = n => {
+  if (!ok() || !FX[n]) return;
+  const t = ac.currentTime; if (last[n] && t - last[n] < .03) return;
+  last[n] = t; FX[n]();
+};
+// surf: slow swells of filtered noise
+function sea() {
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain();
+  s.buffer = noise; s.loop = true; f.type = 'lowpass'; f.frequency.value = 520; g.gain.value = .055; l.frequency.value = .11; lg.gain.value = .032;
+  l.connect(lg); lg.connect(g.gain); s.connect(f); f.connect(g); g.connect(out); s.start(); l.start();
+}
+// A slow sea-shanty generator: drone, plucked melody, drum when a battle is on.
+const MODE = { calm: [0, 3, 5, 7, 10, 12, 15], fight: [0, 2, 3, 5, 7, 10, 12], boss: [0, 1, 3, 5, 7, 8, 12] }, ROOT = [[0, -4, 3, -2], [0, -5, -2, -4], [0, 1, -4, -2]];
+S.mood = 'calm'; S.act = 0;
+let step = 0, at = 0, note = 3;
+function beat() {
+  setInterval(() => {
+    if (!ac || ac.state !== 'running') return;
+    if (at < ac.currentTime) at = ac.currentTime + .05;
+    while (at < ac.currentTime + .5) { if (S.on && S.music) play(at - ac.currentTime); at += S.mood === 'calm' ? .34 : S.mood === 'boss' ? .22 : .26; step++; }
+  }, 160);
+}
+function play(d) {
+  const base = [146.8, 130.8, 110][S.act] || 146.8, bar = Math.floor(step / 12) % 4, root = base * 2 ** (ROOT[S.act][bar] / 12), b = step % 12, sc = MODE[S.mood];
+  if (b === 0) { for (const [m, v] of [[.5, .16], [.75, .09], [1, .05]]) tone(root * m, 3.4, { type: 'sawtooth', v, a: .5, at: d, lp: 380, to2: mus }); }
+  if (S.mood !== 'calm') {
+    if (b % 6 === 0) tone(72, .22, { to: 38, v: .42, at: d, to2: mus });
+    if (b % 6 === 3) { tone(160, .07, { type: 'triangle', to: 90, v: .12, at: d, to2: mus }); }
+    if (S.mood === 'boss' && b % 3 === 2) tone(root / 2, .16, { type: 'square', v: .07, at: d, lp: 420, to2: mus });
+  }
+  if (b % 2 === 0 ? Math.random() < .62 : Math.random() < .2) {
+    note = Math.max(0, Math.min(sc.length - 1, note + Math.floor(Math.random() * 5) - 2));
+    const f = base * 2 * 2 ** (sc[note] / 12);
+    tone(f, .9, { type: 'triangle', v: .11, at: d, lp: 1900, to2: mus }); tone(f, .7, { type: 'triangle', v: .035, at: d + .3, lp: 1200, to2: mus });
+  }
+}
+})(typeof globalThis !== 'undefined' ? globalThis : window);

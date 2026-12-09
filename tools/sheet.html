@@ -1,0 +1,8 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Hydro Homies sprite sheet</title>
+<style>body{margin:0;background:#7fb069;font:12px sans-serif}div{display:inline-block;text-align:center}</style>
+<body><script src="../src/engine.js"></script><script src="../src/cards.js"></script><script src="../src/data.js"></script><script src="../src/art.js"></script><script>
+for (const t of Object.keys(UT.ART.ALL)) { const d = document.createElement('div'); d.append(UT.ART.portrait(t, 150, 150, 1.05, -12)); d.append(document.createElement('br'), t); document.body.append(d); }
+for (let a = 0; a < 3; a++) for (const [f, n] of [[c => UT.ART.house(c, 1, 0, a), 'house'], [c => UT.ART.house(c, 1, 1, a), 'house'], [c => UT.ART.house(c, 2, 0, a), 'tall'], [c => UT.ART.rock(c, 2, 1, a), 'rock'], [c => UT.ART.reeds(c, 1, a), 'reeds'], [c => UT.ART.rubble(c), 'rubble']]) {
+  const k = document.createElement('canvas'); k.width = 130; k.height = 130; const c = k.getContext('2d'); c.translate(65, 95); c.scale(1.3, 1.3); f(c); document.body.append(k);
+}
+</script>

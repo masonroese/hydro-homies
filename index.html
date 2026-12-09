@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hydro Homies</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A deckbuilder fought on an eight by eight shore. Shove sea monsters into each other, or back where they came from.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Passion+One:wght@400;700&display=swap">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div id="splash"><img src="src/logo.webp" alt="Big Slop Studios, from Mason Roese"></div>
+<canvas id="cv" aria-label="The shore"></canvas>
+
+<div id="hud" hidden>
+  <header id="top">
+    <div id="beacon" data-tip="beacon"><img alt="" class="ic"><b></b><span class="track"><i></i></span></div>
+    <div id="pearls" data-tip="pearls"><img alt="" class="ic"><b></b></div>
+    <div id="relics"></div>
+    <div id="bottles"></div>
+    <nav>
+      <button id="bDeck" class="round" data-tip="deck"><img alt="Your deck"><b></b></button>
+      <button id="bMap" class="round" data-tip="map"><img alt="Map"></button>
+      <button id="bMenu" class="round" data-tip="menu" aria-label="Menu"><span class="bars"></span></button>
+    </nav>
+  </header>
+  <div id="fight" hidden>
+    <aside id="side">
+      <div id="turnbox"></div>
+      <div id="cast"></div>
+      <div id="goal"></div>
+      <div id="inspect"></div>
+    </aside>
+    <div id="crew"></div>
+    <div id="left">
+      <div id="orb" data-tip="energy"><b></b><span>energy</span></div>
+      <button id="pDraw" class="pile" data-tip="draw"><b></b><span>Draw</span></button>
+      <button id="pDisc" class="pile" data-tip="discard"><b></b><span>Discard</span></button>
+    </div>
+    <div id="right">
+      <button id="bUndo" class="btn small" data-tip="undo">Undo</button>
+      <button id="bRewind" class="btn small" data-tip="rewind">Rewind turn</button>
+      <button id="bEnd" class="btn big">End turn</button>
+    </div>
+    <div id="hand"></div>
+  </div>
+</div>
+<div id="coach" hidden></div>
+<div id="banner" aria-live="polite"></div>
+<main id="screen" hidden></main>
+<div id="over" hidden></div>
+<div id="tip" hidden role="tooltip"></div>
+
+<script src="src/engine.js"></script>
+<script src="src/cards.js"></script>
+<script src="src/data.js"></script>
+<script src="src/run.js"></script>
+<script src="src/meta.js"></script>
+<script src="src/art.js"></script>
+<script src="src/cardart.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/board.js"></script>
+<script src="src/ui.js"></script>
+</body>
+</html>

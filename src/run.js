@@ -1,0 +1,195 @@
+// Hydro Homies: the run around the battles. Map, rewards, shop, rests, events, saving.
+(function (G) {
+'use strict';
+const UT = G.UT;
+UT.ROWS = 7; UT.COLS = 5;
+const START_BEACON = 12;
+
+UT.newRun = (crewId, storm, seed) => {
+  const crew = UT.CREWS.find(c => c.id === crewId);
+  const R = {
+    v: 1, seed: seed | 0, rng: seed | 0, storm: storm || 0, crew: crewId, act: 0, row: -1, col: -1,
+    deck: [], relics: [crew.relic], bottles: [], slots: 3, pearls: 60,
+    beacon: START_BEACON, maxBeacon: START_BEACON, removals: 0, cid: 1, rarePity: 0, seenEvents: [], seenRelics: [],
+    path: [], map: null, scr: { k: 'map' },
+    st: { fights: 0, kills: 0, swept: 0, houses: 0, bounties: 0, flawless: 0, turns: 0, t0: 0 }
+  };
+  for (const id of crew.deck) UT.addCard(R, id, 0, 1);
+  R.map = UT.makeMap(R);
+  return R;
+};
+UT.crewOf = R => UT.CREWS.find(c => c.id === R.crew);
+
+UT.makeMap = R => {
+  const ROWS = UT.ROWS, COLS = UT.COLS;
+  for (;;) {
+    const nodes = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    const starts = UT.shuffle(R, [0, 1, 2, 3, 4]).slice(0, 4);
+    const edges = new Set();
+    for (const s of starts) {
+      let c = s;
+      for (let r = 0; r < ROWS; r++) {
+        nodes[r][c] = nodes[r][c] || { r, c, to: [] };
+        if (r === ROWS - 1) break;
+        const opts = [c - 1, c, c + 1].filter(n => n >= 0 && n < COLS && !(n < c && edges.has(`${r},${c - 1},${c}`)) && !(n > c && edges.has(`${r},${c + 1},${c}`)));
+        const n = UT.pick(R, opts);
+        edges.add(`${r},${c},${n}`);
+        if (!nodes[r][c].to.includes(n)) nodes[r][c].to.push(n);
+        c = n;
+      }
+    }
+    const w = [
+      { fight: 1 }, { fight: 5, event: 4 }, { fight: 5, event: 3, shop: 2, elite: R.act > 0 ? 1 : 0 }, { chest: 1 },
+      { fight: 4, elite: 5, event: 1 }, { fight: 4, event: 3, shop: 4, elite: 2 }, { rest: 1 }
+    ];
+    const parents = (r, c) => r ? nodes[r - 1].filter(n => n && n.to.includes(c)) : [];
+    for (let r = 0; r < ROWS; r++) for (const n of nodes[r]) if (n) {
+      const ps = parents(r, n.c);
+      const opts = Object.entries(w[r]).map(([k, v]) => [k, (k === 'elite' || k === 'shop') && ps.some(p => p.k === k) ? 0 : v]);
+      n.k = UT.weighted(R, opts, o => o[1])[0];
+      if (n.k === 'fight' || n.k === 'elite') {
+        n.enc = UT.encounter(R, n.k, r, R);
+        const b = Object.keys(UT.BOUNTY).filter(k => !(k === 'sweep' && r === 0 && R.act === 0));
+        n.bounty = UT.pick(R, b);
+        n.prize = UT.weighted(R, [['pearls', 5], ['bottle', 2], ['beacon', 2]], p => p[1])[0];
+      }
+    }
+    const all = nodes.flat().filter(Boolean), cnt = k => all.filter(n => n.k === k).length;
+    if (cnt('elite') < 1 || cnt('shop') < 1 || cnt('event') < 2) continue;
+    return { nodes, boss: { r: ROWS, c: 2, k: 'boss', enc: UT.encounter(R, 'boss', ROWS, R) } };
+  }
+};
+UT.nodeAt = (R, r, c) => r >= UT.ROWS ? R.map.boss : R.map.nodes[r][c];
+UT.nextNodes = R => {
+  if (R.row < 0) return R.map.nodes[0].filter(Boolean);
+  if (R.row >= UT.ROWS - 1) return [R.map.boss];
+  return UT.nodeAt(R, R.row, R.col).to.map(c => R.map.nodes[R.row + 1][c]);
+};
+
+// ---------- deck, relics, bottles
+UT.addCard = (R, id, up, quiet) => {
+  const d = UT.CARDS[id];
+  if (!quiet && !up && ((d.ty === 'A' && R.relics.includes('manual')) || (d.ty === 'S' && R.relics.includes('almanac')))) up = 1;
+  const c = { cid: R.cid++, id, up: up ? 1 : 0 };
+  R.deck.push(c);
+  return c;
+};
+UT.removeCard = (R, cid) => { R.deck = R.deck.filter(c => c.cid !== cid); };
+UT.canUpgrade = c => !c.up && UT.CARDS[c.id].ty !== 'X';
+UT.upgradeRandom = (R, S, n) => UT.shuffle(S, R.deck.filter(UT.canUpgrade)).slice(0, n).map(c => { c.up = 1; return UT.CARDS[c.id].n; });
+UT.heal = (R, n) => { const g = Math.max(0, Math.min(n, R.maxBeacon - R.beacon)); R.beacon += g; return g; };
+UT.addRelic = (R, id) => {
+  R.relics.push(id); R.seenRelics.push(id);
+  if (id === 'bigwick') { R.maxBeacon += 5; R.beacon = R.maxBeacon; }
+  if (id === 'crate2') R.slots += 2;
+};
+UT.rollRelic = (R, S, rar) => {
+  const free = k => !R.relics.includes(k) && !R.seenRelics.includes(k);
+  const r = rar || UT.weighted(S, [['c', 5], ['u', 3.5], ['r', 1.5]], p => p[1])[0];
+  let l = Object.keys(UT.RELICS).filter(k => UT.RELICS[k].r === r && free(k));
+  if (!l.length) l = Object.keys(UT.RELICS).filter(k => 'cur'.includes(UT.RELICS[k].r) && !R.relics.includes(k));
+  return l.length ? UT.pick(S, l) : 'purse';
+};
+UT.giveRelic = (R, S) => { const id = UT.rollRelic(R, S); UT.addRelic(R, id); return id; };
+UT.rollBottle = S => UT.weighted(S, Object.keys(UT.BOTTLES), k => UT.BOTTLES[k].rare ? 1 : 2);
+UT.giveBottle = (R, S, id) => { if (R.bottles.length >= R.slots) return null; id = id || UT.rollBottle(S); R.bottles.push(id); return id; };
+UT.randomCard = (R, S, rar, skip) => {
+  const fam = UT.crewOf(R).fam;
+  const l = Object.keys(UT.CARDS).filter(k => UT.CARDS[k].r === rar && !(skip || []).includes(k));
+  return UT.weighted(S, l, k => fam.includes(UT.CARDS[k].a) ? 3 : 1);
+};
+UT.rollCards = (R, S, n, kind) => {
+  const out = [];
+  while (out.length < n) {
+    const rare = kind === 'boss' ? 1 : (kind === 'elite' ? 0.12 : 0.04) + R.rarePity;
+    const x = UT.rnd(S), rar = x < rare ? 'r' : x < rare + 0.36 ? 'u' : 'c';
+    if (rar === 'r') R.rarePity = -0.02; else R.rarePity += 0.008;
+    const id = UT.randomCard(R, S, rar, out.map(c => c.id));
+    const chance = [0, 0.15, 0.3][R.act];
+    out.push({ id, up: UT.rnd(S) < chance ? 1 : 0 });
+  }
+  return out;
+};
+
+// ---------- battles
+UT.startFight = (R, node) => {
+  const enc = Object.assign({}, node.enc);
+  if (node.k === 'fight' && R.relics.includes('tides')) enc.limit--;
+  const C = UT.newCombat({ seed: (R.rng ^ 0x5bd1e995) | 0, crew: UT.crewOf(R).w, deck: R.deck, relics: R.relics, beacon: R.beacon, maxBeacon: R.maxBeacon, enc });
+  UT.rnd(R);
+  C.bounty = node.bounty || null;
+  return C;
+};
+// Takes the finished battle's result and works out the rewards.
+UT.finishFight = (R, C, node) => {
+  R.beacon = C.beacon;
+  R.st.fights++; R.st.kills += C.st.kills; R.st.swept += C.st.swept; R.st.houses += C.st.house; R.st.turns += C.turn;
+  if (C.over !== 'win') return null;
+  const S = R, rw = { kind: node.k, notes: [], pearls: 0, cards: [], bottle: null, relic: null };
+  for (const w of C.fallen) { UT.addCard(R, 'dent', 0, 1); rw.notes.push(`${UT.W[w].n} went down. A Dented Hull joins your deck.`); }
+  const base = { fight: [14, 8], elite: [28, 10], boss: [70, 15] }[node.k];
+  rw.pearls = base[0] + UT.ri(S, base[1]) + R.act * 3;
+  if (C.routed && C.turn < C.limit) { const n = (C.limit - C.turn) * 4; rw.pearls += n; rw.notes.push(`Cleared the shore with ${C.limit - C.turn} turn${C.limit - C.turn > 1 ? 's' : ''} to spare: +${n} pearls.`); }
+  if (R.relics.includes('purse')) rw.pearls = Math.round(rw.pearls * 4 / 3);
+  rw.pearls += C.st.pearls;
+  if (!C.st.house) { R.st.flawless++; const g = UT.heal(R, 1); rw.notes.push(g ? 'Not one house touched: +1 Beacon.' : 'Not one house touched.'); }
+  if (R.relics.includes('wickbox')) UT.heal(R, 1);
+  if (node.bounty) {
+    const b = UT.BOUNTY[node.bounty], [a, z] = b.f(C);
+    if (a >= z) {
+      R.st.bounties++;
+      if (node.prize === 'pearls') { rw.pearls += 20; rw.notes.push(`Bounty “${b.n}”: +20 pearls.`); }
+      else if (node.prize === 'bottle') { rw.bottle = UT.rollBottle(S); rw.notes.push(`Bounty “${b.n}”: a bottle.`); }
+      else { UT.heal(R, 1); rw.notes.push(`Bounty “${b.n}”: +1 Beacon.`); }
+    } else rw.missed = b.n;
+  }
+  if (!rw.bottle && UT.rnd(S) < 0.35) rw.bottle = UT.rollBottle(S);
+  if (node.k === 'elite') rw.relic = UT.rollRelic(R, S);
+  rw.cards = UT.rollCards(R, S, R.relics.includes('needle') ? 5 : 3, node.k);
+  if (node.k === 'boss' && R.act < 2) {
+    const l = UT.shuffle(S, Object.keys(UT.RELICS).filter(k => UT.RELICS[k].r === 'b' && !R.relics.includes(k)));
+    rw.choose = l.slice(0, 3);
+  }
+  return rw;
+};
+UT.nextAct = R => {
+  R.act++; R.row = -1; R.col = -1; R.path = [];
+  UT.heal(R, Math.ceil((R.maxBeacon - R.beacon) * 0.75));
+  R.map = UT.makeMap(R);
+};
+
+// ---------- drydock, shop, transform
+UT.restAmount = R => Math.ceil(R.maxBeacon * 0.3) + (R.relics.includes('hammock') ? 2 : 0);
+UT.makeShop = R => {
+  const S = R, price = { c: 38, u: 56, r: 100 }, cards = [];
+  const fam = UT.crewOf(R).fam;
+  const want = [['A', 'c'], ['A', 'u'], ['S', 'c'], ['S', 'u'], ['P', 'u']];
+  for (const [ty, rar] of want) {
+    const rr = UT.rnd(S) < 0.12 ? 'r' : rar;
+    let l = Object.keys(UT.CARDS).filter(k => UT.CARDS[k].ty === ty && UT.CARDS[k].r === rr && !cards.some(c => c.id === k));
+    if (!l.length) l = Object.keys(UT.CARDS).filter(k => UT.CARDS[k].ty === ty && UT.CARDS[k].r === rar && !cards.some(c => c.id === k));
+    const id = UT.weighted(S, l, k => fam.includes(UT.CARDS[k].a) ? 3 : 1);
+    cards.push({ id, up: 0, p: Math.round(price[UT.CARDS[id].r] * (0.9 + UT.rnd(S) * 0.2)) });
+  }
+  const sale = UT.pick(S, cards); sale.p = Math.round(sale.p / 2); sale.sale = 1;
+  const relics = [], rp = { c: 110, u: 140, r: 175 };
+  for (let k = 0; k < 3; k++) { let id; let g = 0; do id = UT.rollRelic(R, S); while (relics.some(r => r.id === id) && g++ < 30); relics.push({ id, p: Math.round(rp[UT.RELICS[id].r] * (0.92 + UT.rnd(S) * 0.16)) }); }
+  const bottles = [];
+  for (let k = 0; k < 3; k++) { const id = UT.rollBottle(S); bottles.push({ id, p: UT.BOTTLES[id].rare ? 45 : 30 }); }
+  return { cards, relics, bottles, repair: 30, removed: 0 };
+};
+UT.removePrice = R => 50 + 20 * R.removals;
+UT.transform = (R, cid) => {
+  const c = R.deck.find(q => q.cid === cid), r = UT.CARDS[c.id].r;
+  const id = UT.randomCard(R, R, r === 'b' ? 'u' : r === 'c' ? 'u' : r === 'x' ? 'c' : 'r', [c.id]);
+  UT.removeCard(R, cid);
+  return UT.addCard(R, id);
+};
+UT.rollEvent = R => {
+  let l = Object.keys(UT.EVENTS).filter(k => !R.seenEvents.includes(k));
+  if (!l.length) { R.seenEvents = []; l = Object.keys(UT.EVENTS); }
+  const id = UT.pick(R, l); R.seenEvents.push(id);
+  return id;
+};
+UT.score = (R, won) => R.act * 100 + Math.max(0, R.row + 1) * 8 + R.st.kills * 2 + R.st.bounties * 10 + R.st.flawless * 10 + (won ? 200 + R.beacon * 10 : 0) + R.storm * 50;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
