@@ -127,7 +127,6 @@ const ANIM = {
     snd('splash'); bang(4);
     add(x, y, 20, { up: 1, c: ['#e6fbff', '#8fd6d8', '#bfe8ee'], v: 250, r: 4.5, w: 26, m: .8 });
     fx(420, t => { c.globalAlpha = 1 - t; fxProps(p => p.splash(x, y + 2 * k, (.6 + t * .5) * k)); c.globalAlpha = 1; });
-    float(x, y - 50 * k, 'Swept away', '#8fe0ee', 1);
     if (v) await tween(340, t => { v.z = -t * 62 * k; v.clip = 1; v.rot = t * .6 * v.face; });
   },
   async house(e) {
