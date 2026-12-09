@@ -236,8 +236,21 @@ function backdrop() {
   if (ls > 0) { const g = c.createLinearGradient(lx, 0, lx + sw * beamW, 0); g.addColorStop(0, `rgba(255,232,150,${.3 * ls + .07})`); g.addColorStop(1, 'rgba(255,232,150,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(lx, ly - 66 * s); c.lineTo(lx + sw * beamW, ly - 66 * s - 60 - 40 * Math.abs(sw)); c.lineTo(lx + sw * beamW, ly - 66 * s + 70 + 30 * Math.abs(sw)); c.closePath(); c.fill(); }
   c.fillStyle = A.shade(P.far, -.35); c.beginPath(); c.moveTo(lx - 80 * s, ly + 10); c.quadraticCurveTo(lx - 50 * s, ly - 22 * s, lx - 10 * s, ly - 20 * s); c.quadraticCurveTo(lx + 36 * s, ly - 18 * s, lx + 92 * s, ly + 10); c.fill();
   c.save(); c.translate(lx, ly - 14 * s); c.scale(s, s);
-  A.poly(c, [[-10, 0], [-6.5, -44], [6.5, -44], [10, 0]], '#e9e2d0', { s: 2.5, lw: 1.8 }); A.poly(c, [[-8.8, -12], [-7.8, -24], [7.8, -24], [8.8, -12]], '#c8452f', { s: 1.5, lw: 1.4 });
-  c.fillStyle = INK; c.fillRect(-9, -47, 18, 3); c.fillStyle = ls > 0 ? '#fff0b0' : '#34484c'; c.fillRect(-5, -58, 10, 11); c.strokeStyle = INK; c.lineWidth = 1.6; c.strokeRect(-5, -58, 10, 11); A.poly(c, [[-8, -58], [0, -67], [8, -58]], '#c8452f', { s: 1, lw: 1.6 });
+  spr(ls > 0 ? 'beacon-on' : 'beacon-off', g => {
+    const face = (points, color) => A.poly(g, points, color, {s:0,lw:1.8});
+    face([[-14,2],[-8,-44],[8,-44],[14,2]], '#e6d5af');
+    face([[-11,-12],[-10,-23],[9,-28],[11,-17]], '#b64b40');
+    face([[5,-44],[8,-44],[14,2],[6,2]], '#897f72');
+    g.fillStyle = INK;
+    g.fillRect(-3,-8,6,10);
+    g.fillRect(-13,-47,26,4);
+    for (const x of [-11,-6,5,10]) g.fillRect(x,-52,2,6);
+    g.fillRect(-13,-52,26,2);
+    face([[-7,-48],[-7,-59],[7,-59],[7,-48]], ls > 0 ? '#ffd886' : '#365260');
+    g.fillRect(1,-59,2,11);
+    face([[-12,-59],[-2,-68],[3,-68],[12,-59]], '#aa4840');
+    g.fillRect(-1,-73,2,6);
+  });
   if (ls > 0) A.glow(c, 0, -52, 16 + 44 * ls, `rgba(255,225,130,${.45 + .5 * ls})`); c.restore();
   // waves
   const n = B.calm ? 16 : 34; c.lineCap = 'round';
@@ -254,8 +267,10 @@ function paintGround() {
   const key = [V.T.join(''), V.K.join(''), B.act, hw.toFixed(2), ox.toFixed(1), oy.toFixed(1), cv.width, cv.height].join('|');
   if (key === groundKey) return;
   groundKey = key;
-  ground = ground || document.createElement('canvas'); ground.width = cv.width; ground.height = cv.height;
-  const g = ground.getContext('2d'), P = A.PAL[B.act]; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.lineJoin = 'round';
+  ground = ground || document.createElement('canvas'); const cell = 2.5 * k;
+  ground.width = Math.ceil(W / cell);
+  ground.height = Math.ceil(H / cell);
+  const g = ground.getContext('2d'), P = A.PAL[B.act]; g.setTransform(ground.width / W, 0, 0, ground.height / H, 0, 0); g.clearRect(0, 0, W, H); g.lineJoin = 'round';
   const D = 20 * k, dip = 9 * k;
   // foam and shadow around the slab
   g.beginPath(); g.moveTo(px(-.5, -.5), py(-.5, -.5) - 4 * k); g.lineTo(px(7.5, -.5) + 14 * k, py(7.5, -.5) + D * .5); g.lineTo(px(7.5, 7.5), py(7.5, 7.5) + D + 12 * k); g.lineTo(px(-.5, 7.5) - 14 * k, py(-.5, 7.5) + D * .5); g.closePath(); g.fillStyle = 'rgba(215,240,232,.3)'; g.fill();
@@ -265,6 +280,12 @@ function paintGround() {
     const wet = (a, b) => !on(a, b) ? false : V.T[ix(a, b)] === WATER;
     if (w) {
       const yy = Y + dip; dia(g, X, yy, 1.01); g.fillStyle = (x + y) % 2 ? P.water : A.shade(P.water, .045); g.fill();
+      const drift = ((x * 7 + y * 3) % 5 - 2) * 3 * k;
+      g.fillStyle = P.water2;
+      g.fillRect(X + drift - 16*k, yy - 5*k, 13*k, 2.5*k);
+      g.fillRect(X + drift - 4*k, yy - 7.5*k, 7*k, 2.5*k);
+      g.fillStyle = A.shade(P.water, -.16);
+      g.fillRect(X - drift + 3*k, yy + 5*k, 14*k, 3*k);
       // banks behind the water
       if (on(x, y - 1) && !wet(x, y - 1)) { g.beginPath(); g.moveTo(X, Y - hh); g.lineTo(X + hw, Y); g.lineTo(X + hw, Y + dip); g.lineTo(X, Y - hh + dip); g.closePath(); g.fillStyle = P.side; g.fill(); g.strokeStyle = 'rgba(225,245,238,.75)'; g.lineWidth = 2.2 * k; g.beginPath(); g.moveTo(X, Y - hh + dip + 1); g.lineTo(X + hw, Y + dip + 1); g.stroke(); }
       if (on(x - 1, y) && !wet(x - 1, y)) { g.beginPath(); g.moveTo(X, Y - hh); g.lineTo(X - hw, Y); g.lineTo(X - hw, Y + dip); g.lineTo(X, Y - hh + dip); g.closePath(); g.fillStyle = P.side2; g.fill(); g.strokeStyle = 'rgba(225,245,238,.75)'; g.lineWidth = 2.2 * k; g.beginPath(); g.moveTo(X, Y - hh + dip + 1); g.lineTo(X - hw, Y + dip + 1); g.stroke(); }
@@ -272,9 +293,17 @@ function paintGround() {
       dia(g, X, Y, 1.005); g.fillStyle = P.top[(x + y) % 2]; g.fill();
       const shore = DIRS.some(([a, b]) => wet(x + a, y + b));
       if (shore) { g.save(); dia(g, X, Y, 1); g.clip(); for (const [a, b] of DIRS) if (wet(x + a, y + b)) { const ex = X + (a - b) * hw / 2, ey = Y + (a + b) * hh / 2; g.beginPath(); g.moveTo(ex + (a ? -hw / 2 * 1.1 * a * 0 : 0), ey); const p1 = a === 1 ? [[hw, 0], [0, hh]] : a === -1 ? [[0, -hh], [-hw, 0]] : b === 1 ? [[0, hh], [-hw, 0]] : [[0, -hh], [hw, 0]]; g.moveTo(X + p1[0][0], Y + p1[0][1]); g.lineTo(X + p1[1][0], Y + p1[1][1]); g.strokeStyle = P.shore; g.lineWidth = 17 * k; g.stroke(); } g.restore(); }
-      // scattered detail
-      const sd = (x * 7 + y * 13) % 11; g.strokeStyle = 'rgba(12,27,31,.16)'; g.lineWidth = 1.6 * k; g.lineCap = 'round';
-      if (t === GROUND) for (let i = 0; i < 3; i++) { const a = ((sd + i * 5) % 9 - 4) / 9, b = ((sd * 3 + i * 7) % 9 - 4) / 9; const qx = X + (a - b) * hw * .8, qy = Y + (a + b) * hh * .8; g.beginPath(); g.moveTo(qx, qy); g.lineTo(qx + 2 * k, qy - 4 * k); g.moveTo(qx + 4 * k, qy); g.lineTo(qx + 5 * k, qy - 3 * k); g.stroke(); }
+      // Broken turf and small patches of exposed shale inside the tile.
+      const seed = x * 7 + y * 13;
+      for (let n = 0; n < 3; n++) {
+        const dx = ((seed + n * 11) % 29 - 14) * k;
+        const dy = ((seed * 3 + n * 7) % 17 - 8) * k;
+        g.fillStyle = A.shade(P.top[(x+y)%2], -.13);
+        g.fillRect(X+dx, Y+dy, 7*k, 2.5*k);
+        g.fillRect(X+dx+2.5*k, Y+dy-2.5*k, 2.5*k, 2.5*k);
+        g.fillStyle = A.shade(P.top[(x+y)%2], .19);
+        g.fillRect(X+dx+7*k, Y+dy-2.5*k, 5*k, 2.5*k);
+      }
       dia(g, X, Y, .985); g.strokeStyle = 'rgba(12,27,31,.2)'; g.lineWidth = 1.2; g.stroke();
       g.strokeStyle = 'rgba(255,255,240,.2)'; g.beginPath(); g.moveTo(X - hw * .96, Y); g.lineTo(X, Y - hh * .96); g.lineTo(X + hw * .96, Y); g.stroke();
     }
@@ -306,9 +335,12 @@ function draw() {
   c.save();
   if (shake > 0) c.translate((Math.random() - .5) * shake * k, (Math.random() - .5) * shake * k);
   paintGround();
-  c.setTransform(1, 0, 0, 1, 0, 0); const tx = shake > 0 ? (Math.random() - .5) * shake * k * dpr : 0; c.drawImage(ground, tx, tx); c.setTransform(dpr, 0, 0, dpr, 0, 0); if (tx) c.translate(tx / dpr, tx / dpr);
+  c.setTransform(1, 0, 0, 1, 0, 0); const tx = shake > 0 ? (Math.random() - .5) * shake * k * dpr : 0; c.save(); c.imageSmoothingEnabled = false; c.drawImage(ground, tx, tx, cv.width, cv.height); c.restore(); c.setTransform(dpr, 0, 0, dpr, 0, 0); if (tx) c.translate(tx / dpr, tx / dpr);
   // living water
-  for (let i = 0; i < 64; i++) if (V.T[i] === WATER) { const x = i % 8, y = i >> 3, X = px(x, y), Y = py(x, y) + 9 * k; c.save(); dia(c, X, Y, .96); c.clip(); c.strokeStyle = 'rgba(225,245,240,.38)'; c.lineWidth = 2 * k; c.lineCap = 'round'; for (let j = 0; j < 2; j++) { const a = ((now * .16 + (x * 3 + y * 5 + j * 4) * .13) % 1), q = X + (a - .5) * hw * 1.1, r = Y + (j - .5) * hh * .7; c.globalAlpha = Math.sin(a * Math.PI); c.beginPath(); c.moveTo(q - 10 * k, r); c.quadraticCurveTo(q - 5 * k, r - 4 * k, q, r); c.quadraticCurveTo(q + 5 * k, r - 4 * k, q + 10 * k, r); c.stroke(); } c.restore(); }
+  for (let i = 0; i < 64; i++) if (V.T[i] === WATER) { const x = i % 8, y = i >> 3, X = px(x, y), Y = py(x, y) + 9 * k; c.save(); dia(c, X, Y, .96); c.clip(); c.strokeStyle = 'rgba(225,245,240,.38)'; c.lineWidth = 2 * k; c.lineCap = 'round'; for (let j = 0; j < 2; j++) { const a = ((now * .16 + (x * 3 + y * 5 + j * 4) * .13) % 1), q = X + (a - .5) * hw * 1.1, r = Y + (j - .5) * hh * .7; c.globalAlpha = Math.sin(a * Math.PI); const cell = 2.5*k, crest = X + Math.round((q-X)/cell)*cell;
+      c.fillStyle = 'rgba(221,249,237,.54)';
+      c.fillRect(crest-3*cell, r, 3*cell, cell);
+      c.fillRect(crest, r-cell, 2*cell, cell); } c.restore(); }
 
   const live = C && !U.busy, base = U.pre ? U.pre.D : C;
   // burrows
@@ -362,9 +394,22 @@ function draw() {
 // terrain sprites, cached
 const tc = new Map();
 function spr(key, f) {
-  const K = key + '|' + B.act + '|' + k.toFixed(3) + '|' + dpr; let im = tc.get(K);
-  if (!im) { if (tc.size > 160) tc.clear(); const s = k * dpr; im = document.createElement('canvas'); im.width = Math.ceil(110 * s); im.height = Math.ceil(120 * s); const g = im.getContext('2d'); g.scale(s, s); g.translate(55, 90); f(g); tc.set(K, im); }
+  const K = key + '|' + B.act;
+  let im = tc.get(K);
+  if (!im) {
+    im = document.createElement('canvas');
+    im.width = 44;
+    im.height = 48;
+    const g = im.getContext('2d');
+    g.scale(.4, .4);
+    g.translate(55, 90);
+    f(g);
+    tc.set(K, im);
+  }
+  c.save();
+  c.imageSmoothingEnabled = false;
   c.drawImage(im, -55, -90, 110, 120);
+  c.restore();
 }
 function unit(v, live, F) {
   const u = v.s, X = px(v.x, v.y), i = ix(Math.max(0, Math.min(7, Math.round(v.x))), Math.max(0, Math.min(7, Math.round(v.y)))), wet = V.T[i] === WATER, sunk = wet && !u.fly && !u.boss;
