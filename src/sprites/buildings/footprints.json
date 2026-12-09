@@ -1,0 +1,44 @@
+{
+  "lighthouse": {
+    "file": "lighthouse.png",
+    "footprint": [
+      2,
+      2
+    ],
+    "anchor_px": [
+      70,
+      143
+    ],
+    "anchor_target": "footprint center",
+    "tile_width_px": 72,
+    "tile_height_px": 36
+  },
+  "drydock": {
+    "file": "drydock.png",
+    "footprint": [
+      1,
+      1
+    ],
+    "anchor_px": [
+      34,
+      27
+    ],
+    "anchor_target": "footprint center",
+    "tile_width_px": 72,
+    "tile_height_px": 36
+  },
+  "bar": {
+    "file": "bar.png",
+    "footprint": [
+      1,
+      1
+    ],
+    "anchor_px": [
+      34,
+      41
+    ],
+    "anchor_target": "footprint center",
+    "tile_width_px": 72,
+    "tile_height_px": 36
+  }
+}
