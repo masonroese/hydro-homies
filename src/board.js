@@ -511,7 +511,7 @@ function unit(v, live, F) {
   c.globalAlpha = .3 * v.a; A.dot(c, X, Y - 2 * k, 23 * s * big, '#04141a', 10 * s * big); c.globalAlpha = 1;
   const bob = 0, lift = u.fly ? 8 * s : 0;  // standing units hold still; idle animations come later
   const can = u.side === 'w' && live && !u.moved;
-  const o = { flip: v.face < 0, sx: v.sx * (1 - bob * .012), sy: v.sy * (1 + bob * .02), rot: v.rot, alpha: v.a };
+  const o = { flip: v.face < 0, sx: v.sx * (1 - bob * .012), sy: v.sy * (1 + bob * .02), rot: v.rot, alpha: v.a, frame: A.idle ? A.idle(u.type, now, v.ph) : 0 };
   let y = Y - v.z - lift;
   if (sunk) { y += 24 * k; o.clip = -24 * k; }
   if (v.clip) o.clip = v.z;       // sinking or burrowing up

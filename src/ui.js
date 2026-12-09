@@ -185,6 +185,8 @@ function sidebar() {
 const prizeIcon = p => p === 'bottle' ? img('b', 'rum') : img('m', p === 'beacon' ? 'beacon' : 'pearl');
 const prizeText = p => ({ pearls: '20 pearls', bottle: 'a bottle', beacon: '1 Beacon' })[p];
 const faces = {};
+// the pixel-art sheets load a moment after start: redraw any face made before them
+A.onPixels = () => { for (const t in faces) delete faces[t]; if (C && R && R.scr.k === 'fight') crewbar(); };
 function crewbar() {
   const bx = $('#crew'); bx.innerHTML = '';
   UT.crewOf(R).w.forEach((t, i) => {

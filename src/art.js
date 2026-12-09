@@ -500,7 +500,7 @@ A.sprite = (type, _px, tint) => {
 // Draws a cached sprite at x, y (feet), k = board scale, dpr = device pixels per css pixel.
 A.draw = (c, type, x, y, k, dpr, o) => {
   o = o || {};
-  const im = A.sprite(type, k * dpr, o.tint);
+  const im = A.sprite(type, k * dpr, o.tint, o.frame);
   c.save();
   c.translate(x, y);
   if (o.rot) c.rotate(o.rot);

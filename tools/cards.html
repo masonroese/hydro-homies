@@ -1,6 +1,6 @@
 <!DOCTYPE html><meta charset="utf-8"><title>Hydro Homies card art</title>
 <style>body{margin:6px;background:#12474f;font:11px sans-serif;color:#fff}div{display:inline-block;text-align:center;margin:2px}img.a{width:150px;height:84px}img.i{width:56px;height:56px}</style>
-<body><script src="../src/engine.js"></script><script src="../src/cards.js"></script><script src="../src/data.js"></script><script src="../src/art.js"></script><script src="../src/cardart.js"></script><script>
+<body><script src="../src/engine.js"></script><script src="../src/cards.js"></script><script src="../src/data.js"></script><script src="../src/art.js"></script><script src="../src/pixart.js"></script><script src="../src/cardart.js"></script><script>
 const add = (cls, src, t) => { const d = document.createElement('div'), i = new Image(); i.className = cls; i.src = src; d.append(i, document.createElement('br'), t); document.body.append(d); };
 if (location.hash !== '#icons') for (const id in UT.CARDS) add('a', UT.ART.cardArt(id), id + (UT.ART.SCENES[id] ? '' : ' MISSING'));
 for (const id in UT.RELICS) add('i', UT.ART.icon('r', id), id + (UT.ART.ICONS.R[id] ? '' : ' MISSING'));
