@@ -424,7 +424,7 @@ function inspectAt(p) {
   if (!t) return inspect(null);
   const i = ix(t[0], t[1]), T = C.T[i], s = C.spawns.find(q => q.x === t[0] && q.y === t[1]);
   if (s) return inspect(`<h3>Burrow</h3><p>${/^[AEIOU]/.test(UT.E[s.type].n) ? 'An' : 'A'} <em>${UT.E[s.type].n}</em> comes up when you end your turn. Stand something on it to stop it, for 1 damage.</p>`);
-  if (T === UT.HOUSE) { const lm = C.bld && C.bld.i === i && UT.BLD[C.bld.id]; return inspect(`<span class="hp w">${C.H[i]}</span><h3>${lm ? lm.n : C.H[i] > 1 ? 'Boarding house' : 'Cottage'}</h3><p>Every point of damage dims the Beacon by ${UT.bldPer(C, i)}.${lm ? ' Keep it standing for the bounty.' : ''}${C.SH[i] ? ' <em>Shielded.</em>' : ''}</p>`); }
+  if (T === UT.HOUSE) { const lm = C.bld && (C.bld.tiles || [C.bld.i]).includes(i) && UT.BLD[C.bld.id]; return inspect(`<span class="hp w">${C.H[i]}</span><h3>${lm ? lm.n : C.H[i] > 1 ? 'Boarding house' : 'Cottage'}</h3><p>Every point of damage dims the Beacon by ${UT.bldPer(C, i)}.${lm ? ' Keep it standing for the bounty.' : ''}${C.SH[i] ? ' <em>Shielded.</em>' : ''}</p>`); }
   if (C.F[i]) return inspect('<h3>Fire</h3><p>Anything that stops here starts to burn.</p>');
   if (T === UT.WATER) return inspect('<h3>Deep water</h3><p>Monsters pushed in are <em>swept away</em>. Wardens can stand here but not attack.</p>');
   if (T === UT.ROCK) return inspect(`<span class="hp w">${C.H[i]}</span><h3>Rock</h3><p>Blocks the way. Good for running monsters into.</p>`);

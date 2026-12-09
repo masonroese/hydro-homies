@@ -220,7 +220,7 @@ for (const k in UT.BOTTLES) UT.BOTTLES[k].id = k;
 
 // ---------- landmarks: some battles have one special building, worth more Beacon, with a bounty to keep it standing
 UT.BLD = {
-  lighthouse: { n: 'Lighthouse', hp: 2, worth: 4 },
+  lighthouse: { n: 'Lighthouse', hp: 2, worth: 4, big: 1 },   // big: stands on a 2x2 block, one health pool for all four tiles
   bar: { n: 'Bar', hp: 1, worth: 2 },
   drydock: { n: 'Dry Dock', hp: 1, worth: 2 }
 };

@@ -105,11 +105,14 @@ function barbs(C, by) {
   if (C.pw.barbs && by && !by.dead && by.side === 'e') hurt(C, by, C.pw.barbs, 'barb');
 }
 // Beacon lost per point of damage to the house on tile i: 1, or more for the battle's landmark.
-function bldPer(C, i) { const d = C.bld && C.bld.i === i && UT.BLD[C.bld.id]; return d ? d.worth / d.hp : 1; }
-UT.bldPer = bldPer;
+const bldTiles = C => C.bld ? C.bld.tiles || [C.bld.i] : [];
+function bldPer(C, i) { const d = bldTiles(C).includes(i) && UT.BLD[C.bld.id]; return d ? d.worth / d.hp : 1; }
+// The tiles that are one building with tile i: all four of a big landmark, else just i. They share health and shields.
+const grpOf = (C, i) => { const t = bldTiles(C); return t.length > 1 && t.includes(i) ? t : [i]; };
+Object.assign(UT, { bldPer, grpOf });
 function hurtHouse(C, x, y, n, by, tide) {
-  const i = ix(x, y);
-  if (C.SH[i]) { C.SH[i] = 0; ev(C, 'unshield', { x, y }); barbs(C, by); return; }
+  const i = ix(x, y), grp = grpOf(C, i);
+  if (grp.some(j => C.SH[j])) { for (const j of grp) C.SH[j] = 0; ev(C, 'unshield', { x, y }); barbs(C, by); return; }
   if (!tide) for (const [p, q] of DIRS) {
     const g = at(C, x + p, y + q);
     if (g && g.type === 'bulkhead') { ev(C, 'text', { x, y, s: 'Bulkhead takes it', c: 'good' }); hurt(C, g, n, 'guard', by); return; }
@@ -117,12 +120,12 @@ function hurtHouse(C, x, y, n, by, tide) {
   if (has(C, 'tar') && !C.st.tar) { C.st.tar = 1; ev(C, 'text', { x, y, s: 'Tar Pot', c: 'good' }); return; }
   const loss = Math.min(n, C.H[i]);
   if (loss <= 0) return;
-  C.H[i] -= loss;
+  for (const j of grp) C.H[j] -= loss;
   C.st.house += loss;
   const b = loss * bldPer(C, i);   // a landmark dims the Beacon by more per point
   C.beacon = Math.max(0, C.beacon - b);
   const gone = C.H[i] <= 0;
-  if (gone) { C.T[i] = GROUND; C.K[i] = 9; }
+  if (gone) for (const j of grp) { C.T[j] = GROUND; C.K[j] = 9; }
   ev(C, 'house', { x, y, n: loss, b, gone });
   if (C.beacon <= 0 && !C.over) C.over = 'lose';
 }
@@ -203,7 +206,7 @@ function ignite(C, x, y) {
   burnUnit(C, at(C, x, y));
 }
 function shieldUnit(C, u) { if (u && !u.dead && !u.shield) { u.shield = 1; ev(C, 'shield', { x: u.x, y: u.y, id: u.id }); } }
-function shieldHouse(C, x, y) { const i = ix(x, y); if (C.T[i] === HOUSE && !C.SH[i]) { C.SH[i] = 1; ev(C, 'shield', { x, y }); } }
+function shieldHouse(C, x, y) { const i = ix(x, y); if (C.T[i] === HOUSE && !C.SH[i]) { for (const j of grpOf(C, i)) C.SH[j] = 1; ev(C, 'shield', { x, y }); } }
 function shieldTile(C, x, y) {
   if (!on(x, y)) return;
   const u = at(C, x, y);
@@ -920,6 +923,13 @@ UT.makeBoard = (C, o) => {
       }
     }
     if (left) continue;
+    if (o.big) {
+      const spots = [];
+      for (let a = 0; a <= 3; a++) for (let b = 0; b < N - 1; b++) { const t = [ix(a, b), ix(a + 1, b), ix(a, b + 1), ix(a + 1, b + 1)]; if (t.every(i => C.T[i] === GROUND || C.T[i] === REEDS)) spots.push(t); }
+      if (!spots.length) continue;
+      o.bigAt = UT.pick(C, spots);
+      for (const i of o.bigAt) { C.T[i] = HOUSE; C.H[i] = o.big; C.K[i] = 0; }
+    }
     const land = [];
     for (let i = 0; i < 64; i++) if (C.T[i] === GROUND || C.T[i] === REEDS) land.push(i);
     const starts = land.filter(i => i % N >= 1 && i % N <= 3 && C.T[i] === GROUND), far = land.filter(i => i % N >= 5);
@@ -950,9 +960,11 @@ UT.newCombat = o => {
     energy: 0, pool: e.pool, perTurn: e.perTurn, extra: e.extra || 0, weather: e.weather || null, env: null,
     tough: e.tough || 0, mean: e.mean || 0, bossHp: e.bossHp || 0, over: null, log: null, kind: e.kind
   };
-  const starts = UT.shuffle(C, UT.makeBoard(C, { houses: e.houses || 7, wet: (e.wet || 0) + (has(C, 'pump') ? 2 : 0) }));
-  // the landmark takes one house's place; the dry dock wants to be by the water
-  if (e.bld && UT.BLD[e.bld]) {
+  const bd = e.bld && UT.BLD[e.bld], bo = { houses: (e.houses || 7) - (bd && bd.big ? 1 : 0), wet: (e.wet || 0) + (has(C, 'pump') ? 2 : 0), big: bd && bd.big ? bd.hp : 0 };
+  const starts = UT.shuffle(C, UT.makeBoard(C, bo));
+  // a big landmark was laid on its own 2x2 block; a small one takes one house's place, the dry dock by the water
+  if (bo.bigAt) C.bld = { id: e.bld, i: bo.bigAt[0], tiles: bo.bigAt };
+  else if (bd) {
     const hs = [], wet = [];
     for (let i = 0; i < 64; i++) if (C.T[i] === HOUSE) { hs.push(i); if (DIRS.some(([dx, dy]) => on(i % N + dx, ((i / N) | 0) + dy) && C.T[ix(i % N + dx, ((i / N) | 0) + dy)] === WATER)) wet.push(i); }
     const i = UT.pick(C, e.bld === 'drydock' && wet.length ? wet : hs);
@@ -982,7 +994,7 @@ UT.newCombat = o => {
   for (const t of e.start) put(t);
   if (has(C, 'flag')) put(UT.weighted(C, C.pool, p => p[1])[0]);
   const ms = monsters(C);
-  if (has(C, 'bell')) { const h = []; for (let i = 0; i < 64; i++) if (C.T[i] === HOUSE) h.push(i); UT.shuffle(C, h).slice(0, 2).forEach(i => { C.SH[i] = 1; }); }
+  if (has(C, 'bell')) { const h = []; for (let i = 0; i < 64; i++) if (C.T[i] === HOUSE) h.push(i); UT.shuffle(C, h).slice(0, 2).forEach(i => { for (const j of grpOf(C, i)) C.SH[j] = 1; }); }
   if (has(C, 'flint')) UT.pick(C, ms).burn = 1;
   if (has(C, 'tooth')) ms.slice().sort((a, b) => b.hp - a.hp)[0].crack = 1;
   C.draw = UT.shuffle(C, o.deck.map(c => ({ uid: C.nid++, id: c.id, up: c.up ? 1 : 0 })));

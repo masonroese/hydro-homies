@@ -274,7 +274,9 @@ function backdrop() {
   }
   c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(back, 0, 0); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const hz = H * .2;
-  // the lighthouse: the run's health, always in sight
+  // the lighthouse: the run's health, always in sight, except in a battle with a lighthouse on the board itself
+  const onBoard = B.ui.C && B.ui.C.bld && B.ui.C.bld.id === 'lighthouse';
+  if (!onBoard) {
   const lx = B.ui.demo && W >= 1000 ? W * .5 : Math.max(54, W * .09), /* clear of the title */ ly = hz + 14, s = Math.min(1.5, Math.max(.8, H / 620)), ls = B.lit;
   if (ls > 0) drawBeaconLight(lx, ly - 66 * s, s, ls);
   c.fillStyle = A.shade(P.far, -.35); c.beginPath(); c.moveTo(lx - 80 * s, ly + 10); c.quadraticCurveTo(lx - 50 * s, ly - 22 * s, lx - 10 * s, ly - 20 * s); c.quadraticCurveTo(lx + 36 * s, ly - 18 * s, lx + 92 * s, ly + 10); c.fill();
@@ -295,6 +297,7 @@ function backdrop() {
     g.fillRect(-1,-73,2,6);
   });
   c.restore();
+  }
   // waves
   const n = B.calm ? 16 : 34; c.lineCap = 'round';
   for (let i = 0; i < n; i++) { const f = i / n, y = hz + 8 + f * f * (H - hz), L = 14 + 46 * f, x = ((i * 271 + now * (6 + 18 * f) + (i % 3) * 90) % (W + 160)) - 80; c.strokeStyle = `rgba(200,235,230,${.08 + .1 * f})`; c.lineWidth = 1.2 + 1.6 * f; c.beginPath(); c.moveTo(x - L, y); c.quadraticCurveTo(x - L / 2, y - 5 * f - 2, x, y); c.quadraticCurveTo(x + L / 2, y - 5 * f - 2, x + L, y); c.stroke(); }
@@ -417,7 +420,7 @@ function draw() {
   for (const [, kind, q] of L) if (kind) unit(q, live, F); else {
     const x = q % 8, y = q >> 3, X = px(x, y), Y = py(x, y), t = V.T[q];
     c.save(); c.translate(X, Y); c.scale(k, k);
-    if (t === HOUSE) { if (F && F.H[q] < (base || C).H[q]) c.translate(Math.sin(now * 38) * .7, 0); if (!(C && C.bld && C.bld.i === q && landmark(C.bld.id))) spr('h' + V.H[q] + V.K[q], g => A.house(g, V.H[q], V.K[q], B.act)); }
+    if (t === HOUSE) { if (F && F.H[q] < (base || C).H[q]) c.translate(Math.sin(now * 38) * .7, 0); if (!(C && C.bld && (C.bld.tiles || [C.bld.i]).includes(q) && (q !== (C.bld.tiles || [C.bld.i]).slice(-1)[0] || landmark(C.bld.id)))) spr('h' + V.H[q] + V.K[q], g => A.house(g, V.H[q], V.K[q], B.act)); }
     else if (t === ROCK) spr('r' + V.H[q] + V.K[q], g => A.rock(g, V.H[q], V.K[q] % 3, B.act));
     else if (t === REEDS) spr('w' + V.K[q], g => A.reeds(g, V.K[q], B.act));
     else if (V.K[q] === 9) spr('x', g => A.rubble(g));
@@ -498,18 +501,18 @@ function drawBurrow(x, y) {
 // terrain sprites, cached
 const tc = new Map();
 // Landmark sprites (src/sprites/buildings), with each one's footprint centre and footprint width in sprite pixels
-// from footprints.json. A board tile is 92 units wide, so the lighthouse's 2-tile base is shrunk onto one tile.
-const BLDS = { lighthouse: [70, 143, 144], bar: [34, 41, 72], drydock: [34, 27, 72] }, bldIm = {};
+// from footprints.json. A board tile is 92 units wide. A 2x2 landmark is drawn once, from its front tile, centred on its block.
+const BLDS = { lighthouse: [70, 143, 72], bar: [34, 41, 72], drydock: [34, 27, 72] }, bldIm = {};
 function landmark(id) {
   let m = bldIm[id];
   if (!m) { m = bldIm[id] = new Image(); m.src = 'src/sprites/buildings/' + id + '.png'; }
   if (!m.complete || !m.naturalWidth) return false;
-  const f = BLDS[id], s = 92 / f[2]; c.drawImage(m, -f[0] * s, -f[1] * s, m.naturalWidth * s, m.naturalHeight * s);
+  const f = BLDS[id], s = 92 / f[2], dy = UT.BLD[id].big ? -23 : 0; c.drawImage(m, -f[0] * s, dy - f[1] * s, m.naturalWidth * s, m.naturalHeight * s);
   return true;
 }
 // the shield bubble over a house tile, stretched tall for the lighthouse (drawn in tile units, origin at the tile centre)
 function houseBubble(C, q) {
-  if (C && C.bld && C.bld.i === q && C.bld.id === 'lighthouse') fxProps(p => { c.save(); c.translate(0, -52); c.scale(1.1, 1.75); p.bubble(0, 0, 41); c.restore(); });
+  if (C && C.bld && C.bld.tiles && C.bld.tiles.length > 1 && C.bld.tiles.includes(q)) { if (q === C.bld.tiles[3]) fxProps(p => { c.save(); c.translate(0, -118); c.scale(2.3, 2.9); p.bubble(0, 0, 41); c.restore(); }); }
   else fxProps(p => p.bubble(0, -18, 41));
 }
 function spr(key, f) {
