@@ -368,7 +368,7 @@ function unit(v, live, F) {
   const u = v.s, X = px(v.x, v.y), i = ix(Math.max(0, Math.min(7, Math.round(v.x))), Math.max(0, Math.min(7, Math.round(v.y)))), wet = V.T[i] === WATER, sunk = wet && !u.fly && !u.boss;
   const Y = py(v.x, v.y) + (wet ? 7 * k : 0) + 6 * k, big = A.WIDE[u.type] || 1;
   c.globalAlpha = .3 * v.a; A.dot(c, X, Y - 2 * k, 23 * k * big, '#04141a', 10 * k * big); c.globalAlpha = 1;
-  const bob = u.side === 'o' ? 0 : Math.sin(now * (u.fly ? 1.8 : 2.6) + v.ph), lift = u.fly ? (8 + bob * 4) * k : 0;
+  const bob = 0, lift = u.fly ? 8 * k : 0;  // standing units hold still; idle animations come later
   const can = u.side === 'w' && live && !u.moved;
   const o = { flip: v.face < 0, sx: v.sx * (1 - bob * .012), sy: v.sy * (1 + bob * .02), rot: v.rot, alpha: v.a };
   let y = Y - v.z - lift;
