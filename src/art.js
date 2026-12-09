@@ -1,5 +1,5 @@
 // Hydro Homies: every sprite, drawn in code. Units are roughly 60 wide and 70 tall with the
-// origin between the feet. Sprites are drawn once per size and cached as bitmaps.
+// origin between the feet. Sprites are rasterized on a fixed pixel grid and cached.
 (function (G) {
 'use strict';
 const UT = G.UT, A = UT.ART = {};
@@ -464,19 +464,36 @@ A.ALL = Object.assign({}, W, E, O);
 A.TOP = { bosun: 84, harpooner: 78, keeper: 82, kite: 94, dynamo: 92, lineman: 90, stoker: 84, bellows: 78, wick: 108, selkie: 84, drifter: 92, sluice: 88, sapper: 86, fuse: 110, mortar: 96, mimic: 100, jester: 92, shade: 96, drummer: 110, bugler: 110, piper: 98, bulkhead: 86, rivet: 80, anchor: 90, nipper: 56, spitter: 62, urchin: 62, skipper: 52, puffer: 64, hermit: 62, sawfish: 60, jelly: 70, eel: 66, angler: 78, conch: 68, brood: 62, kelper: 70, worm: 62, egg: 38, fry: 34, oldpincers: 68, matron: 92, stormray: 82, gulper: 76, ironsaw: 72, choir: 80, dredger: 106, bell: 126, mother: 118, tentacle: 76, barrel: 52, buoy: 62, rod: 88 };
 A.WIDE = { dredger: 1.7, mother: 1.8, bell: 1.5, oldpincers: 1.3, matron: 1.3, gulper: 1.3, ironsaw: 1.3, choir: 1.3, stormray: 1.1, egg: .7, fry: .6 };
 
+// One fixed pixel grid for every sprite, independent of zoom and display density.
+const SPRITE_PIXEL = 2.5;
 const cache = new Map();
-const BOX = [110, 140, 100, 110];  // left, up, right... sprite box around the origin (w = 210, h = 170)
-A.sprite = (type, px, tint) => {
-  const s = Math.max(.1, Math.round(px * 40) / 40), key = type + '|' + s + '|' + (tint || '');
+A.sprite = (type, _px, tint) => {
+  const key = type + '|' + (tint || '');
   let im = cache.get(key);
   if (im) return im;
   if (cache.size > 260) cache.clear();
+
   im = document.createElement('canvas');
-  im.width = Math.ceil(220 * s); im.height = Math.ceil(180 * s);
+  im.width = 220 / SPRITE_PIXEL;
+  im.height = 180 / SPRITE_PIXEL;
   const c = im.getContext('2d');
-  c.scale(s, s); c.translate(110, 145);
+  c.scale(1 / SPRITE_PIXEL, 1 / SPRITE_PIXEL);
+  c.translate(110, 145);
   (A.ALL[type] || E.nipper)(c);
-  if (tint) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = tint; c.fillRect(0, 0, im.width, im.height); }
+
+  // Step the edge coverage and glow opacity so each pixel reads as a block.
+  const pixels = c.getImageData(0, 0, im.width, im.height);
+  for (let i = 3; i < pixels.data.length; i += 4) {
+    pixels.data[i] = Math.round(pixels.data[i] * 4 / 255) * 255 / 4;
+  }
+  c.putImageData(pixels, 0, 0);
+
+  if (tint) {
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = tint;
+    c.fillRect(0, 0, im.width, im.height);
+  }
   cache.set(key, im);
   return im;
 };
@@ -490,6 +507,7 @@ A.draw = (c, type, x, y, k, dpr, o) => {
   c.scale((o.flip ? -1 : 1) * (o.sx || 1), o.sy || 1);
   if (o.alpha !== undefined) c.globalAlpha *= o.alpha;
   if (o.clip !== undefined) { c.beginPath(); c.rect(-110 * k, -145 * k, 220 * k, 145 * k + o.clip); c.clip(); }
+  c.imageSmoothingEnabled = false;
   c.drawImage(im, -110 * k, -145 * k, 220 * k, 180 * k);
   c.restore();
 };
