@@ -465,7 +465,7 @@ A.TOP = { bosun: 84, harpooner: 78, keeper: 82, kite: 94, dynamo: 92, lineman: 9
 A.WIDE = { dredger: 1.7, mother: 1.8, bell: 1.5, oldpincers: 1.3, matron: 1.3, gulper: 1.3, ironsaw: 1.3, choir: 1.3, stormray: 1.1, egg: .7, fry: .6 };
 
 // One fixed pixel grid for every sprite, independent of zoom and display density.
-const SPRITE_PIXEL = 2.5;
+const SPRITE_PIXEL = A.pixelSize = 1.25;
 const cache = new Map();
 A.sprite = (type, _px, tint) => {
   const key = type + '|' + (tint || '');
