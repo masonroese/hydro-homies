@@ -4,6 +4,8 @@
 'use strict';
 const UT = G.UT, A = UT.ART, { N, DIRS, GROUND, WATER, ROCK, HOUSE, REEDS, ix, on } = UT, TAU = Math.PI * 2, INK = A.INK;
 const B = UT.BOARD = { speed: 1, calm: false };
+// Units on the board are drawn at this share of their full size.
+const SPR = .8;
 let cv, c, W = 0, H = 0, dpr = 1, hw = 50, hh = 25, k = 1, ox = 0, oy = 0, now = 0, last = 0;
 let V = null;                       // what is on screen right now
 let ground = null, groundKey = '';
@@ -42,7 +44,7 @@ B.pick = (mx, my) => {
   let body = null, bd = -1;
   if (V) for (const u of V.units.values()) {
     const X = px(u.x, u.y), Y = py(u.x, u.y), wide = (A.WIDE[u.s.type] || 1);
-    if (Math.abs(mx - X) < 19 * k * wide && my < Y + 4 * k && my > Y - (A.TOP[u.s.type] || 60) * .82 * k && u.x + u.y > bd) { body = [Math.round(u.x), Math.round(u.y)]; bd = u.x + u.y; }
+    if (Math.abs(mx - X) < 19 * k * SPR * wide && my < Y + 4 * k && my > Y - (A.TOP[u.s.type] || 60) * .82 * k * SPR && u.x + u.y > bd) { body = [Math.round(u.x), Math.round(u.y)]; bd = u.x + u.y; }
   }
   return { tile: on(x, y) ? [x, y] : null, body };
 };
@@ -105,7 +107,7 @@ const ANIM = {
   async hit(e) {
     const v = V.units.get(e.id); const [x, y] = at(e.x, e.y);
     snd(e.src === 'burn' ? 'fire' : e.src === 'shock' ? 'tink' : 'hit'); bang(2 + e.n * 1.4);
-    float(x, y - (A.TOP[v ? v.s.type : 'nipper'] || 60) * k * .8, '−' + e.n, v && v.s.side === 'w' ? '#ff9a8a' : '#fffbe0', e.n > 2);
+    float(x, y - (A.TOP[v ? v.s.type : 'nipper'] || 60) * k * SPR * .8, '−' + e.n, v && v.s.side === 'w' ? '#ff9a8a' : '#fffbe0', e.n > 2);
     add(x, y - 24 * k, 5 + e.n * 2, { c: v && v.s.side === 'w' ? ['#d99a2b', '#fffbe0'] : ['#fffbe0', '#f2998a', '#c9e6dc'], v: 150 });
     if (v) { v.s = e.snap.units.find(q => q.id === e.id) || Object.assign({}, v.s, { hp: 0 }); v.flash = 1; await tween(120, t => { v.flash = 1 - t; v.rot = Math.sin(t * Math.PI * 2) * .1; }); v.rot = 0; }
   },
@@ -366,23 +368,23 @@ function spr(key, f) {
 }
 function unit(v, live, F) {
   const u = v.s, X = px(v.x, v.y), i = ix(Math.max(0, Math.min(7, Math.round(v.x))), Math.max(0, Math.min(7, Math.round(v.y)))), wet = V.T[i] === WATER, sunk = wet && !u.fly && !u.boss;
-  const Y = py(v.x, v.y) + (wet ? 7 * k : 0) + 6 * k, big = A.WIDE[u.type] || 1;
-  c.globalAlpha = .3 * v.a; A.dot(c, X, Y - 2 * k, 23 * k * big, '#04141a', 10 * k * big); c.globalAlpha = 1;
-  const bob = 0, lift = u.fly ? 8 * k : 0;  // standing units hold still; idle animations come later
+  const Y = py(v.x, v.y) + (wet ? 7 * k : 0) + 6 * k, big = A.WIDE[u.type] || 1, s = k * SPR;
+  c.globalAlpha = .3 * v.a; A.dot(c, X, Y - 2 * k, 23 * s * big, '#04141a', 10 * s * big); c.globalAlpha = 1;
+  const bob = 0, lift = u.fly ? 8 * s : 0;  // standing units hold still; idle animations come later
   const can = u.side === 'w' && live && !u.moved;
   const o = { flip: v.face < 0, sx: v.sx * (1 - bob * .012), sy: v.sy * (1 + bob * .02), rot: v.rot, alpha: v.a };
   let y = Y - v.z - lift;
   if (sunk) { y += 24 * k; o.clip = -24 * k; }
   if (v.clip) o.clip = v.z;       // sinking or burrowing up
   if (u.side === 'o') o.flip = false;
-  if (B.ui.focus === u.id || B.ui.acting === u.id) { A.glow(c, X, y - 28 * k, 60 * k * big, 'rgba(255,245,200,.5)'); }
-  A.draw(c, u.type, X, y, k, dpr, o);
-  if (v.flash > 0) A.draw(c, u.type, X, y, k, dpr, Object.assign({}, o, { tint: '#fff', alpha: v.flash * .85 }));
-  if (u.stun) { c.save(); c.translate(X, y - ((A.TOP[u.type] || 60) - 2) * k); c.scale(k, k); c.rotate(Math.sin(now * 3) * .12); fxProps(p => p.stars(0, 0)); c.restore(); }
-  if (u.burn) { c.save(); c.translate(X + 13 * k * big, y - 2 * k); c.scale(k, k * (1 + Math.sin(now * 12 + v.ph) * .14)); fxProps(p => p.flame(0, 0, .8)); c.restore(); }
-  if (u.crack) { c.save(); c.translate(X - 4 * k, y - 24 * k); c.scale(k * .62, k * .62); fxProps(p => p.cracks(0, 0, 1)); c.restore(); }
-  if (u.shield) { c.save(); c.translate(X, y - 27 * k); c.scale(k, k); fxProps(p => p.bubble(0, 0, 33 * Math.max(1, big * .95))); c.restore(); }
-  if (v.a > .5 && !v.clip && !B.ui.demo) pips(v, X, y - (A.TOP[u.type] || 60) * k - (u.stun ? 15 * k : 5 * k), F, can);
+  if (B.ui.focus === u.id || B.ui.acting === u.id) { A.glow(c, X, y - 28 * s, 60 * s * big, 'rgba(255,245,200,.5)'); }
+  A.draw(c, u.type, X, y, s, dpr, o);
+  if (v.flash > 0) A.draw(c, u.type, X, y, s, dpr, Object.assign({}, o, { tint: '#fff', alpha: v.flash * .85 }));
+  if (u.stun) { c.save(); c.translate(X, y - ((A.TOP[u.type] || 60) - 2) * s); c.scale(k, k); c.rotate(Math.sin(now * 3) * .12); fxProps(p => p.stars(0, 0)); c.restore(); }
+  if (u.burn) { c.save(); c.translate(X + 13 * s * big, y - 2 * k); c.scale(k, k * (1 + Math.sin(now * 12 + v.ph) * .14)); fxProps(p => p.flame(0, 0, .8)); c.restore(); }
+  if (u.crack) { c.save(); c.translate(X - 4 * s, y - 24 * s); c.scale(s * .62, s * .62); fxProps(p => p.cracks(0, 0, 1)); c.restore(); }
+  if (u.shield) { c.save(); c.translate(X, y - 27 * s); c.scale(s, s); fxProps(p => p.bubble(0, 0, 33 * Math.max(1, big * .95))); c.restore(); }
+  if (v.a > .5 && !v.clip && !B.ui.demo) pips(v, X, y - (A.TOP[u.type] || 60) * s - (u.stun ? 15 * k : 5 * k), F, can);
 }
 // Health: solid pips are what is left after the forecast, blinking ones are about to go.
 function pips(v, X, Y, F, can) {
@@ -423,7 +425,7 @@ function overlays(U, C, base, F) {
   const e = V.env;
   if (e && e.tiles) for (const [x, y] of e.tiles) { c.save(); c.translate(px(x, y), py(x, y) - 2 * k + Math.sin(now * 4 + x) * 2 * k); c.scale(k, k); if (e.k === 'lightning') fxProps(p => p.zap(0, 10, 26)); else { c.beginPath(); c.moveTo(-11, 0); c.quadraticCurveTo(-5.5, -8, 0, 0); c.quadraticCurveTo(5.5, 8, 11, 0); c.strokeStyle = INK; c.lineWidth = 7; c.stroke(); c.strokeStyle = '#bff4ff'; c.lineWidth = 3.4; c.stroke(); } c.restore(); }
   if (e && e.k === 'gale') for (const [a, b] of [[1.5, 1.5], [5.5, 1.5], [1.5, 5.5], [5.5, 5.5]]) { const q = (now * .8 + a * .1) % 1, x = a + e.dx * (q - .5) * 1.4, y = b + e.dy * (q - .5) * 1.4; c.globalAlpha = Math.sin(q * Math.PI) * .85; arrowTo(px(x - e.dx * .7, y - e.dy * .7), py(x - e.dx * .7, y - e.dy * .7), px(x + e.dx * .7, y + e.dy * .7), py(x + e.dx * .7, y + e.dy * .7), '#e6fbff', 8 * k); c.globalAlpha = 1; }
-  if (U.walkTo) { const v = V.units.get(U.active); if (v) { c.globalAlpha = .55; A.draw(c, v.s.type, px(U.walkTo[0], U.walkTo[1]), py(U.walkTo[0], U.walkTo[1]) + 6 * k, k, dpr, { flip: v.face < 0 }); c.globalAlpha = 1; } }
+  if (U.walkTo) { const v = V.units.get(U.active); if (v) { c.globalAlpha = .55; A.draw(c, v.s.type, px(U.walkTo[0], U.walkTo[1]), py(U.walkTo[0], U.walkTo[1]) + 6 * k, k * SPR, dpr, { flip: v.face < 0 }); c.globalAlpha = 1; } }
   // what the hovered card would do
   if (U.pre) {
     const D = U.pre.D;
@@ -431,7 +433,7 @@ function overlays(U, C, base, F) {
     for (const u of C.units) {
       const d = D.units.find(q => q.id === u.id), gone = U.pre.dead[u.id], p = d || gone; if (!p) continue;
       const X = px(p.x, p.y), Y = py(p.x, p.y), moved = p.x !== u.x || p.y !== u.y;
-      if (moved) { arrowTo(px(u.x, u.y), py(u.x, u.y) - 4 * k, X, Y - 4 * k, '#fff', 5 * k); c.globalAlpha = .62; A.draw(c, u.type, X, Y + 6 * k, k, dpr, { flip: u.side !== 'w' }); c.globalAlpha = 1; }
+      if (moved) { arrowTo(px(u.x, u.y), py(u.x, u.y) - 4 * k, X, Y - 4 * k, '#fff', 5 * k); c.globalAlpha = .62; A.draw(c, u.type, X, Y + 6 * k, k * SPR, dpr, { flip: u.side !== 'w' }); c.globalAlpha = 1; }
       if (gone) { c.save(); c.translate(X, Y - 24 * k); c.scale(k, k); if (gone.how === 'swept') fxProps(q => q.splash(0, 22, .8)); for (const [w, f] of [[11, INK], [6, u.side === 'w' ? '#ff6a50' : '#fff']]) { c.strokeStyle = f; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(-12, -12); c.lineTo(12, 12); c.moveTo(12, -12); c.lineTo(-12, 12); c.stroke(); } c.restore(); }
       else if (d.hp < u.hp) label(X + 22 * k, Y - 46 * k, '−' + (u.hp - d.hp), 22 * k, '#fff');
       if (d && d.stun && !u.stun) { c.save(); c.translate(X, Y - 66 * k); c.scale(k, k); fxProps(q => q.stars(0, 0)); c.restore(); }
@@ -439,7 +441,7 @@ function overlays(U, C, base, F) {
       if (d && d.burn && !u.burn) { c.save(); c.translate(X - 14 * k, Y); c.scale(k, k); fxProps(q => q.flame(0, 0, .8)); c.restore(); }
       if (d && d.crack && !u.crack) { c.save(); c.translate(X, Y - 24 * k); c.scale(k, k); fxProps(q => q.cracks(0, 0, .9)); c.restore(); }
     }
-    for (const d of D.units) if (!C.units.some(q => q.id === d.id)) { c.globalAlpha = .62; A.draw(c, d.type, px(d.x, d.y), py(d.x, d.y) + 6 * k, k, dpr); c.globalAlpha = 1; }
+    for (const d of D.units) if (!C.units.some(q => q.id === d.id)) { c.globalAlpha = .62; A.draw(c, d.type, px(d.x, d.y), py(d.x, d.y) + 6 * k, k * SPR, dpr); c.globalAlpha = 1; }
     for (let i = 0; i < 64; i++) {
       const X = px(i % 8, i >> 3), Y = py(i % 8, i >> 3);
       if (D.SH[i] && !C.SH[i]) { c.save(); c.globalAlpha = .75; c.translate(X, Y - 18 * k); c.scale(k, k); fxProps(q => q.bubble(0, 0, 41)); c.restore(); }
