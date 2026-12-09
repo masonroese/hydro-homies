@@ -119,6 +119,9 @@ p{margin:0}
 .card.up .nm{color:#1c7a35}
 .card.r-u .ty::after,.card.r-r .ty::after{content:"";display:inline-block;width:.6em;height:.6em;margin-left:.45em;transform:rotate(45deg);background:#bfe4ff;border:1.5px solid var(--ink);vertical-align:.02em}
 .card.r-r .ty::after{background:var(--gold)}
+/* rarer cards: blue titles for uncommon, gold for rare (outlined so it reads on the cream face) */
+.card.r-u .nm{color:#1f5fb8}
+.card.r-r .nm{color:var(--gold);-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;letter-spacing:.02em}
 .a-force{--fam:#b6362a}.a-storm{--fam:#8a6408}.a-ember{--fam:#b44d12}.a-tide{--fam:#245e94}.a-scrap{--fam:#565d58}
 .card.off{filter:saturate(.35) brightness(.72)}
 #hand{position:fixed;left:0;right:0;bottom:0;height:0;z-index:10;pointer-events:none}
