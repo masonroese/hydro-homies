@@ -19,7 +19,8 @@ UT.CARDS = {
 // ===== FORCE: shove, pull, throw =====
 shove: { n: 'Shove', a: 'force', ty: 'A', r: 'b', c: 1, tg: STRIKE, v: [2, 1], vu: [3, 1],
   d: v => `Deal ${v[0]}. {Push} ${v[1]}.`,
-  f: K => { const q = unitAt(K); H.atk(K, K.t.x, K.t.y, K.v[0]); H.push(K, q, K.t.dx, K.t.dy, K.v[1]); } },
+  // the push lands even when the hit kills: the body still slams into what's behind it
+  f: K => { const q = unitAt(K); UT.doomed(K.C, q, () => { H.atk(K, K.t.x, K.t.y, K.v[0]); H.push(K, q, K.t.dx, K.t.dy, K.v[1]); }); } },
 harpoon: { n: 'Harpoon', a: 'force', ty: 'A', r: 'b', c: 1, tg: LINE, v: [1, 1], vu: [2, 1],
   d: v => `Hit the first thing in a line for ${v[0]} and {pull} it ${v[1]}.`,
   f: K => { const q = unitAt(K); ev(K, 'line'); H.atk(K, K.t.x, K.t.y, K.v[0]); if (q && UT.dist(q, K.u) > 1) H.push(K, q, -K.t.dx, -K.t.dy, K.v[1]); } },
@@ -31,7 +32,8 @@ shoulder: { n: 'Shoulder Check', a: 'force', ty: 'A', r: 'c', c: 0, tg: MELEE, v
   f: K => { H.push(K, unitAt(K), K.t.dx, K.t.dy, K.v[0]); } },
 haymaker: { n: 'Haymaker', a: 'force', ty: 'A', r: 'c', c: 2, tg: STRIKE, v: [4, 2], vu: [5, 3],
   d: v => `Deal ${v[0]}. {Push} ${v[1]}.`,
-  f: K => { const q = unitAt(K); H.atk(K, K.t.x, K.t.y, K.v[0]); H.push(K, q, K.t.dx, K.t.dy, K.v[1]); } },
+  // the push lands even when the hit kills: the body still slams into what's behind it
+  f: K => { const q = unitAt(K); UT.doomed(K.C, q, () => { H.atk(K, K.t.x, K.t.y, K.v[0]); H.push(K, q, K.t.dx, K.t.dy, K.v[1]); }); } },
 bullrush: { n: 'Bull Rush', a: 'force', ty: 'A', r: 'c', c: 1, tg: DIR, v: [2, 1], vu: [3, 1],
   d: v => `Charge until something is in the way. Deal it ${v[0]} and {push} it ${v[1]}.`,
   f: K => { const { C, u, t } = K; dash(K); const x = u.x + t.dx, y = u.y + t.dy; if (!on(x, y) || u.dead) return; const q = at(C, x, y); H.atk(K, x, y, K.v[0]); H.push(K, q, t.dx, t.dy, K.v[1]); } },

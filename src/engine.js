@@ -73,7 +73,7 @@ const alive = (C, type) => C.units.some(u => u.type === type && !u.dead);
 
 // ---------- damage
 function hurt(C, u, n, src, by) {
-  if (u.dead || n <= 0) return 0;
+  if (u.dead || n <= 0 || u.hp <= 0) return 0;
   if (u.side === 'w' && src === 'shock') {
     if (u.type === 'dynamo') {
       if (!C.fl.dyn) { C.fl.dyn = 1; C.energy++; ev(C, 'text', { x: u.x, y: u.y, s: '+1 energy', c: 'good' }); }
@@ -140,6 +140,8 @@ function hitTile(C, x, y, n, src, by, opt) {
 }
 function die(C, u, how) {
   if (u.dead) return;
+  // a unit whose death is held (see doomed) stays on the board until the card finishes; a sweep still counts as one
+  if (C.hold === u) { if (!C.holdHow || how === 'swept') C.holdHow = how; return; }
   u.dead = true;
   C.units = C.units.filter(q => q !== u);
   ev(C, how === 'swept' ? 'swept' : 'die', { x: u.x, y: u.y, id: u.id, type: u.type, side: u.side });
@@ -262,7 +264,13 @@ function pushAll(C, list, dx, dy, n, opt) {
   list = list.slice().sort((a, b) => (b.x * dx + b.y * dy) - (a.x * dx + a.y * dy));
   for (const u of list) push(C, u, dx, dy, n, opt);
 }
-Object.assign(UT, { push, pushAll, enter, collide });
+// Run f with u's death held back, so a monster a card kills still gets shoved into whatever is behind it.
+function doomed(C, u, f) {
+  if (!u || C.hold) return f();
+  C.hold = u; C.holdHow = null;
+  try { f(); } finally { const how = C.holdHow; C.hold = C.holdHow = null; if (how) die(C, u, how); }
+}
+Object.assign(UT, { push, pushAll, enter, collide, doomed });
 
 // Tiles a unit can walk to: Map index -> previous index.
 function reach(C, u, mv) {
