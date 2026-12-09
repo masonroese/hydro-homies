@@ -18,8 +18,42 @@ const arrow = (x1, y1, x2, y2, col, w) => {
 };
 const bolt = (pts, w) => { line(c, pts, INK, (w || 4) + 4); line(c, pts, '#ffe25a', w || 4); line(c, pts, '#fffbe0', (w || 4) * .4); };
 const zap = (x, y, h) => { poly(c, [[x + 2, y - h], [x - h * .26, y - h * .42], [x - 1, y - h * .45], [x - h * .12, y], [x + h * .28, y - h * .62], [x + h * .05, y - h * .58], [x + h * .24, y - h]], '#ffe25a', { s: 0 }); };
-const flame = (x, y, s) => { c.save(); c.translate(x, y); c.scale(s, s); glow(c, 0, -10, 24, 'rgba(255,150,50,.6)'); shape(c, '#f0652a', p => { p.moveTo(0, -30); p.bezierCurveTo(5, -20, 14, -15, 11, -5); p.bezierCurveTo(9, 2, -9, 2, -11, -5); p.bezierCurveTo(-12, -12, -6, -14, -5, -20); p.bezierCurveTo(-2, -18, -1, -22, 0, -30); }, { s: 0 }); shape(c, '#ffd35a', p => { p.moveTo(1, -16); p.bezierCurveTo(4, -10, 7, -8, 5, -3); p.bezierCurveTo(3, 0, -4, 0, -5, -3); p.bezierCurveTo(-5, -8, 0, -10, 1, -16); }, { s: 0, lw: 0 }); c.restore(); };
-const bubble = (x, y, r) => { const g = c.createRadialGradient(x - r * .3, y - r * .4, r * .2, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.1)'); g.addColorStop(.75, 'rgba(150,225,255,.25)'); g.addColorStop(1, 'rgba(210,245,255,.85)'); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = g; c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); c.beginPath(); c.arc(x, y, r * .74, 3.5, 4.5); c.strokeStyle = '#fff'; c.lineWidth = 3; c.lineCap = 'round'; c.stroke(); };
+const flame = (x, y, s) => {
+  const rows = [
+    '.....o.....', '.....oo....', '....ooo....', '..o.oyoo...',
+    '..oooyoo.o.', '.oooyyyooo.', '.ooyyyyyo..', 'oooywyyoooo',
+    'ooywwwyyooo', 'ooywwwyyooo', '.ooyyyyooo.', '..ooooooo..'
+  ];
+  const colors = { o: '#f3652a', y: '#ffb635', w: '#fff1a0' };
+  const pixel = 2.5 * s;
+  for (let row = 0; row < rows.length; row++) {
+    for (let col = 0; col < rows[row].length; col++) {
+      const color = colors[rows[row][col]];
+      if (!color) continue;
+      c.fillStyle = color;
+      c.fillRect(x + (col - 5) * pixel, y + (row - 11) * pixel, pixel, pixel);
+    }
+  }
+};
+const bubble = (x, y, r) => {
+  const steps = 15, pixel = r / steps;
+  for (let row = -steps; row <= steps; row++) {
+    const outer = Math.floor(Math.sqrt(steps * steps - row * row));
+    const inner = Math.max(0, Math.floor(Math.sqrt(Math.max(0, 13 * 13 - row * row))));
+    const top = y + row * pixel;
+    c.fillStyle = 'rgba(97,196,240,.16)';
+    c.fillRect(x - outer * pixel, top, (outer * 2 + 1) * pixel, pixel);
+    c.fillStyle = row < -5 ? 'rgba(218,254,255,.83)' : 'rgba(97,209,241,.64)';
+    if (!inner) c.fillRect(x - outer * pixel, top, (2 * outer + 1) * pixel, pixel);
+    else {
+      c.fillRect(x - outer * pixel, top, (outer - inner + 1) * pixel, pixel);
+      c.fillRect(x + inner * pixel, top, (outer - inner + 1) * pixel, pixel);
+    }
+  }
+  c.fillStyle = 'rgba(236,255,255,.84)';
+  c.fillRect(x - 9 * pixel, y - 9 * pixel, 4 * pixel, pixel);
+  c.fillRect(x - 10 * pixel, y - 8 * pixel, 2 * pixel, pixel);
+};
 const boom = (x, y, r, col) => { const pts = (R, q) => { const a = []; for (let i = 0; i < 18; i++) { const t = i / 18 * TAU + .2, rr = i % 2 ? R * q : R; a.push([x + Math.cos(t) * rr, y + Math.sin(t) * rr]); } return a; }; poly(c, pts(r, .62), col || '#f0652a', { s: 0 }); poly(c, pts(r * .68, .6), '#ffd35a', { s: 0, lw: 0 }); poly(c, pts(r * .36, .6), '#fffbe0', { s: 0, lw: 0 }); };
 const hit = (x, y, r) => boom(x, y, r || 13, '#fffbe0');
 const splash = (x, y, s) => { c.save(); c.translate(x, y); c.scale(s || 1, s || 1); shape(c, '#bfe8ee', p => { p.moveTo(-30, 4); p.quadraticCurveTo(-30, -12, -38, -20); p.quadraticCurveTo(-20, -16, -16, -4); p.quadraticCurveTo(-16, -22, -20, -34); p.quadraticCurveTo(-4, -22, -2, -6); p.quadraticCurveTo(4, -24, 14, -32); p.quadraticCurveTo(10, -16, 16, -4); p.quadraticCurveTo(22, -14, 36, -18); p.quadraticCurveTo(28, -8, 30, 4); p.quadraticCurveTo(0, 14, -30, 4); }, { s: 3 }); for (const [a, b] of [[-28, -32], [0, -40], [24, -38]]) ell(c, a, b, 3, 4, '#e6fbff', { s: 0, lw: 1.8 }); c.restore(); };
@@ -225,6 +259,9 @@ const M = {
 };
 const ic = new Map();
 A.icon = (kind, id) => {
+  if ((kind === 'r' && Object.hasOwn(R, id)) || (kind === 'b' && Object.hasOwn(B, id))) {
+    return `src/sprites/items/${kind}-${id}.webp`;
+  }
   const key = kind + id;
   if (!ic.has(key)) {
     const k = document.createElement('canvas'); k.width = k.height = 108;
