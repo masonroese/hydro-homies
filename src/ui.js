@@ -37,7 +37,7 @@ function cardEl(c, o) {
   o = o || {};
   const d = CARDS[c.id], tx = cardText(c), plain = tx.replace(/[{}]/g, ''), base = UT.baseCost(c), cost = o.u ? UT.costOf(C, c, o.u) : base;
   const nm = d.n + (c.up ? '+' : '');
-  const e = el(`card a-${d.a} r-${d.r}${c.up ? ' up' : ''}`, `${d.c >= 0 ? `<div class="co${cost < base ? ' less' : ''}">${cost}</div>` : ''}<div class="art" style="background-image:url(${A.cardArt(c.id)})"></div><div class="nm${nm.length > 15 ? ' long' : ''}">${nm}</div><div class="tx${plain.length > 78 ? ' long' : ''}"><span>${fmt(tx)}</span></div><div class="ty">${UT.TYPE[d.ty]}</div>`);
+  const e = el(`card a-${d.a} r-${d.r}${c.up ? ' up' : ''}`, `${d.c >= 0 ? `<div class="co${cost < base ? ' less' : ''}">${cost}</div>` : ''}<div class="art" style="background-image:${A.cardBg(c.id)}"></div><div class="nm${nm.length > 15 ? ' long' : ''}">${nm}</div><div class="tx${plain.length > 78 ? ' long' : ''}"><span>${fmt(tx)}</span></div><div class="ty">${UT.TYPE[d.ty]}</div>`);
   e.dataset.card = c.id; e.dataset.up = c.up ? 1 : 0; e.tabIndex = 0;
   return e;
 }

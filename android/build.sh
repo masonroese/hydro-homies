@@ -27,6 +27,7 @@ bat "$BT/d8" --release --min-api 24 --lib "$(w "$JAR")" --output "$(w "$OUT/dex"
 (cd "$OUT" && jar uf "$(w "$OUT/raw.apk")" assets)
 jar tf "$(w "$OUT/raw.apk")" | grep -qx 'assets/src/ui.js'
 jar tf "$(w "$OUT/raw.apk")" | grep -qx 'assets/src/sprites/roster-1.png'
+jar tf "$(w "$OUT/raw.apk")" | grep -qx 'assets/src/sprites/cards/shove.webp'
 "$BT/zipalign" -f 4 "$(w "$OUT/raw.apk")" "$(w "$OUT/aligned.apk")"
 
 KEY="$DEV/undertow-key.jks"; PASS="$DEV/undertow-key.pass"

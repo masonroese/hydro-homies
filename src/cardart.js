@@ -147,6 +147,9 @@ A.cardArt = id => {
   }
   return shots.get(id);
 };
+// Painted art (src/sprites/cards/<id>.webp) goes on top; the drawn scene underneath shows for any card without a painting.
+const NOPIX = new Set(['charge', 'crossfire', 'provoke', 'pincer', 'legs', 'bash', 'dent', 'leak', 'kelp']);
+A.cardBg = id => `${NOPIX.has(id) ? '' : `url(src/sprites/cards/${id}.webp), `}url(${A.cardArt(id)})`;
 A.SCENES = S;
 
 // ---------- small drawings on a 48 by 48 box
