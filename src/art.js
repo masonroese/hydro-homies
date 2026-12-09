@@ -532,6 +532,15 @@ A.house = (c, hp, kind, act, lit) => {
     poly(c, [[x - hw - 3, y - h + 1], [x + 1, y + hh - h + 3], [x - 1, y - h - r + hh * .4], [x - hw * .55, y - h - r - hh * .1]], roof, { s: 0, lw: 2 });
     poly(c, [[x + hw + 3, y - h + 1], [x + 1, y + hh - h + 3], [x - 1, y - h - r + hh * .4], [x + hw * .45, y - h - r - hh * .12]], shade(roof, -.24), { s: 0, lw: 2 });
     poly(c, [[x - hw * .55, y - h - r - hh * .1], [x - 1, y - h - r + hh * .4], [x + hw * .45, y - h - r - hh * .12]], shade(roof, .14), { s: 0, lw: 1.6 });
+    // Raised seams catch salt light on the weather side of the tin roof.
+    for (const u of [.32, .65]) {
+      const ax = x - hw * .55 * u, ay = y - h - r + hh * (.4 - .5 * u);
+      const bx = x - (hw + 3) * u, by = y - h + hh * (1 - u);
+      line(c, [[ax, ay], [bx, by]], shade(roof, .36), 2.6);
+    }
+    // A cross-braced storm shutter on the seaward wall.
+    poly(c, [[x+3,y+hh-12],[x+11,y+hh-16],[x+11,y+hh-6],[x+3,y+hh-2]], '#364e52', {s:0,lw:1});
+    line(c, [[x+4,y+hh-5],[x+10,y+hh-13]], '#ba9767', 2);
     const rows = tall ? [[0, .34], [0, .68]] : [[0, .5]];
     for (const [, v] of rows) for (const u of [.28, .68]) {
       const a = x - hw + hw * u, b = y + hh * u - h * v;
@@ -551,11 +560,25 @@ A.rock = (c, hp, kind, act) => {
   c.beginPath(); c.ellipse(4, 5, 34, 15, 0, 0, TAU); c.fillStyle = 'rgba(3,18,24,.28)'; c.fill();
   poly(c, [[-30, 4], [-26, -16], [-12, -30 - kind * 2], [2, -20], [8, 8], [-8, 13]], f, { s: 6 });
   poly(c, [[2, 10], [0, -14], [12, -36 + kind * 3], [27, -18], [32, 4], [16, 13]], shade(f, -.08), { s: 6 });
+  const lichen = ['#a4bc71', '#d9b27a', '#aaa0c9'][act];
+  poly(c, [[-26,-16],[-12,-30-kind*2],[-5,-25],[-13,-21],[-17,-16]], lichen, {s:0,lw:0});
+  poly(c, [[12,-36+kind*3],[27,-18],[20,-15],[14,-20],[7,-13]], shade(f,.33), {s:0,lw:0});
+  line(c, [[4,1],[12,-7],[18,-6],[26,-13]], shade(f,.46), 2.5);
   if (hp < 2) { line(c, [[12, -32], [8, -16], [16, -8], [10, 4]], INK, 2.4); line(c, [[-14, -26], [-18, -10], [-10, -2]], INK, 2.4); }
 };
 A.reeds = (c, kind, act) => {
   const f = [['#5f9a48', '#7fb85a'], ['#a08a3c', '#c8b05a'], ['#5a4a7a', '#8068a8']][act];
-  for (let i = 0; i < 15; i++) { const a = (i * 37 + kind * 53) % 100 / 100, b = (i * 61 + kind * 29) % 100 / 100; const x = (a - b) * 27, y = (a + b - 1) * 13 + 2, h = 11 + (i * 17 % 9); line(c, [[x, y], [x + (i % 3 - 1) * 3, y - h * .6, x + (i % 3 - 1) * 5, y - h]], INK, 4); line(c, [[x, y], [x + (i % 3 - 1) * 3, y - h * .6, x + (i % 3 - 1) * 5, y - h]], f[i % 2], 2.2); if (i % 4 === 0) { dot(c, x + (i % 3 - 1) * 5, y - h - 2, 2.6, INK, 4.4); dot(c, x + (i % 3 - 1) * 5, y - h - 2, 1.5, '#8a5a34', 3.2); } }
+  // Back-to-front clumps of salt grass, with bent blades and copper seed heads.
+  for (let i = 0; i < 9; i++) {
+    const x = ((i * 17 + kind * 7) % 47) - 23;
+    const y = i * 2 - 8, h = 14 + (i * 7 + kind) % 13;
+    poly(c, [[x-3,y],[x-11,y-h*.65],[x-5,y-h*.49],[x,y-3],
+      [x+1,y-h*.8],[x+7,y-h],[x+4,y-6],[x+10,y-11],[x+4,y+1]], f[i%2], {s:2,lw:1.6});
+    if (i % 3 === 0) {
+      line(c, [[x,y],[x-2,y-h],[x+1,y-h-4]], '#475940', 2.5);
+      dot(c,x+1,y-h-4,2.6,'#ba8650',4.4);
+    }
+  }
 };
 A.rubble = c => { for (const [x, y, w] of [[-14, 0, 9], [2, 5, 11], [12, -3, 8], [-2, -6, 7]]) poly(c, [[x - w, y], [x - w * .4, y - w * .7], [x + w * .6, y - w * .5], [x + w, y + 1], [x, y + w * .5]], '#8f8577', { s: 2, lw: 1.8 }); line(c, [[-6, -2], [6, -14]], INK, 5); line(c, [[-6, -2], [6, -14]], '#7a5a3c', 2.4); };
 function shade(h, k) {
