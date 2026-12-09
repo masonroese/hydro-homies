@@ -368,8 +368,7 @@ function draw() {
       c.fillRect(crest, r-cell, 2*cell, cell); } c.restore(); }
 
   const live = C && !U.busy, base = U.pre ? U.pre.D : C;
-  // burrows
-  for (const s of V.spawns) { const X = px(s.x, s.y), Y = py(s.x, s.y); c.beginPath(); c.ellipse(X, Y, 25 * k, 11.5 * k, 0, 0, TAU); c.fillStyle = '#6b5038'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.2 * k; c.stroke(); c.beginPath(); c.ellipse(X, Y + 1.5 * k, 17 * k, 7.4 * k, 0, 0, TAU); c.fillStyle = '#150e0c'; c.fill(); const b = Math.sin(now * 3 + s.x) * .5 + .5; A.dot(c, X - 5 * k, Y + k, (1.6 + b) * k, '#ffd35a'); A.dot(c, X + 5 * k, Y + k, (1.6 + b) * k, '#ffd35a'); }
+  for (const spawn of V.spawns) drawBurrow(spawn.x, spawn.y);
   // weather marks
   const e = V.env;
   if (e && e.tiles) for (const [x, y] of e.tiles) { const p = .5 + Math.sin(now * 4) * .2; if (e.k === 'lightning') { tileFill(x, y, `rgba(255,226,90,${.22 + p * .2})`, '#ffe25a', .86, 3); } else { tileFill(x, y, `rgba(70,190,210,${.2 + p * .25})`, '#8fe0ee', .86, 3); } }
@@ -416,6 +415,26 @@ function draw() {
   rain();
   if (flashA > 0) { c.globalAlpha = flashA; c.fillStyle = flashC; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
 }
+// Embedded two-pose strip also loads when the game is opened directly from disk.
+const burrowStrip = new Image();
+burrowStrip.src = 'data:image/png;base64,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';
+
+function drawBurrow(x, y) {
+  const X = px(x, y), Y = py(x, y);
+  if (!burrowStrip.naturalWidth) {
+    A.dot(c, X, Y, 25 * k, '#221624', 11 * k);
+    return;
+  }
+  // Two short jolts after a quiet hold. Offset nearby entrances independently.
+  const phase = (now * 1000 + x * 219 + y * 377) % 1340;
+  const lifted = !B.calm && ((phase >= 950 && phase < 1070) || phase >= 1220);
+  c.save();
+  c.imageSmoothingEnabled = false;
+  c.drawImage(burrowStrip, lifted ? 56 : 0, 0, 56, 30,
+    X - 28 * k, Y - 17 * k, 56 * k, 30 * k);
+  c.restore();
+}
+
 // terrain sprites, cached
 const tc = new Map();
 function spr(key, f) {
