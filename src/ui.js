@@ -199,7 +199,12 @@ function crewbar() {
     bx.append(e);
   });
 }
-function pickWarden(id) { if (busy) return; active = id; snd('ui'); hover(null); update(); }
+function pickWarden(id) {
+  if (busy) return; active = id; snd('ui');
+  // a card the new warden can't play lets go; one it can stays picked
+  if (sel && !casterFor(sel)) { sel = null; pre = null; hand.className = ''; for (const e of $$('#hand .card')) e.classList.toggle('sel', false); }
+  hover(null); update();
+}
 
 // ---------- the hand
 function drawHand(deal) {
@@ -225,34 +230,28 @@ const GLOB = new Set(['spyglass', 'eye', 'furnace', 'phoenix', 'rekindle', 'echo
 const isGlob = () => selBottle >= 0 ? curTg().k === 'self' : !!sel && (CARDS[sel.id].ty === 'P' || GLOB.has(sel.id));
 const curTg = () => selBottle >= 0 ? BOTTLES[R.bottles[selBottle]].tg : UT.tgOf(sel);
 // Who could play the selected thing, the chosen warden first.
+// Cards are played by the selected warden only; bottles can go to any warden.
 function casters() {
-  const l = UT.wardens(C).sort((a, b) => (b.id === active) - (a.id === active) || a.slot - b.slot);
-  return selBottle >= 0 ? l : l.filter(u => UT.canPlay(C, sel, u));
+  if (selBottle >= 0) return UT.wardens(C).sort((a, b) => (b.id === active) - (a.id === active) || a.slot - b.slot);
+  const u = UT.byId(C, active);
+  return u && sel && UT.canPlay(C, sel, u) ? [u] : [];
 }
 function casterFor(c) {
-  const tg = UT.tgOf(c); if (!tg) return null;
-  const l = UT.wardens(C).filter(u => UT.canPlay(C, c, u) && UT.targets(C, u, tg).length);
-  return l.find(u => u.id === active) || l[0] || null;
+  const tg = UT.tgOf(c), u = UT.byId(C, active); if (!tg || !u) return null;
+  return UT.canPlay(C, c, u) && UT.targets(C, u, tg).length ? u : null;
 }
-function bestGlobal() {
-  const l = casters(); if (!l.length) return null;
-  if (selBottle >= 0) return l[0];
-  const cheap = l.slice().sort((a, b) => UT.costOf(C, sel, a) - UT.costOf(C, sel, b))[0];
-  if (UT.costOf(C, sel, cheap) < UT.costOf(C, sel, l[0])) return cheap;
-  return (UT.baseCost(sel) === 0 && !C.fl.line && l.find(u => u.type === 'lineman')) || l[0];
-}
+function bestGlobal() { return casters()[0] || null; }
 function select(c) {
   if (busy) return;
   if (sel && c && sel.uid === c.uid) c = null;
   selBottle = -1;
   if (c && !casterFor(c)) {
     snd('no');
-    const any = UT.wardens(C).some(u => UT.canPlay(C, c, u)), d = CARDS[c.id];
-    nudge(d.c < 0 ? `${d.n} can't be played` : !UT.wardens(C).some(u => UT.costOf(C, c, u) <= C.energy) ? 'Not enough energy' : any ? 'No target in reach' : 'Can\'t attack from the water');
+    const u = UT.byId(C, active), d = CARDS[c.id];
+    nudge(d.c < 0 ? `${d.n} can't be played` : !u ? 'Pick a warden' : UT.costOf(C, c, u) > C.energy ? 'Not enough energy' : UT.canPlay(C, c, u) ? 'No target in reach' : `${UT.W[u.type].n} can't play that here`);
     c = null;
   } else snd('pick');
   sel = c;
-  if (c) { const u = UT.byId(C, active); if (!(u && UT.canPlay(C, c, u) && UT.targets(C, u, UT.tgOf(c)).length)) active = casterFor(c).id; }
   pre = null; hov = null;
   for (const e of $$('#hand .card')) e.classList.toggle('sel', !!c && +e.dataset.uid === c.uid);
   hand.className = c ? 'aim' : '';
