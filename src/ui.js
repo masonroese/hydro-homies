@@ -154,7 +154,7 @@ function update() {
   $('#orb b').textContent = C.energy; $('#orb').classList.toggle('none', !C.energy);
   $('#pDraw b').textContent = C.draw.length; $('#pDisc b').textContent = C.discard.length;
   $('#bUndo').disabled = busy || !undo.length; $('#bRewind').disabled = busy || rewound || !undo.length && !C.fl.cards && UT.wardens(C).every(w => !w.moved);
-  const can = C.hand.some(c => UT.wardens(C).some(w => UT.canPlay(C, c, w) && UT.targets(C, w, UT.tgOf(c)).length));
+  const can = C.hand.some(c => UT.wardens(C).some(w => UT.canPlay(C, c, w) && UT.targets(C, w, UT.tgOf(c, true)).length));
   const E = $('#bEnd'); E.disabled = busy; E.classList.toggle('ready', !busy && !can); E.classList.remove('doom'); E.textContent = 'End turn';
   if (fc && fc.over === 'lose' && !busy) { E.classList.add('doom'); }
   topbar(); if (selBottle >= 0 || $('#coach').classList.contains('brew')) coach();

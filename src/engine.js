@@ -734,7 +734,15 @@ UT.costOf = (C, c, u) => {
   if (C && u && u.type === 'keeper' && UT.CARDS[c.id].ty === 'S' && !C.fl.keeper) n--;
   return Math.max(0, n);
 };
-UT.tgOf = c => { const d = UT.CARDS[c.id]; return (c.up && d.tgu) || d.tg; };
+// Attacks can be aimed at any tile in their pattern but your houses, so they can be played with
+// nothing to hit. strict gives the card's real need, for hints about what is worth playing.
+const AIMED = new Set(['unit', 'strike', 'foe', 'other']), aimCache = new WeakMap();
+UT.tgOf = (c, strict) => {
+  const d = UT.CARDS[c.id], tg = (c.up && d.tgu) || d.tg;
+  if (strict || d.ty !== 'A' || !tg || !AIMED.has(tg.need)) return tg;
+  let a = aimCache.get(tg); if (!a) aimCache.set(tg, a = Object.assign({}, tg, { need: 'aim' }));
+  return a;
+};
 UT.exhausts = c => { const d = UT.CARDS[c.id]; return c.up && d.xu !== undefined ? d.xu : !!d.x; };
 UT.canPlay = (C, c, u) => {
   const d = UT.CARDS[c.id];
@@ -766,6 +774,7 @@ UT.targets = (C, u, tg) => {
       case 'tile': return t !== HOUSE && t !== ROCK;
       case 'light': return !!q && q.side === 'e' && !q.heavy;
       case 'strike': return q ? true : t === ROCK;
+      case 'aim': return !!q || t !== HOUSE;
       default: return true;
     }
   };
@@ -793,7 +802,10 @@ UT.play = (C, uid, userId, t) => {
   if (echo) C.fl.echo = 0;
   ev(C, 'play', { id: u.id, card: c.id, ty: d.ty, tx: tt.x, ty2: tt.y });
   const swept = C.st.swept;
-  d.f({ C, u, t: tt, v: UT.val(c), up: c.up, card: c, d });
+  // an attack aimed at a tile its effect has no use for misses: paid for and played, but it does nothing
+  const hits = d.ty !== 'A' || UT.targets(C, u, UT.tgOf(c, true)).some(q => q.x === tt.x && q.y === tt.y);
+  if (hits) d.f({ C, u, t: tt, v: UT.val(c), up: c.up, card: c, d });
+  else ev(C, 'text', { x: tt.x, y: tt.y, s: 'Miss' });
   C.fl.cards = (C.fl.cards || 0) + 1;
   C.st.cards++;
   C.st.most = Math.max(C.st.most, C.fl.cards);
