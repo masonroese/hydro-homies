@@ -162,7 +162,7 @@ function update() {
 }
 function sidebar() {
   const last = C.turn === C.limit;
-  $('#turnbox').innerHTML = C.boss ? `<h2>Turn ${C.turn}</h2><span>${C.rage ? `Enraged: +${C.rage} damage` : C.turn < C.floodFrom ? `The tide rises on turn ${C.floodFrom}` : 'The tide is rising'}</span>` : `<h2>Turn ${C.turn} of ${C.limit}</h2><span>${last ? 'Last one' : 'or clear the shore'}</span>`;
+  $('#turnbox').innerHTML = C.boss ? `<h2>Turn ${C.turn}</h2><span>${C.rage ? `Enraged: +${C.rage} damage` : C.turn < C.floodFrom ? `The tide rises on turn ${C.floodFrom}` : 'The tide is rising'}</span>` : `<h2>Turn ${C.turn} of ${C.limit}</h2>${last ? '<span>Last one</span>' : ''}`;
   // the bonus objective and weather: a small chip of icons that opens into the full text
   let rows = '', chips = '';
   if (node.bounty) {
@@ -439,7 +439,7 @@ const STEPS = [
   ['card', () => 'Now pick a card. <b>Any warden can play any card</b>, so where you stand decides what it can do.', () => !!sel || C.st.cards > 0],
   ['aim', () => 'Hold over a yellow tile to see exactly what will happen. Attacks move with the monster, so a <b>push</b> makes it miss. Or hit its friend.', () => C.st.cards > 0],
   ['cast', () => 'Red tiles and blinking health show how the turn will end. When it looks good, end the turn.', () => !!meta.seen.ended],
-  ['clear', () => 'Last thing: monsters shoved into the <b>sea</b> are gone, however tough. Clear the shore and you win early.', () => false, 'Right']
+  ['clear', () => 'Last thing: monsters shoved into the <b>sea</b> are gone, however tough. More keep coming until the last turn, so <b>hold out</b>.', () => false, 'Right']
 ];
 function coach() { const e = $('#coach'), was = e.offsetHeight; coachStep(e); if (innerWidth < 1000 && e.offsetHeight !== was) layout(); }
 const bottleInfo = id => { const b = BOTTLES[id]; return fmt(b.d) + keysIn(b.d).map(k => ` <small><b>${UT.KEY[k][0]}:</b> ${UT.KEY[k][1]}</small>`).join(''); };
@@ -469,7 +469,7 @@ async function finish() {
   B.ui.active = null; busy = true; B.ui.busy = true;
   const won = C.over === 'win';
   snd(won ? 'win' : 'lose');
-  B.banner(won ? (C.boss ? 'It sinks' : C.routed ? 'Shore cleared' : 'They turn back') : 'Lights out', won ? 'good' : 'bad');
+  B.banner(won ? (C.boss ? 'It sinks' : 'They turn back') : 'Lights out', won ? 'good' : 'bad');
   const c = C, n = node, had = R.st.bounties, rw = UT.finishFight(R, c, n);
   if (won) {
     R.pearls += rw.pearls; rw.bottleOpen = !!rw.bottle; if (rw.relic) UT.addRelic(R, rw.relic);

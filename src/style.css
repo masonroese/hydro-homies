@@ -310,9 +310,8 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
   #relics img{width:32px;height:32px}
   .bot{width:36px;height:42px}.bot img{width:32px;height:32px}
   .round{width:42px}
-  #side{left:9px;right:9px;top:66px;width:auto;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:start}
-  #goal{grid-column:1;grid-row:1;justify-self:start}#goal .gbody{left:-2.5px;right:auto}
-  #turnbox{grid-column:3;grid-row:1;text-align:right}
+  #side{left:auto;right:9px;top:66px;width:auto;grid-template-columns:auto;justify-items:end;gap:6px}
+  #turnbox{text-align:right}
   #side>div{padding:6px 10px}
   #turnbox{display:block}#turnbox h2{font-size:23px;white-space:nowrap}#turnbox span{font-size:13.5px;display:block}
   #goal img{width:24px;height:24px}

@@ -227,7 +227,7 @@ UT.BOUNTY = {
   block: { n: 'Not today', d: 'Block or seal 2 burrows', f: C => [C.st.blocked, 2] },
   safe: { n: 'Not a scratch', d: 'No warden loses health', f: C => [C.st.wardHurt ? 0 : 1, 1], end: 1 },
   flurry: { n: 'Busy hands', d: 'Play 5 cards in one turn', f: C => [C.st.most, 5] },
-  rout: { n: 'Clear the shore', d: 'Win by defeating every monster', f: C => [C.routed ? 1 : 0, 1], end: 1 }
+  rout: { n: 'Sweep the shore', d: 'Have no monsters on the shore at once', f: C => [C.routed ? 1 : 0, 1] }
 };
 
 // ---------- the three coasts

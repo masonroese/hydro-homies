@@ -704,10 +704,11 @@ function startTurn(C, left, leak) {
     for (const i of l.slice(0, C.pw.night)) shieldHouse(C, i % N, (i / N) | 0);
   }
 }
-// Clear the shore and whatever is still in the water turns back.
+// Normal battles are won by holding out to the last turn; more monsters keep coming until then.
+// An empty shore no longer ends the battle, but it is remembered (the Sweep bounty, Early Night).
 function checkWin(C) {
   if (C.over || C.boss) return;
-  if (!monsters(C).length) { C.over = 'win'; C.routed = 1; }
+  if (!monsters(C).length && !C.routed) { C.routed = 1; C.routedAt = C.turn; }
 }
 UT.checkWin = checkWin;
 

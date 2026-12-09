@@ -129,7 +129,6 @@ UT.finishFight = (R, C, node) => {
   for (const w of C.fallen) { UT.addCard(R, 'dent', 0, 1); rw.notes.push(`${UT.W[w].n} went down. A Dented Hull joins your deck.`); }
   const base = { fight: [14, 8], elite: [28, 10], boss: [70, 15] }[node.k];
   rw.pearls = base[0] + UT.ri(S, base[1]) + R.act * 3;
-  if (C.routed && C.turn < C.limit) { const n = (C.limit - C.turn) * 4; rw.pearls += n; rw.notes.push(`Cleared the shore with ${C.limit - C.turn} turn${C.limit - C.turn > 1 ? 's' : ''} to spare: +${n} pearls.`); }
   if (R.relics.includes('purse')) rw.pearls = Math.round(rw.pearls * 4 / 3);
   rw.pearls += C.st.pearls;
   if (!C.st.house) { R.st.flawless++; const g = UT.heal(R, 1); rw.notes.push(g ? 'Not one house touched: +1 Beacon.' : 'Not one house touched.'); }
