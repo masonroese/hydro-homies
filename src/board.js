@@ -217,6 +217,32 @@ function frame(t, blind) {
 }
 
 let back = null;
+// Draw the rotating cone in blocks aligned to physical screen pixels.
+function drawBeaconLight(x, y, scale, strength) {
+  const step = Math.max(2, Math.round(3 * scale * dpr)) / dpr;
+  const originX = Math.round(x * dpr) / dpr;
+  const originY = Math.round(y * dpr) / dpr;
+  const sweep = Math.cos(now * .5);
+  const direction = Math.sign(sweep);
+  const length = Math.round(Math.abs(sweep) * W * 1.1 / step);
+  const visible = Math.ceil((direction > 0 ? W - originX : originX) / step);
+  c.save();
+  c.fillStyle = '#ffe896';
+  for (let column = 0; column < Math.min(visible, length); column++) {
+    const fraction = column / length;
+    const height = Math.round((60 + 40 * Math.abs(sweep)) * fraction / step);
+    const left = originX + (direction > 0 ? column : -column - 1) * step;
+    c.globalAlpha = (.07 + .3 * strength) * Math.ceil(12 * (1 - fraction)) / 12;
+    c.fillRect(left, originY - height * step, step, (2 * height + 1) * step);
+  }
+  // A stepped halo keeps the lamp visible when the beam turns edge-on.
+  for (let row = -3; row <= 3; row++) {
+    const half = 4 - Math.abs(row);
+    c.globalAlpha = .12 + .15 * strength;
+    c.fillRect(originX - half * step, originY + row * step, 2 * half * step, step);
+  }
+  c.restore();
+}
 function backdrop() {
   const P = A.PAL[B.act];
   if (!back || back.act !== B.act || back.w !== cv.width || back.h !== cv.height) {
@@ -232,8 +258,7 @@ function backdrop() {
   const hz = H * .2;
   // the lighthouse: the run's health, always in sight
   const lx = B.ui.demo && W >= 1000 ? W * .5 : Math.max(54, W * .09), /* clear of the title */ ly = hz + 14, s = Math.min(1.5, Math.max(.8, H / 620)), ls = B.lit;
-  const ang = now * .5, sw = Math.cos(ang), beamW = W * 1.1;
-  if (ls > 0) { const g = c.createLinearGradient(lx, 0, lx + sw * beamW, 0); g.addColorStop(0, `rgba(255,232,150,${.3 * ls + .07})`); g.addColorStop(1, 'rgba(255,232,150,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(lx, ly - 66 * s); c.lineTo(lx + sw * beamW, ly - 66 * s - 60 - 40 * Math.abs(sw)); c.lineTo(lx + sw * beamW, ly - 66 * s + 70 + 30 * Math.abs(sw)); c.closePath(); c.fill(); }
+  if (ls > 0) drawBeaconLight(lx, ly - 66 * s, s, ls);
   c.fillStyle = A.shade(P.far, -.35); c.beginPath(); c.moveTo(lx - 80 * s, ly + 10); c.quadraticCurveTo(lx - 50 * s, ly - 22 * s, lx - 10 * s, ly - 20 * s); c.quadraticCurveTo(lx + 36 * s, ly - 18 * s, lx + 92 * s, ly + 10); c.fill();
   c.save(); c.translate(lx, ly - 14 * s); c.scale(s, s);
   spr(ls > 0 ? 'beacon-on' : 'beacon-off', g => {
@@ -251,7 +276,7 @@ function backdrop() {
     face([[-12,-59],[-2,-68],[3,-68],[12,-59]], '#aa4840');
     g.fillRect(-1,-73,2,6);
   });
-  if (ls > 0) A.glow(c, 0, -52, 16 + 44 * ls, `rgba(255,225,130,${.45 + .5 * ls})`); c.restore();
+  c.restore();
   // waves
   const n = B.calm ? 16 : 34; c.lineCap = 'round';
   for (let i = 0; i < n; i++) { const f = i / n, y = hz + 8 + f * f * (H - hz), L = 14 + 46 * f, x = ((i * 271 + now * (6 + 18 * f) + (i % 3) * 90) % (W + 160)) - 80; c.strokeStyle = `rgba(200,235,230,${.08 + .1 * f})`; c.lineWidth = 1.2 + 1.6 * f; c.beginPath(); c.moveTo(x - L, y); c.quadraticCurveTo(x - L / 2, y - 5 * f - 2, x, y); c.quadraticCurveTo(x + L / 2, y - 5 * f - 2, x + L, y); c.stroke(); }
@@ -267,7 +292,7 @@ function paintGround() {
   const key = [V.T.join(''), V.K.join(''), B.act, hw.toFixed(2), ox.toFixed(1), oy.toFixed(1), cv.width, cv.height].join('|');
   if (key === groundKey) return;
   groundKey = key;
-  ground = ground || document.createElement('canvas'); const cell = 2.5 * k;
+  ground = ground || document.createElement('canvas'); const cell = Math.max(A.pixelSize * k, 1 / dpr);
   ground.width = Math.ceil(W / cell);
   ground.height = Math.ceil(H / cell);
   const g = ground.getContext('2d'), P = A.PAL[B.act]; g.setTransform(ground.width / W, 0, 0, ground.height / H, 0, 0); g.clearRect(0, 0, W, H); g.lineJoin = 'round';
@@ -398,10 +423,10 @@ function spr(key, f) {
   let im = tc.get(K);
   if (!im) {
     im = document.createElement('canvas');
-    im.width = 44;
-    im.height = 48;
+    im.width = 110 / A.pixelSize;
+    im.height = 120 / A.pixelSize;
     const g = im.getContext('2d');
-    g.scale(.4, .4);
+    g.scale(1 / A.pixelSize, 1 / A.pixelSize);
     g.translate(55, 90);
     f(g);
     tc.set(K, im);
