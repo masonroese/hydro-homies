@@ -164,6 +164,7 @@ p{margin:0}
 /* full screens */
 #screen,#over{position:fixed;inset:0;z-index:12;overflow:auto;padding:76px max(18px,3vw) 26px;display:grid;align-content:safe center;justify-items:center}
 #over{z-index:60;background:rgba(5,20,25,.9);padding-top:26px}
+.mapback{position:fixed;top:max(12px,env(safe-area-inset-top));right:14px;z-index:5}
 #screen.dim{background:rgba(6,24,30,.78)}
 #screen.full{padding:0;display:block;overflow:hidden}
 .sheet{width:min(1060px,100%);display:grid;gap:min(18px,2vh);justify-items:center;text-align:center}

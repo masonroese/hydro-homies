@@ -665,7 +665,8 @@ function map(peek) {
   };
   for (const row of R.map.nodes) for (const n of row) if (n) put(n); put(R.map.boss);
   info.innerHTML = peek ? '' : R.row < 0 ? '<h3>Choose a landing</h3><div>Follow the dotted routes. Red crabs are battles; look before you sail.</div>' : '<h3>Where next?</h3><div>Pick one of the raised markers.</div>'; ch.append(info);
-  if (peek) { const b = el('btn red', 'Close', 'button'); b.onclick = () => { over.hidden = true; over.className = ''; snd('ui'); }; info.innerHTML = '<h3>The way so far</h3>'; info.append(b); }
+  // peeking: a Back button pinned to the corner, so tapping markers (which rewrites the panel) can't hide it
+  if (peek) { const b = el('btn red mapback', 'Back', 'button'); b.onclick = () => { over.hidden = true; over.className = ''; snd('ui'); }; info.innerHTML = '<h3>The way so far</h3>'; peek.append(b); }
 }
 function peekMap() { over.hidden = false; over.innerHTML = ''; map(over); $('#over #chart').style.top = '0'; }
 function enter(n) {
@@ -779,7 +780,7 @@ function endRun() {
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
-  if (!over.hidden) { if (k === 'escape') { over.hidden = true; hideTip(); } return; }
+  if (!over.hidden) { if (k === 'escape' || k === 'm' && over.querySelector('.mapback')) { over.hidden = true; hideTip(); } return; }
   if (!R) return;
   if (k === 'd') return $('#bDeck').click(); if (k === 'm') return $('#bMap').click();
   if (R.scr.k !== 'fight' || !C) { if (k === 'escape') settings(); return; }
