@@ -49,7 +49,7 @@ const TIPS = {
   deck: () => '<div><h4>Your deck (D)</h4></div>', map: () => '<div><h4>Chart (M)</h4></div>', menu: () => '<div><h4>Menu</h4></div>',
   energy: () => '<div><h4>Energy</h4>Cards cost energy. It refills every turn.</div>',
   draw: () => '<div><h4>Draw pile</h4>Tap to look. The order is hidden.</div>', discard: () => '<div><h4>Discard pile</h4>Shuffled back in when the draw pile runs out.</div>',
-  undo: () => '<div><h4>Undo (Z)</h4>Take back a walk or a card, as long as nothing new was revealed.</div>',
+  undo: () => '<div><h4>Undo (Z)</h4>Take back a move. Playing a card or using a bottle locks in your moves so far; Rewind turn can still take those back.</div>',
   rewind: () => '<div><h4>Rewind turn</h4>Start this turn again from the top. Once per battle.</div>'
 };
 function showTip(html, r, side) {
@@ -343,7 +343,7 @@ cv.addEventListener('pointerup', ev => {
   const p = B.pick(...pt), u = UT.byId(C, active), t = p.tile;
   const w = t && UT.at(C, t[0], t[1]);
   if (w && w.side === 'w') return pickWarden(w.id);
-  if (t && u && !u.moved && UT.reach(C, u, UT.moveOf(C, u)).has(ix(t[0], t[1]))) return act(() => UT.moveWarden(C, u.id, t[0], t[1]));
+  if (t && u && !u.moved && UT.reach(C, u, UT.moveOf(C, u)).has(ix(t[0], t[1]))) return act(() => UT.moveWarden(C, u.id, t[0], t[1]), true);
   const b = p.body && UT.at(C, p.body[0], p.body[1]);
   if (b && b.side === 'w') return pickWarden(b.id);
   hover(pt);
@@ -357,11 +357,12 @@ function commit(r) {
   act(() => UT.play(C, c.uid, r.u.id, r.t));
 }
 // Runs one player action: rules first, then the animation catches up.
-async function act(f) {
+// Only moves can be undone; a card or bottle clears the undo list (Rewind turn covers those).
+async function act(f, move) {
   const before = pack(), rng = C.rng, rev = C.revealed, n = C.hand.length;
   C.log = []; const ok = f(), log = C.log; C.log = null;
   if (!ok) { snd('no'); update(); return; }
-  if (C.rng !== rng || C.revealed !== rev) undo = []; else undo.push(before);
+  if (!move || C.rng !== rng || C.revealed !== rev) undo = []; else undo.push(before);
   if (!UT.byId(C, active)) active = (UT.wardens(C)[0] || {}).id;
   pre = null; hov = null; busy = true; touchAt = '';
   hand.className = ''; update(); drawHand(); if (C.hand.length >= n && C.revealed !== rev) { const l = $$('#hand .card').slice(-(C.revealed - rev)); l.forEach((e, i) => { e.classList.add('in'); e.style.animationDelay = i * 60 + 'ms'; }); snd('deal'); setTimeout(() => l.forEach(e => e.classList.remove('in')), 700); }
