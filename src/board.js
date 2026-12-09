@@ -185,7 +185,11 @@ const ANIM = {
   async gale(e) { snd('gale'); const d = (e.dx - e.dy) > 0 ? 1 : -1, v = (e.dx + e.dy) > 0 ? .5 : -.5, L = []; for (let i = 0; i < 24; i++) L.push([Math.random(), Math.random(), Math.random()]); fx(560, t => { for (const [a, b, q] of L) { const X = ox + (a - .5) * 15 * hw + d * (t - .5) * 460 * k, Y = oy + b * 8 * hw + v * (t - .5) * 460 * k; c.globalAlpha = Math.sin(t * Math.PI) * .8; A.line(c, [[X, Y], [X - d * (50 + q * 60) * k, Y - v * (50 + q * 60) * k]], '#f4fbf4', 2.4 * k); } c.globalAlpha = 1; }); await wait(260); },
   async whirl(e) { const [x, y] = at(e.x, e.y); snd('gale'); fx(480, t => { for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(x, y, (1 - t * .6) * (30 + i * 26) * k, (1 - t * .6) * (15 + i * 13) * k, 0, t * 9 + i, t * 9 + i + 3.6); c.strokeStyle = `rgba(200,245,250,${1 - t})`; c.lineWidth = 4 * k; c.stroke(); } }); await wait(240); },
   async flood(e) { snd('splash'); bang(5); for (const [a, b] of e.tiles) { const [x, y] = at(a, b); add(x, y, 10, { up: 1, c: ['#e6fbff', '#8fd6d8'], v: 210, w: 40 }); } applySnap(e.snap, true); await wait(260); },
-  async spawn(e) { applySnap(e.snap, true); const v = V.units.get(e.id); if (!v) return; const [x, y] = at(e.x, e.y); if (v.s.side === 'o') { snd('bump'); await tween(160, t => { v.z = (1 - t) * 60 * k; }); dust([e.x, e.y]); return; } snd('spawn'); add(x, y, 14, { up: 1, c: ['#5f4a34', '#8a6b4a'], v: 170, w: 30 }); await tween(230, t => { v.z = (1 - ease(t)) * -50 * k; v.clip = 1; }); v.clip = 0; v.z = 0; },
+  async spawn(e) {
+    const fromBurrow = V.spawns.some(p => p.x === e.x && p.y === e.y)
+      && !e.snap.spawns.some(p => p.x === e.x && p.y === e.y);
+    applySnap(e.snap, true); const v = V.units.get(e.id); if (!v) return; const [x, y] = at(e.x, e.y); if (v.s.side === 'o') { snd('bump'); await tween(160, t => { v.z = (1 - t) * 60 * k; }); dust([e.x, e.y]); return; } snd('spawn'); if (fromBurrow) fx(720, t => drawBurrowSpray(c, px(e.x, e.y), py(e.x, e.y), k, t));
+    add(x, y, 14, { up: 1, c: ['#5f4a34', '#8a6b4a'], v: 170, w: 30 }); await tween(230, t => { v.z = (1 - ease(t)) * -50 * k; v.clip = 1; }); v.clip = 0; v.z = 0; },
   async blocked(e) { const [x, y] = at(e.x, e.y); snd('bump'); bang(3); add(x, y, 10, { c: ['#5f4a34', '#8a6b4a'], v: 130 }); float(x, y - 66 * k, 'Burrow blocked', '#ffe27a'); await wait(170); },
   async intent() { await wait(30); },
   async text(e) { const [x, y] = at(e.x, e.y); float(x, y - 74 * k, e.s, e.c === 'good' ? '#ffe27a' : e.c === 'bad' ? '#ff9a8a' : '#fffbe0'); await wait(120); },
@@ -422,6 +426,40 @@ function draw() {
 // Embedded opening and idle poses also loads when the game is opened directly from disk.
 const burrowStrip = new Image();
 burrowStrip.src = 'data:image/png;base64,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';
+
+// A low-resolution jet rises with the creature, then separates into spray.
+function drawBurrowSpray(g, x, y, scale, t) {
+  if (t >= 1) return;
+  g.save();
+  g.translate(x, y);
+  g.scale(2 * scale, 2 * scale);
+  const crest = Math.min(1, t / .32);
+  const breakup = Math.max(0, (t - .32) / .68);
+  const height = Math.round(31 * crest * (1 - breakup));
+  const foot = Math.round(9 * breakup);
+  g.globalAlpha *= .8 * Math.min(1, (1 - t) * 4);
+  if (height > 0) {
+    const width = Math.max(1, Math.round(4 * (1 - breakup)));
+    g.fillStyle = '#287da6';
+    g.fillRect(-width, -foot-height, width*2, height);
+    g.fillStyle = '#61d6db';
+    g.fillRect(-width, -foot-height+1, width, height);
+    g.fillStyle = '#d5fff1';
+    g.fillRect(-width, -foot-height, width+1, 2);
+    g.fillRect(1, -foot-height+2, 1, Math.ceil(height*.42));
+  }
+  for (let i = 0; i < 10; i++) {
+    const side = i % 2 ? 1 : -1;
+    const age = (t - .09 - (i % 5) * .045) / .72;
+    if (age <= 0 || age >= 1) continue;
+    const dx = side * Math.round(2 + age * (7 + i % 4 * 3));
+    const dy = Math.round(-9 - age * (78 + i % 3 * 9) + age * age * 100);
+    if (dy > 1) continue;
+    g.fillStyle = i % 3 ? '#83e4e6' : '#e0fff5';
+    g.fillRect(dx, dy, age > .75 ? 1 : 2, age < .45 ? 3 : 2);
+  }
+  g.restore();
+}
 
 function drawBurrow(x, y) {
   const X = px(x, y), Y = py(x, y);
