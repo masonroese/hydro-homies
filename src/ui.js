@@ -651,8 +651,7 @@ function map(peek) {
   };
   let picked = null;
   const put = n => {
-    const [x, y] = P(n.r, n.c), e = el(`node k-${n.k}`, n.k === 'boss' ? '' : `<img src="${img('m', n.k)}" alt="">`, 'button'); e.style.left = x + 'px'; e.style.top = y + 'px'; e.setAttribute('aria-label', KN[n.k] || 'Boss');
-    if (n.k === 'boss') e.append(A.portrait(UT.ACTS[R.act].boss, W < 620 ? 80 : 104, W < 620 ? 78 : 100, W < 620 ? .52 : .7, -6));
+    const [x, y] = P(n.r, n.c), e = el(`node k-${n.k}`, `<img src="src/sprites/map/${n.k === 'boss' ? UT.ACTS[R.act].boss : n.k}.webp" alt="">`, 'button'); e.style.left = x + 'px'; e.style.top = y + 'px'; e.setAttribute('aria-label', KN[n.k] || UT.E[UT.ACTS[R.act].boss].n);
     if (been.some(p => p[0] === n.r && p[1] === n.c)) e.classList.add(n.r === R.row ? 'here' : 'done');
     const can = !peek && isN(n); if (can) e.classList.add('open');
     e.onpointerenter = () => tell(n);
