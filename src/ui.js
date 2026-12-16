@@ -491,7 +491,7 @@ async function finish() {
 function openScreen(cls) {
   $('#fight').hidden = true; $('#coach').hidden = true; over.hidden = true; hideTip(); busy = false;
   hud.hidden = !R; scr.hidden = false; scr.className = cls || 'dim'; scr.innerHTML = ''; scr.scrollTop = 0;
-  SND.mood = 'calm'; if (R) { SND.act = R.act; B.act = R.act; } topbar();
+  SND.mood = R ? 'calm' : 'title'; if (R) { SND.act = R.act; B.act = R.act; } topbar();
 }
 const ask = (title, text, btns) => {
   over.hidden = false; over.innerHTML = '';
@@ -565,7 +565,9 @@ function settings() {
   add('Close', () => { over.hidden = true; }, 'red');
   s.append(g); if (R) s.append(el('sub', `Seed ${R.seed >>> 0}, storm level ${R.storm}`));
   // CC-BY 4.0 asks for this credit wherever the sounds ship
-  s.append(el('sub', 'Sound effects: “Pirate Pack Vol 1” by JC Sounds, <a href="https://opengameart.org/content/jc-sounds-pirate-pack-vol-1" target="_blank" rel="noopener">OpenGameArt</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; converted to mono.'));
+  s.append(el('sub', 'Sound effects: “Pirate Pack Vol 1” by JC Sounds, <a href="https://opengameart.org/content/jc-sounds-pirate-pack-vol-1" target="_blank" rel="noopener">OpenGameArt</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; converted to mono. '
+    + 'Battle music from OpenGameArt: “Arex’s Beat” by Varon Kein, “Gang$tazz” by Alexandr Zhelanov, “New Hip Hop Beat” and “Lazy Saturday” by vandalorum (CC BY 4.0); “Trappist” by axtoncrolley, “Planet Man” by p0ss (CC BY 3.0); re-encoded and levelled. '
+    + 'Shore sounds: waves by jasinski and gulls by Rango Mango (CC0).'));
   over.append(s);
 }
 function applySet() { const S = meta.set; SND.setOn(S.sound); SND.setMusic(S.music); B.speed = S.speed; B.calm = S.calm; }

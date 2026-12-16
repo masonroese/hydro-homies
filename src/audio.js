@@ -15,7 +15,7 @@ S.wake = () => {
   mus = ac.createGain(); mus.gain.value = S.music ? .5 : 0; mus.connect(out);
   noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
   const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  if (!started) { started = true; sea(); beat(); setInterval(songTick, 250); loadRec(); }
+  if (!started) { started = true; sea(); setInterval(songTick, 250); loadRec(); }
 };
 if (G.document) document.addEventListener('visibilitychange', () => { if (ac) (document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); });
 S.setOn = v => { S.on = v; if (out) out.gain.setTargetAtTime(v ? S.vol : 0, ac.currentTime, .05); };
@@ -111,7 +111,7 @@ function sea() {
   l.connect(lg); lg.connect(g.gain); s.connect(f); f.connect(g); g.connect(out); s.start(); l.start();
   surf = g;
 }
-let surf = null;
+let surf = null, stormG = null;
 // Recorded sounds: game effect -> [files (one picked at random), volume]. Anything not listed stays synthesised.
 const REC = {
   ui: [['click1', 'click2', 'click3', 'click4'], .9], pick: [['click3', 'click4'], 1],
@@ -127,7 +127,7 @@ function loadRec() {
 // the recorded storm loops in place of the synthesised surf
 function storm() {
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf.storm; s.loop = true;
-  g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(.55, ac.currentTime + 2); s.connect(g); g.connect(out); s.start();
+  g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(S.mood === 'title' ? 0 : .55, ac.currentTime + 2); s.connect(g); g.connect(out); s.start(); stormG = g;
   if (surf) surf.gain.setTargetAtTime(0, ac.currentTime, .6);
 }
 function rec(n) {
@@ -136,41 +136,31 @@ function rec(n) {
   s.playbackRate.value = .94 + Math.random() * .12; g.gain.value = r[1]; s.connect(g); g.connect(out); s.start();
   return true;
 }
-// A slow sea-shanty generator: drone, plucked melody, drum when a battle is on.
-const MODE = { calm: [0, 3, 5, 7, 10, 12, 15], fight: [0, 2, 3, 5, 7, 10, 12], boss: [0, 1, 3, 5, 7, 8, 12] }, ROOT = [[0, -4, 3, -2], [0, -5, -2, -4], [0, 1, -4, -2]];
-S.mood = 'calm'; S.act = 0;
-let step = 0, at = 0, note = 3;
-function beat() {
-  setInterval(() => {
-    if (!ac || ac.state !== 'running') return;
-    if (at < ac.currentTime) at = ac.currentTime + .05;
-    while (at < ac.currentTime + .5) { if (S.on && S.music) play(at - ac.currentTime); at += S.mood === 'calm' ? .34 : S.mood === 'boss' ? .22 : .26; step++; }
-  }, 160);
+// Music only plays in battles: a shuffled playlist of recorded tracks, a new one each battle and
+// the next when one ends. The title and crew screens play waves and gulls instead (the storm
+// ambience fades out under them); the map and shops have no music. Gains even out loudness.
+// Everything but battle.m4a is CC BY / CC0, credited in the README and the menu.
+S.mood = 'title'; S.act = 0;
+const LIST = [['battle.m4a', .55], ['arex.mp3', .8], ['gangstazz.mp3', .8], ['newbeat.mp3', .8], ['lazy.mp3', .8], ['trappist.mp3', 1], ['planetman.mp3', .8]];
+let order = [], song = null, songGain = 1, inFight = false, shore = null;
+function nextSong() {
+  if (!order.length) { order = LIST.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } }
+  const [f, g] = LIST[order.pop()];
+  if (!song) { song = new Audio(); song.addEventListener('ended', () => { nextSong(); songTick(); }); }
+  song.src = 'src/music/' + f; songGain = g;
 }
-// Battles (fight and boss moods) loop the recorded track; it pauses on the map, in menus and when the music is off.
-let song = null;
 function songTick() {
-  const want = S.on && S.music && S.mood !== 'calm' && !(G.document && document.hidden);
-  if (want) {
-    if (!song) { song = new Audio('src/music/battle.m4a'); song.loop = true; }
-    song.volume = Math.min(1, S.vol * .55);
-    if (song.paused) song.play().catch(() => {});
-  } else if (song && !song.paused) song.pause();
+  const on = S.on && S.music && !(G.document && document.hidden), fight = S.mood === 'fight' || S.mood === 'boss';
+  if (fight && !inFight) nextSong();   // every battle starts a fresh track
+  inFight = fight;
+  if (on && fight) { song.volume = Math.min(1, S.vol * songGain); if (song.paused) song.play().catch(() => {}); }
+  else if (song && !song.paused) song.pause();
+  const menu = on && S.mood === 'title';
+  if (menu) {
+    if (!shore) { shore = new Audio('src/music/sea.mp3'); shore.loop = true; }
+    shore.volume = Math.min(1, S.vol * .7); if (shore.paused) shore.play().catch(() => {});
+  } else if (shore && !shore.paused) shore.pause();
+  if (stormG && ac) stormG.gain.setTargetAtTime(S.mood === 'title' ? 0 : .55, ac.currentTime, .5);
 }
 S.songTick = () => songTick();
-function play(d) {
-  if (song && !song.paused) return;   // the track is playing: no synth music under it
-  const base = [146.8, 130.8, 110][S.act] || 146.8, bar = Math.floor(step / 12) % 4, root = base * 2 ** (ROOT[S.act][bar] / 12), b = step % 12, sc = MODE[S.mood];
-  if (b === 0) { for (const [m, v] of [[.5, .16], [.75, .09], [1, .05]]) tone(root * m, 3.4, { type: 'sawtooth', v, a: .5, at: d, lp: 380, to2: mus }); }
-  if (S.mood !== 'calm') {
-    if (b % 6 === 0) tone(72, .22, { to: 38, v: .42, at: d, to2: mus });
-    if (b % 6 === 3) { tone(160, .07, { type: 'triangle', to: 90, v: .12, at: d, to2: mus }); }
-    if (S.mood === 'boss' && b % 3 === 2) tone(root / 2, .16, { type: 'square', v: .07, at: d, lp: 420, to2: mus });
-  }
-  if (b % 2 === 0 ? Math.random() < .62 : Math.random() < .2) {
-    note = Math.max(0, Math.min(sc.length - 1, note + Math.floor(Math.random() * 5) - 2));
-    const f = base * 2 * 2 ** (sc[note] / 12);
-    tone(f, .9, { type: 'triangle', v: .11, at: d, lp: 1900, to2: mus }); tone(f, .7, { type: 'triangle', v: .035, at: d + .3, lp: 1200, to2: mus });
-  }
-}
 })(typeof globalThis !== 'undefined' ? globalThis : window);

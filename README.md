@@ -47,3 +47,13 @@ node tools/sim.js 40 all 0     # a bot plays 40 runs per crew and reports win ra
 ## Credits
 
 Sound effects in `src/sfx` are from [Pirate Pack Vol 1](https://opengameart.org/content/jc-sounds-pirate-pack-vol-1) by JC Sounds, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were converted to mono (the storm loop also to 22 kHz).
+
+Battle music in `src/music` (all from OpenGameArt, re-encoded to MP3 and levelled; licences [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)):
+
+- [Arex's Beat](https://opengameart.org/content/arexs-beat) by Varon Kein, CC BY 4.0
+- [Gang$tazz](https://opengameart.org/content/gangtazz) by Alexandr Zhelanov, CC BY 4.0
+- New Hip Hop Beat and Lazy Saturday, from [Hiphop / Old School / Chill Themes](https://opengameart.org/content/hiphop-old-school-chill-themes) by vandalorum, CC BY 4.0
+- [Trappist](https://opengameart.org/content/trappist) by axtoncrolley, CC BY 3.0
+- [Planet Man](https://opengameart.org/content/planet-man-music-futuristic-hip-hop) by p0ss, CC BY 3.0
+
+The title-screen shore loop (`src/music/sea.mp3`) is mixed from [Beach Ocean Waves](https://opengameart.org/content/beach-ocean-waves) by jasinski and [Solo Seagull Sound Effects](https://opengameart.org/content/solo-seagull-sound-effects) by Rango Mango, both CC0.
