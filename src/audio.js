@@ -1,4 +1,4 @@
-// Hydro Homies: all sound is synthesised. Nothing to download.
+// Hydro Homies: sound effects and map music are synthesised; battles play a recorded track (src/music/battle.m4a).
 (function (G) {
 'use strict';
 const UT = G.UT, S = UT.SND = { on: true, music: true, vol: .8 };
@@ -14,7 +14,7 @@ S.wake = () => {
   mus = ac.createGain(); mus.gain.value = S.music ? .5 : 0; mus.connect(out);
   noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
   const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  if (!started) { started = true; sea(); beat(); }
+  if (!started) { started = true; sea(); beat(); setInterval(songTick, 250); }
 };
 if (G.document) document.addEventListener('visibilitychange', () => { if (ac) (document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); });
 S.setOn = v => { S.on = v; if (out) out.gain.setTargetAtTime(v ? S.vol : 0, ac.currentTime, .05); };
@@ -97,7 +97,19 @@ function beat() {
     while (at < ac.currentTime + .5) { if (S.on && S.music) play(at - ac.currentTime); at += S.mood === 'calm' ? .34 : S.mood === 'boss' ? .22 : .26; step++; }
   }, 160);
 }
+// Battles (fight and boss moods) loop the recorded track; it pauses on the map, in menus and when the music is off.
+let song = null;
+function songTick() {
+  const want = S.on && S.music && S.mood !== 'calm' && !(G.document && document.hidden);
+  if (want) {
+    if (!song) { song = new Audio('src/music/battle.m4a'); song.loop = true; }
+    song.volume = Math.min(1, S.vol * .55);
+    if (song.paused) song.play().catch(() => {});
+  } else if (song && !song.paused) song.pause();
+}
+S.songTick = () => songTick();
 function play(d) {
+  if (song && !song.paused) return;   // the track is playing: no synth music under it
   const base = [146.8, 130.8, 110][S.act] || 146.8, bar = Math.floor(step / 12) % 4, root = base * 2 ** (ROOT[S.act][bar] / 12), b = step % 12, sc = MODE[S.mood];
   if (b === 0) { for (const [m, v] of [[.5, .16], [.75, .09], [1, .05]]) tone(root * m, 3.4, { type: 'sawtooth', v, a: .5, at: d, lp: 380, to2: mus }); }
   if (S.mood !== 'calm') {
