@@ -86,9 +86,11 @@ function tween(ms, f) {
 }
 const wait = ms => tween(ms, () => {});
 B.wait = wait;
-function moveTo(v, x, y, ms, hop) {
+// ease: 'in' (set off), 'out' (settle), 'line' (keep pace), default both, so a walk only eases at its ends
+function moveTo(v, x, y, ms, hop, ease) {
   const x0 = v.x, y0 = v.y; if (x !== x0 || y !== y0) { const d = (x - x0) - (y - y0); if (d) v.face = d > 0 ? 1 : -1; }
-  return tween(ms, t => { v.x = x0 + (x - x0) * t; v.y = y0 + (y - y0) * t; v.z = hop ? Math.sin(t * Math.PI) * hop * k : 0; });
+  const E = ease === 'line' ? t => t : ease === 'in' ? t => t * t : ease === 'out' ? t => t * (2 - t) : t => t * t * (3 - 2 * t);
+  return tween(ms, t => { const e = E(t); v.x = x0 + (x - x0) * e; v.y = y0 + (y - y0) * e; v.z = hop ? Math.sin(t * Math.PI) * hop * k : 0; });
 }
 const lunge = (v, tx, ty, ms, d) => { const x0 = v.x, y0 = v.y, L = Math.max(1, Math.hypot(tx - x0, ty - y0)), ax = (tx - x0) / L * d, ay = (ty - y0) / L * d; const q = (tx - x0) - (ty - y0); if (q) v.face = q > 0 ? 1 : -1; return tween(ms, t => { const p = Math.sin(Math.min(1, t) * Math.PI); v.x = x0 + ax * p; v.y = y0 + ay * p; }); };
 
@@ -105,13 +107,15 @@ const ANIM = {
   async play(e) { const v = V.units.get(e.id); if (v) { snd('card'); if (e.tx !== undefined) { const d = (e.tx - v.x) - (e.ty2 - v.y); if (d) v.face = d > 0 ? 1 : -1; } await tween(90, t => { v.sy = 1 + Math.sin(t * Math.PI) * .09; v.sx = 1 - Math.sin(t * Math.PI) * .07; }); } },
   async walk(e) {
     const v = V.units.get(e.id); if (!v) return;
-    if (e.hop) { const p = e.path[e.path.length - 1]; snd('whoosh'); await moveTo(v, p[0], p[1], 300, 70); snd('step'); dust(p); return; }
-    for (const p of e.path.slice(1)) { snd('step'); await moveTo(v, p[0], p[1], v.s.side === 'w' ? 85 : 80, v.s.fly ? 0 : 7); }
+    if (e.hop) { const p = e.path[e.path.length - 1]; snd('whoosh'); await moveTo(v, p[0], p[1], 480, 70); snd('step'); dust(p); return; }
+    // a deliberate pace, so you can follow who went where
+    const l = e.path.slice(1);
+    for (let i = 0; i < l.length; i++) { snd('step'); await moveTo(v, l[i][0], l[i][1], 210, v.s.fly ? 0 : 7, l.length === 1 ? 'both' : !i ? 'in' : i === l.length - 1 ? 'out' : 'line'); }
   },
-  async slide(e) { const v = V.units.get(e.id), u = e.snap.units.find(q => q.id === e.id); if (!v || !u) return; const f = v.face; snd('slide'); if (Math.random() < .7) dust([v.x, v.y]); await moveTo(v, u.x, u.y, 85); v.face = f; },
-  async dash(e) { const v = V.units.get(e.id), u = e.snap.units.find(q => q.id === e.id); if (!v || !u) return; snd('whoosh'); const n = Math.abs(u.x - v.x) + Math.abs(u.y - v.y); if (n) { v.rot = v.face * .16; await moveTo(v, u.x, u.y, 60 + 38 * n); v.rot = 0; } },
-  async hop(e) { const v = V.units.get(e.id), u = e.snap.units.find(q => q.id === e.id); if (!v || !u) return; snd('whoosh'); await moveTo(v, u.x, u.y, 320, 88); snd(e.big ? 'boom' : 'bump'); dust([u.x, u.y]); bang(e.big ? 8 : 4); },
-  async swap(e) { const a = V.units.get(e.id), b = V.units.get(e.id2), ua = e.snap.units.find(q => q.id === e.id), ub = e.snap.units.find(q => q.id === e.id2); snd('whoosh'); await Promise.all([a && ua && moveTo(a, ua.x, ua.y, 280, 40), b && ub && moveTo(b, ub.x, ub.y, 280, 14)]); },
+  async slide(e) { const v = V.units.get(e.id), u = e.snap.units.find(q => q.id === e.id); if (!v || !u) return; const f = v.face; snd('slide'); if (Math.random() < .7) dust([v.x, v.y]); await moveTo(v, u.x, u.y, 170); v.face = f; },
+  async dash(e) { const v = V.units.get(e.id), u = e.snap.units.find(q => q.id === e.id); if (!v || !u) return; snd('whoosh'); const n = Math.abs(u.x - v.x) + Math.abs(u.y - v.y); if (n) { v.rot = v.face * .16; await moveTo(v, u.x, u.y, 110 + 80 * n); v.rot = 0; } },
+  async hop(e) { const v = V.units.get(e.id), u = e.snap.units.find(q => q.id === e.id); if (!v || !u) return; snd('whoosh'); await moveTo(v, u.x, u.y, 460, 88); snd(e.big ? 'boom' : 'bump'); dust([u.x, u.y]); bang(e.big ? 8 : 4); },
+  async swap(e) { const a = V.units.get(e.id), b = V.units.get(e.id2), ua = e.snap.units.find(q => q.id === e.id), ub = e.snap.units.find(q => q.id === e.id2); snd('whoosh'); await Promise.all([a && ua && moveTo(a, ua.x, ua.y, 420, 40), b && ub && moveTo(b, ub.x, ub.y, 420, 14)]); },
   async bump(e) { const v = V.units.get(e.id); if (!v) return; const p = lunge(v, e.tx, e.ty, 130, v.s.heavy ? .12 : .34); setTimeout(() => {}, 0); await wait(55); snd('bump'); bang(5); const [x, y] = at((v.x + e.tx) / 2, (v.y + e.ty) / 2); add(x, y - 22 * k, 9, { c: ['#fffbe0', '#ffd35a', '#e8dcc0'], v: 170 }); fx(160, (t) => fxProps(p => p.hit(x, y - 24 * k, (10 + t * 12) * k))); await p; },
   async hit(e) {
     const v = V.units.get(e.id); const [x, y] = at(e.x, e.y);
