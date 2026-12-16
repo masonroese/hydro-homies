@@ -364,6 +364,8 @@ async function act(f, move) {
   hand.className = ''; update(); drawHand(); if (C.hand.length >= n && C.revealed !== rev) { const l = $$('#hand .card').slice(-(C.revealed - rev)); l.forEach((e, i) => { e.classList.add('in'); e.style.animationDelay = i * 60 + 'ms'; }); snd('deal'); setTimeout(() => l.forEach(e => e.classList.remove('in')), 700); }
   B.ui.walkTo = null; B.ui.focus = null; B.ui.hover = null;
   await B.play(log);
+  // two or more monsters downed by one move, card or bottle: the crew cheers
+  if (log.filter(e => (e.t === 'die' || e.t === 'swept') && e.side === 'e').length >= 2) snd('yarr');
   settle();
 }
 function settle() {

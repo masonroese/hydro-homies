@@ -38,7 +38,29 @@ function hiss(dur, o) {
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.v || .2, t + (o.a || .004)); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
   s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + dur + .05);
 }
+// A gravelly pirate "Yarr!": a buzzy voice through three formant filters gliding ya -> aa -> rr,
+// with a 26 Hz flutter on the end for the rolled r.
+function yarr() {
+  const t = ac.currentTime + .02, dur = .85, g = ac.createGain(), mix = ac.createGain();
+  const v1 = ac.createOscillator(), v2 = ac.createOscillator();
+  v1.type = v2.type = 'sawtooth'; v2.detune.value = 14;
+  for (const v of [v1, v2]) { v.frequency.setValueAtTime(92, t); v.frequency.linearRampToValueAtTime(128, t + .22); v.frequency.linearRampToValueAtTime(104, t + .5); v.frequency.linearRampToValueAtTime(78, t + dur); v.connect(mix); }
+  // formants: [start, at the open 'a', in the 'rr', gain]
+  for (const [f0, fa, fr, gv] of [[320, 760, 520, 1], [2150, 1220, 1350, .5], [2900, 2600, 1750, .22]]) {
+    const f = ac.createBiquadFilter(), fg = ac.createGain(); f.type = 'bandpass'; f.Q.value = 7;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(fa, t + .16); f.frequency.setValueAtTime(fa, t + .36); f.frequency.exponentialRampToValueAtTime(fr, t + .52);
+    fg.gain.value = gv; mix.connect(f); f.connect(fg); fg.connect(g);
+  }
+  const trill = ac.createOscillator(), tg = ac.createGain(), am = ac.createGain();
+  trill.frequency.value = 26; tg.gain.setValueAtTime(0, t); tg.gain.setValueAtTime(0, t + .45); tg.gain.linearRampToValueAtTime(.45, t + .55);
+  am.gain.value = .55; trill.connect(tg); tg.connect(am.gain); g.connect(am);
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3400; am.connect(lp); lp.connect(out);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1.6, t + .05); g.gain.setValueAtTime(1.6, t + .6); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  for (const o of [v1, v2, trill]) { o.start(t); o.stop(t + dur + .05); }
+  hiss(.09, { f: 2600, q: 2, v: .05, at: .02 });   // breath on the y
+}
 const FX = {
+  yarr,
   ui: () => tone(520, .05, { type: 'triangle', v: .08 }),
   pick: () => { hiss(.05, { f: 3200, v: .09 }); tone(330, .06, { type: 'triangle', v: .06 }); },
   no: () => { tone(150, .12, { type: 'square', v: .05, lp: 700 }); tone(120, .14, { type: 'square', v: .05, at: .07, lp: 700 }); },
