@@ -555,11 +555,23 @@ function unit(v, live, F) {
   if (v.flash > 0) A.draw(c, u.type, X, y, s, dpr, Object.assign({}, o, { tint: '#fff', alpha: v.flash * .85 }));
   if (u.stun) { c.save(); c.translate(X, y - ((A.TOP[u.type] || 60) - 2) * s); c.scale(k, k); c.rotate(Math.sin(now * 3) * .12); fxProps(p => p.stars(0, 0)); c.restore(); }
   if (u.burn) { c.save(); c.translate(X + 13 * s * big, y - 2 * k); c.scale(k, k * (1 + Math.sin(now * 12 + v.ph) * .14)); fxProps(p => p.flame(0, 0, .8)); c.restore(); }
-  if (u.crack) { c.save(); c.translate(X - 4 * s, y - 24 * s); c.scale(s * .62, s * .62); fxProps(p => p.cracks(0, 0, 1)); c.restore(); }
   if (u.shield) shieldAround(u.type, X, y, s);
   if (v.a > .5 && !v.clip && !B.ui.demo) pips(v, X, y - (A.TOP[u.type] || 60) * s - (u.stun ? 15 * k : 5 * k), F, can);
 }
 // Health: solid pips are what is left after the forecast, blinking ones are about to go.
+// Height of a unit's health bar above its tile point (as unit() places it), for previews drawn without the unit.
+const v0lift = u => (A.TOP[u.type] || 60) * k * SPR + (u.fly ? 8 * k * SPR : 0) + (u.stun ? 15 * k : 5 * k);
+// Half the width of a unit's health bar, for placing badges beside it.
+const barHalf = n => n > 8 ? 37 * k : (n * 10.2 - 1.8) * k / 2;
+// Cracked: a yellow badge with dark cracks, just right of the health bar (cx, cy is its centre).
+function crackBadge(cx, cy) {
+  c.save(); c.translate(cx, cy); c.scale(k, k);
+  c.beginPath(); c.arc(0, 0, 8, 0, Math.PI * 2); c.fillStyle = INK; c.fill();
+  c.beginPath(); c.arc(0, 0, 6.2, 0, Math.PI * 2); c.fillStyle = '#ffd35a'; c.fill();
+  c.strokeStyle = INK; c.lineWidth = 1.5; c.lineCap = 'round'; c.lineJoin = 'round';
+  for (const l of [[[0, 0], [1.5, -2.5], [.5, -4.5]], [[0, 0], [-3, -1.5], [-4.5, -3.5]], [[0, 0], [3.5, 1.5]], [[0, 0], [-1.5, 3], [-3.5, 4]], [[0, 0], [1.5, 4.5]]]) { c.beginPath(); c.moveTo(l[0][0], l[0][1]); for (const [a, b] of l.slice(1)) c.lineTo(a, b); c.stroke(); }
+  c.restore();
+}
 function pips(v, X, Y, F, can) {
   const u = v.s, U = B.ui, pre = U.pre && !U.busy;
   let now1 = u.hp, end = u.hp;
@@ -576,6 +588,7 @@ function pips(v, X, Y, F, can) {
     for (let i = 0; i < n; i++) { c.fillStyle = i < end ? good : i < now1 ? (bl ? '#ffb347' : '#7a3a22') : i < u.hp ? (bl ? '#fff' : '#8a9aa0') : '#34474c'; c.fillRect(x0 + i * (w + g), Y - h, w, h); }
     if (u.armor) { c.save(); c.translate(x0 - 10 * k, Y - h / 2); c.scale(k, k); A.poly(c, [[-5, -6], [5, -6], [5, 1], [0, 7], [-5, 1]], '#c8d2d0', { s: 1, lw: 1.8 }); c.restore(); }
   }
+  if (u.crack) crackBadge(X + barHalf(n) + 11 * k, Y - 4.5 * k);
   if (can && U.active !== u.id) { const b = Math.sin(now * 4) * 2 * k; A.poly(c, [[X - 6 * k, Y - 22 * k + b], [X + 6 * k, Y - 22 * k + b], [X, Y - 15 * k + b]], '#9fe4f6', { s: 0, lw: 2 * k }); }
 }
 // Arrows, badges and ghosts drawn over the units
@@ -612,7 +625,7 @@ function overlays(U, C, base, F) {
       if (d && d.stun && !u.stun) { c.save(); c.translate(X, Y - 66 * k); c.scale(k, k); fxProps(q => q.stars(0, 0)); c.restore(); }
       if (d && d.shield && !u.shield) { c.save(); c.globalAlpha = .7; shieldAround(u.type, X, Y + 6 * k, k * SPR); c.restore(); }
       if (d && d.burn && !u.burn) { c.save(); c.translate(X - 14 * k, Y); c.scale(k, k); fxProps(q => q.flame(0, 0, .8)); c.restore(); }
-      if (d && d.crack && !u.crack) { c.save(); c.translate(X, Y - 24 * k); c.scale(k, k); fxProps(q => q.cracks(0, 0, .9)); c.restore(); }
+      if (d && d.crack && !u.crack) { c.save(); c.globalAlpha = .55 + Math.sin(now * 6) * .3; crackBadge(X + barHalf(u.max) + 11 * k, Y + 6 * k - v0lift(u) - 4.5 * k); c.restore(); }
     }
     for (const d of D.units) if (!C.units.some(q => q.id === d.id)) { c.globalAlpha = .62; A.draw(c, d.type, px(d.x, d.y), py(d.x, d.y) + 6 * k, k * SPR, dpr); c.globalAlpha = 1; }
     for (let i = 0; i < 64; i++) {

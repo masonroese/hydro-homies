@@ -253,7 +253,7 @@ const M = {
   deck: () => { c.save(); c.scale(1.05, 1.05); cardp(17, 24, -.22, '#3377b4'); cardp(28, 24, .16, '#d8493a'); c.restore(); },
   map: () => { poly(c, [[4, 10], [17, 5], [31, 11], [44, 6], [44, 38], [31, 43], [17, 37], [4, 42]], '#e8dcc0', { s: 3 }); line(c, [[17, 6], [17, 37]], INK, 1.6); line(c, [[31, 11], [31, 43]], INK, 1.6); line(c, [[9, 34], [15, 22], [26, 28], [37, 14]], '#d8392b', 2.8); },
   help: () => { c.font = '900 38px "Passion One", Impact, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#f7f3e4'; c.fillText('?', 24, 37); },
-  shield: () => bubble(24, 24, 18), burn: () => flame(24, 44, 1.3), stun: () => stars(24, 28), crack: () => { dot(c, 24, 24, 19, INK); dot(c, 24, 24, 16.6, '#c8a06a'); cracks(22, 22, .95); }, swept: () => splash(24, 40, .6), push: () => arrow(4, 24, 44, 24, '#fff8e4', 8),
+  shield: () => bubble(24, 24, 18), burn: () => flame(24, 44, 1.3), stun: () => stars(24, 28), crack: () => { dot(c, 24, 24, 19, INK); dot(c, 24, 24, 16.6, '#ffd35a'); cracks(22, 22, .95); }, swept: () => splash(24, 40, .6), push: () => arrow(4, 24, 44, 24, '#fff8e4', 8),
   lightning: () => { ell(c, 24, 13, 18, 10, '#8fa4b0', { s: 3 }); zap(24, 46, 30); }, tide: () => { poly(c, [[4, 12], [26, 12], [20, 24], [26, 32], [4, 32]], '#c8a06a', { s: 2 }); splash(30, 40, .55); }, gale: () => wind(6, 26, 20),
   sword: () => { hit(24, 24, 19); }, card: () => cardp(24, 24, 0)
 };
