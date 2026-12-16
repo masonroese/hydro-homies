@@ -25,9 +25,11 @@ const save = () => { if (R) store.set('run', { R, C: R.scr.k === 'fight' ? C : n
 
 // ---------- text
 const fmt = s => s.replace(/\{([^}]+)\}/g, (m, w) => `<b>${w}</b>`);
+// Keywords that stay red in card text but get no reminder in tooltips.
+const NOTIP = new Set(['push', 'pull']);
 function keysIn(s) {
   const out = [];
-  for (const m of s.matchAll(/\{([^}]+)\}/g)) { let k = m[1].toLowerCase(); k = UT.KEYALIAS[k] || k; if (UT.KEY[k] && !out.includes(k)) out.push(k); }
+  for (const m of s.matchAll(/\{([^}]+)\}/g)) { let k = m[1].toLowerCase(); k = UT.KEYALIAS[k] || k; if (UT.KEY[k] && !NOTIP.has(k) && !out.includes(k)) out.push(k); }
   return out;
 }
 const keyTip = ks => ks.map(k => `<div><h4>${UT.KEY[k][0]}</h4>${UT.KEY[k][1]}</div>`).join('');
