@@ -12,7 +12,7 @@ export JAVA_HOME="$(w "$JDK")"; export PATH="$JDK/bin:$PATH"
 bat() { local f="$1"; shift; if [ -f "$f.bat" ]; then "$f.bat" "$@"; else "$f" "$@"; fi; }
 OUT="$HERE/build"; rm -rf "$OUT"; mkdir -p "$OUT/assets/src" "$OUT/classes" "$OUT/dex"
 
-cp "$GAME/index.html" "$OUT/assets/"; cp "$GAME"/src/*.js "$GAME"/src/*.css "$GAME"/src/*.webp "$OUT/assets/src/"; cp -r "$GAME/src/sprites" "$OUT/assets/src/"; cp -r "$GAME/src/music" "$OUT/assets/src/"
+cp "$GAME/index.html" "$OUT/assets/"; cp "$GAME"/src/*.js "$GAME"/src/*.css "$GAME"/src/*.webp "$OUT/assets/src/"; cp -r "$GAME/src/sprites" "$OUT/assets/src/"; cp -r "$GAME/src/music" "$GAME/src/sfx" "$OUT/assets/src/"
 # The app carries its own fonts, so it never needs the internet.
 cp -r "$HERE/fonts" "$OUT/assets/fonts"
 sed -i -e '/fonts\.gstatic\.com/d' -e '/rel="preconnect"/d' -e 's#https://fonts\.googleapis\.com/css2[^"]*#fonts/fonts.css#' "$OUT/assets/index.html"
@@ -29,6 +29,7 @@ jar tf "$(w "$OUT/raw.apk")" | grep -qx 'assets/src/ui.js'
 jar tf "$(w "$OUT/raw.apk")" | grep -qx 'assets/src/sprites/roster-1.png'
 jar tf "$(w "$OUT/raw.apk")" | grep -qx 'assets/src/sprites/cards/shove.webp'
 jar tf "$(w "$OUT/raw.apk")" | grep -qx 'assets/src/music/battle.m4a'
+jar tf "$(w "$OUT/raw.apk")" | grep -qx 'assets/src/sfx/storm.wav'
 "$BT/zipalign" -f 4 "$(w "$OUT/raw.apk")" "$(w "$OUT/aligned.apk")"
 
 KEY="$DEV/undertow-key.jks"; PASS="$DEV/undertow-key.pass"

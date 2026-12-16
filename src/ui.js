@@ -348,7 +348,7 @@ cv.addEventListener('contextmenu', e => { e.preventDefault(); cancel(); });
 function cancel() { if (sel) select(sel); else if (selBottle >= 0) { selBottle = -1; pre = null; snd('ui'); update(); syncHover(); } touchAt = ''; }
 
 function commit(r) {
-  if (selBottle >= 0) { const i = selBottle, id = R.bottles[i]; selBottle = -1; return act(() => { if (!UT.useBottle(C, id, r.u.id, r.t)) return false; R.bottles.splice(i, 1); return true; }); }
+  if (selBottle >= 0) { const i = selBottle, id = R.bottles[i]; selBottle = -1; snd('cork'); return act(() => { if (!UT.useBottle(C, id, r.u.id, r.t)) return false; R.bottles.splice(i, 1); return true; }); }
   const c = sel; sel = null; active = r.u.id;
   act(() => UT.play(C, c.uid, r.u.id, r.t));
 }
@@ -561,7 +561,10 @@ function settings() {
   add('How to play', how);
   if (R && R.scr.k !== 'end') { add('Save and quit to title', () => { save(); over.hidden = true; title(); }); add('Abandon run', () => ask('Abandon this run?', 'It ends here and counts as a loss.', [['Keep going'], ['Abandon', () => { R.scr = { k: 'end', won: 0, why: 'You let the lamp go out.' }; endRun(); }, 'ghost']])); }
   add('Close', () => { over.hidden = true; }, 'red');
-  s.append(g); if (R) s.append(el('sub', `Seed ${R.seed >>> 0}, storm level ${R.storm}`)); over.append(s);
+  s.append(g); if (R) s.append(el('sub', `Seed ${R.seed >>> 0}, storm level ${R.storm}`));
+  // CC-BY 4.0 asks for this credit wherever the sounds ship
+  s.append(el('sub', 'Sound effects: “Pirate Pack Vol 1” by JC Sounds, <a href="https://opengameart.org/content/jc-sounds-pirate-pack-vol-1" target="_blank" rel="noopener">OpenGameArt</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; converted to mono.'));
+  over.append(s);
 }
 function applySet() { const S = meta.set; SND.setOn(S.sound); SND.setMusic(S.music); B.speed = S.speed; B.calm = S.calm; }
 $('#bMenu').onclick = () => { snd('ui'); settings(); };
@@ -708,7 +711,7 @@ function reward() {
 function shop() {
   const s = R.scr.s; openScreen('dim'); B.clear();
   const sh = el('sheet shop', '<h1>The Chandler</h1><p class="sub">“No refunds, no credit, and don\'t lean on the eel.”</p>');
-  const buy = (w, f) => { if (R.pearls < w.p) { snd('no'); return; } if (f() === false) { snd('no'); return; } R.pearls -= w.p; w.gone = 1; snd('pearl'); save(); shop(); };
+  const buy = (w, f) => { if (R.pearls < w.p) { snd('no'); return; } if (f() === false) { snd('no'); return; } R.pearls -= w.p; w.gone = 1; snd('coin'); save(); shop(); };
   const tag = w => `<div class="price${R.pearls < w.p ? ' no' : w.sale ? ' sale' : ''}"><img src="${img('m', 'pearl')}" alt="">${w.p}${w.sale ? ' half price' : ''}</div>`;
   const g = el('cards'); for (const w of s.cards) { const q = el('ware' + (w.gone ? ' gone' : '')); const e = cardEl(w); e.onclick = () => buy(w, () => { UT.addCard(R, w.id, w.up); }); q.append(e); q.insertAdjacentHTML('beforeend', tag(w)); g.append(q); }
   const r = el('row'), b = el('row');
@@ -742,7 +745,7 @@ function rest() {
 }
 function chest() {
   const r = RELICS[R.scr.id];
-  scene(r.n, `Wedged in the rocks, half full of sand. ${r.d}`, [pic('m', 'chest'), pic('r', R.scr.id)], [['Take it', '', () => { snd('power'); map(); }]]); snd('pearl');
+  scene(r.n, `Wedged in the rocks, half full of sand. ${r.d}`, [pic('m', 'chest'), pic('r', R.scr.id)], [['Take it', '', () => { snd('power'); map(); }]]); snd('chest');
 }
 const EPIC = { diver: ['lineman'], tollgirl: ['fry', 'buoy'], wreck: ['barrel', 'buoy', 'barrel'], bellbuoy: ['buoy'], kiln: ['stoker'], gulls: [], twin: ['keeper', 'keeper'], widow: ['harpooner'], bargain: ['conch'], smugglers: ['barrel', 'barrel', 'barrel'] };
 function event() {

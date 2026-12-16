@@ -1,4 +1,5 @@
-// Hydro Homies: sound effects and map music are synthesised; battles play a recorded track (src/music/battle.m4a).
+// Hydro Homies: recorded pirate sounds (src/sfx, from JC Sounds' Pirate Pack Vol 1, CC-BY 4.0) where they fit,
+// synthesised effects for the rest and until the recordings load; map music is synthesised, battles play src/music/battle.m4a.
 (function (G) {
 'use strict';
 const UT = G.UT, S = UT.SND = { on: true, music: true, vol: .8 };
@@ -14,7 +15,7 @@ S.wake = () => {
   mus = ac.createGain(); mus.gain.value = S.music ? .5 : 0; mus.connect(out);
   noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
   const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  if (!started) { started = true; sea(); beat(); setInterval(songTick, 250); }
+  if (!started) { started = true; sea(); beat(); setInterval(songTick, 250); loadRec(); }
 };
 if (G.document) document.addEventListener('visibilitychange', () => { if (ac) (document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); });
 S.setOn = v => { S.on = v; if (out) out.gain.setTargetAtTime(v ? S.vol : 0, ac.currentTime, .05); };
@@ -61,6 +62,7 @@ function yarr() {
 }
 const FX = {
   yarr,
+  chest: () => FX.pearl(), coin: () => FX.pearl(), cork: () => FX.pick(),
   ui: () => tone(520, .05, { type: 'triangle', v: .08 }),
   pick: () => { hiss(.05, { f: 3200, v: .09 }); tone(330, .06, { type: 'triangle', v: .06 }); },
   no: () => { tone(150, .12, { type: 'square', v: .05, lp: 700 }); tone(120, .14, { type: 'square', v: .05, at: .07, lp: 700 }); },
@@ -100,13 +102,39 @@ const last = {};
 S.fx = n => {
   if (!ok() || !FX[n]) return;
   const t = ac.currentTime; if (last[n] && t - last[n] < .03) return;
-  last[n] = t; FX[n]();
+  last[n] = t; if (!rec(n)) FX[n]();
 };
 // surf: slow swells of filtered noise
 function sea() {
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain();
   s.buffer = noise; s.loop = true; f.type = 'lowpass'; f.frequency.value = 520; g.gain.value = .055; l.frequency.value = .11; lg.gain.value = .032;
   l.connect(lg); lg.connect(g.gain); s.connect(f); f.connect(g); g.connect(out); s.start(); l.start();
+  surf = g;
+}
+let surf = null;
+// Recorded sounds: game effect -> [files (one picked at random), volume]. Anything not listed stays synthesised.
+const REC = {
+  ui: [['click1', 'click2', 'click3', 'click4'], .9], pick: [['click3', 'click4'], 1],
+  step: [['step1', 'step2', 'step3', 'step4', 'step5'], 2.2], whoosh: [['swing1', 'swing2', 'swing3'], .55],
+  card: [['draw'], .4], splash: [['splash1', 'splash2'], .8], boom: [['cannon1', 'cannon2', 'cannon3'], .55],
+  shoot: [['pistol1', 'pistol2', 'pistol3'], .45], pearl: [['coins'], .9], coin: [['coin'], .6], chest: [['chest'], 1], cork: [['cork'], 2]
+};
+const buf = {};
+function loadRec() {
+  const names = new Set(['storm']); for (const k in REC) REC[k][0].forEach(n => names.add(n));
+  for (const n of names) fetch('src/sfx/' + n + '.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(a => ac.decodeAudioData(a)).then(b => { buf[n] = b; if (n === 'storm') storm(); }).catch(() => {});
+}
+// the recorded storm loops in place of the synthesised surf
+function storm() {
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf.storm; s.loop = true;
+  g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(.55, ac.currentTime + 2); s.connect(g); g.connect(out); s.start();
+  if (surf) surf.gain.setTargetAtTime(0, ac.currentTime, .6);
+}
+function rec(n) {
+  const r = REC[n], l = r && r[0].filter(f => buf[f]); if (!l || !l.length) return false;
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[l[Math.floor(Math.random() * l.length)]];
+  s.playbackRate.value = .94 + Math.random() * .12; g.gain.value = r[1]; s.connect(g); g.connect(out); s.start();
+  return true;
 }
 // A slow sea-shanty generator: drone, plucked melody, drum when a battle is on.
 const MODE = { calm: [0, 3, 5, 7, 10, 12, 15], fight: [0, 2, 3, 5, 7, 10, 12], boss: [0, 1, 3, 5, 7, 8, 12] }, ROOT = [[0, -4, 3, -2], [0, -5, -2, -4], [0, 1, -4, -2]];
