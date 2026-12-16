@@ -393,7 +393,7 @@ function doUndo() { if (busy || !undo.length) return; unpack(undo.pop()); afterJ
 function doRewind() { if (busy || rewound || !turnStart) return; rewound = true; unpack(turnStart); undo = []; afterJump(); B.banner('From the top', 'good'); }
 function afterJump() { snd('whoosh'); sel = null; selBottle = -1; pre = null; if (!UT.byId(C, active)) active = UT.wardens(C)[0].id; B.refresh(C); B.shown = C.beacon; update(); drawHand(); syncHover(); save(); }
 $('#bEnd').onclick = endTurn; $('#bUndo').onclick = doUndo; $('#bRewind').onclick = doRewind;
-$('#pDraw').onclick = () => showCards('Draw pile', C.draw.slice().sort((a, b) => CARDS[a.id].n.localeCompare(CARDS[b.id].n)), 'Sorted by name. The real order is hidden.');
+$('#pDraw').onclick = () => showCards('Draw pile', C.draw.slice().sort((a, b) => CARDS[a.id].n.localeCompare(CARDS[b.id].n)));
 $('#pDisc').onclick = () => showCards('Discard pile', C.discard.slice().reverse(), C.exhaust.length ? `${plural(C.exhaust.length, 'card')} spent or in play until the battle ends.` : '');
 
 function clickBottle(i) {
