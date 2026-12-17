@@ -43,3 +43,7 @@ node tools/sim.js 40 all 0     # a bot plays 40 runs per crew and reports win ra
 
 `tools/auto.js`, loaded in the page, makes the bot play the real interface.
 `tools/pose.js` adds `POSE('shop')`, `POSE('fight', 'boss', 2, 'furnace')` and so on, to jump to a screen. It replaces the saved run.
+
+## Credits
+
+Sound effects in `src/sfx` are from [Pirate Pack Vol 1](https://opengameart.org/content/jc-sounds-pirate-pack-vol-1) by JC Sounds, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were converted to mono (the storm loop also to 22 kHz).

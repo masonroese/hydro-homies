@@ -49,8 +49,9 @@ UT.makeMap = R => {
       n.k = UT.weighted(R, opts, o => o[1])[0];
       if (n.k === 'fight' || n.k === 'elite') {
         n.enc = UT.encounter(R, n.k, r, R);
-        const b = Object.keys(UT.BOUNTY).filter(k => !(k === 'sweep' && r === 0 && R.act === 0));
+        const b = Object.keys(UT.BOUNTY).filter(k => !UT.BOUNTY[k].bld && !(k === 'sweep' && r === 0 && R.act === 0));
         n.bounty = UT.pick(R, b);
+        if (UT.rnd(R) < .3) { n.bld = UT.pick(R, Object.keys(UT.BLD)); n.bounty = 'keep-' + n.bld; }
         n.prize = UT.weighted(R, [['pearls', 5], ['bottle', 2], ['beacon', 2]], p => p[1])[0];
       }
     }
@@ -115,6 +116,7 @@ UT.rollCards = (R, S, n, kind) => {
 UT.startFight = (R, node) => {
   const enc = Object.assign({}, node.enc);
   if (node.k === 'fight' && R.relics.includes('tides')) enc.limit--;
+  if (node.bld) enc.bld = node.bld;
   const C = UT.newCombat({ seed: (R.rng ^ 0x5bd1e995) | 0, crew: UT.crewOf(R).w, deck: R.deck, relics: R.relics, beacon: R.beacon, maxBeacon: R.maxBeacon, enc });
   UT.rnd(R);
   C.bounty = node.bounty || null;
@@ -129,7 +131,6 @@ UT.finishFight = (R, C, node) => {
   for (const w of C.fallen) { UT.addCard(R, 'dent', 0, 1); rw.notes.push(`${UT.W[w].n} went down. A Dented Hull joins your deck.`); }
   const base = { fight: [14, 8], elite: [28, 10], boss: [70, 15] }[node.k];
   rw.pearls = base[0] + UT.ri(S, base[1]) + R.act * 3;
-  if (C.routed && C.turn < C.limit) { const n = (C.limit - C.turn) * 4; rw.pearls += n; rw.notes.push(`Cleared the shore with ${C.limit - C.turn} turn${C.limit - C.turn > 1 ? 's' : ''} to spare: +${n} pearls.`); }
   if (R.relics.includes('purse')) rw.pearls = Math.round(rw.pearls * 4 / 3);
   rw.pearls += C.st.pearls;
   if (!C.st.house) { R.st.flawless++; const g = UT.heal(R, 1); rw.notes.push(g ? 'Not one house touched: +1 Beacon.' : 'Not one house touched.'); }

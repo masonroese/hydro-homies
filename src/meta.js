@@ -14,7 +14,7 @@ UT.OBJ = [
   O('dredger', 'Dredged Up', 'Sink the boss of the first coast.', 15, most('boss', 1)),
   O('bump', 'Bumper Crop', 'Finish off 15 monsters by running them into things.', 15, most('bump', 15)),
   O('kill1', 'Hundred Fathoms', 'Defeat 100 monsters.', 20, most('kills', 100)),
-  O('fast', 'Early Night', 'Clear the shore by the end of turn 2.', 20, most('fast', 1)),
+  O('fast', 'Early Night', 'Sweep every monster off the shore by turn 2.', 20, most('fast', 1)),
   O('cards', 'Busy Hands', 'Play 8 cards in a single turn.', 20, most('most', 8)),
   O('tide', 'Spring Tide', 'Sweep 3 monsters out to sea in one battle.', 20, most('sweepBest', 3)),
   O('elite', 'Bigger Fish', 'Beat 5 elites.', 20, most('elites', 5)),
@@ -61,7 +61,7 @@ UT.metaBattle = (m, R, C, node, won, bounty) => {
     if (!s.house) up(c, 'clean', 1);
     if (node.k === 'elite') up(c, 'elites', 1);
     if (node.k === 'boss') hi(c, 'boss', R.act + 1);
-    if (C.routed && C.turn <= 2) up(c, 'fast', 1);
+    if (C.routed && C.routedAt <= 2) up(c, 'fast', 1);
     if (bounty) { up(c, 'bounties', 1); coins += UT.COIN.bounty; m.coins += coins; }
   }
   return log(R, { coins, done: settle(m) });

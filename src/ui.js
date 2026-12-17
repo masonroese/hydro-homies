@@ -37,7 +37,7 @@ function cardEl(c, o) {
   o = o || {};
   const d = CARDS[c.id], tx = cardText(c), plain = tx.replace(/[{}]/g, ''), base = UT.baseCost(c), cost = o.u ? UT.costOf(C, c, o.u) : base;
   const nm = d.n + (c.up ? '+' : '');
-  const e = el(`card a-${d.a} r-${d.r}${c.up ? ' up' : ''}`, `${d.c >= 0 ? `<div class="co${cost < base ? ' less' : ''}">${cost}</div>` : ''}<div class="art" style="background-image:url(${A.cardArt(c.id)})"></div><div class="nm${nm.length > 15 ? ' long' : ''}">${nm}</div><div class="tx${plain.length > 78 ? ' long' : ''}"><span>${fmt(tx)}</span></div><div class="ty">${UT.TYPE[d.ty]}</div>`);
+  const e = el(`card a-${d.a} r-${d.r}${c.up ? ' up' : ''}`, `${d.c >= 0 ? `<div class="co${cost < base ? ' less' : ''}">${cost}</div>` : ''}<div class="art" style="background-image:${A.cardBg(c.id)}"></div><div class="nm${nm.length > 15 ? ' long' : ''}">${nm}</div><div class="tx${plain.length > 78 ? ' long' : ''}"><span>${fmt(tx)}</span></div><div class="ty">${UT.TYPE[d.ty]}</div>`);
   e.dataset.card = c.id; e.dataset.up = c.up ? 1 : 0; e.tabIndex = 0;
   return e;
 }
@@ -49,7 +49,7 @@ const TIPS = {
   deck: () => '<div><h4>Your deck (D)</h4></div>', map: () => '<div><h4>Chart (M)</h4></div>', menu: () => '<div><h4>Menu</h4></div>',
   energy: () => '<div><h4>Energy</h4>Cards cost energy. It refills every turn.</div>',
   draw: () => '<div><h4>Draw pile</h4>Tap to look. The order is hidden.</div>', discard: () => '<div><h4>Discard pile</h4>Shuffled back in when the draw pile runs out.</div>',
-  undo: () => '<div><h4>Undo (Z)</h4>Take back a walk or a card, as long as nothing new was revealed.</div>',
+  undo: () => '<div><h4>Undo (Z)</h4>Take back a move. Playing a card or using a bottle locks in your moves so far; Rewind turn can still take those back.</div>',
   rewind: () => '<div><h4>Rewind turn</h4>Start this turn again from the top. Once per battle.</div>'
 };
 function showTip(html, r, side) {
@@ -109,7 +109,7 @@ function layout() {
     return;
   }
   if (w >= 1000) B.setArea({ x: 150, y: 60, w: w - 300, h: h - 60 - (h < 640 ? 104 : 142) });
-  else { const s = $('#side').getBoundingClientRect(), top = Math.max(120, s.top + Math.max(...['#turnbox', '#cast', '#goal'].map(q => $(q).offsetHeight)) + 4); B.setArea({ x: 4, y: top, w: w - 8, h: h - top - 262 - ($('#coach').hidden ? 0 : $('#coach').offsetHeight + 2) }); }
+  else { const s = $('#side').getBoundingClientRect(), top = Math.max(120, s.top + Math.max(...['#turnbox', '#goal'].map(q => $(q).offsetHeight)) + 4); B.setArea({ x: 4, y: top, w: w - 8, h: h - top - 262 - ($('#coach').hidden ? 0 : $('#coach').offsetHeight + 2) }); }
 }
 addEventListener('resize', () => { B.resize(); layout(); if (R && R.scr.k === 'map') map(); if (C && !busy) drawHand(); });
 
@@ -154,7 +154,7 @@ function update() {
   $('#orb b').textContent = C.energy; $('#orb').classList.toggle('none', !C.energy);
   $('#pDraw b').textContent = C.draw.length; $('#pDisc b').textContent = C.discard.length;
   $('#bUndo').disabled = busy || !undo.length; $('#bRewind').disabled = busy || rewound || !undo.length && !C.fl.cards && UT.wardens(C).every(w => !w.moved);
-  const can = C.hand.some(c => UT.wardens(C).some(w => UT.canPlay(C, c, w) && UT.targets(C, w, UT.tgOf(c)).length));
+  const can = C.hand.some(c => UT.wardens(C).some(w => UT.canPlay(C, c, w) && UT.targets(C, w, UT.tgOf(c, true)).length));
   const E = $('#bEnd'); E.disabled = busy; E.classList.toggle('ready', !busy && !can); E.classList.remove('doom'); E.textContent = 'End turn';
   if (fc && fc.over === 'lose' && !busy) { E.classList.add('doom'); }
   topbar(); if (selBottle >= 0 || $('#coach').classList.contains('brew')) coach();
@@ -162,29 +162,26 @@ function update() {
 }
 function sidebar() {
   const last = C.turn === C.limit;
-  $('#turnbox').innerHTML = C.boss ? `<h2>Turn ${C.turn}</h2><span>${C.rage ? `Enraged: +${C.rage} damage` : C.turn < C.floodFrom ? `The tide rises on turn ${C.floodFrom}` : 'The tide is rising'}</span>` : `<h2>Turn ${C.turn} of ${C.limit}</h2><span>${last ? 'Last one' : 'or clear the shore'}</span>`;
-  const F = pre ? pre.F : fc, base = pre ? pre.D : C, li = [];
-  if (F) {
-    if (base.over === 'win' || F.over === 'win' && C.boss) li.push(['The battle is won', '', 'good']);
-    else {
-      const db = F.beacon - C.beacon;
-      li.push(db < 0 ? ['Beacon', String(db).replace('-', '−'), 'bad'] : ['Houses', 'safe', 'good']);
-      for (const w of UT.wardens(C)) { const q = F.units.find(x => x.id === w.id); if (!q) li.push([UT.W[w.type].n, 'goes down', 'bad']); else if (q.hp < w.hp) li.push([UT.W[w.type].n, '−' + (w.hp - q.hp), 'bad']); }
-      const gone = UT.monsters(C).filter(m => !F.units.some(q => q.id === m.id)).length;
-      if (gone) li.push(['Monsters lost', gone, 'good']);
-    }
+  $('#turnbox').innerHTML = C.boss ? `<h2>Turn ${C.turn}</h2><span>${C.rage ? `Enraged: +${C.rage} damage` : C.turn < C.floodFrom ? `The tide rises on turn ${C.floodFrom}` : 'The tide is rising'}</span>` : `<h2>Turn ${C.turn} of ${C.limit}</h2>${last ? '<span>Last one</span>' : ''}`;
+  // the bonus objective and weather: a small chip of icons that opens into the full text
+  let rows = '', chips = '';
+  if (node.bounty) {
+    const b = UT.BOUNTY[node.bounty], [a, z] = b.f(C), done = a >= z && !b.end, miss = b.end && !a;
+    rows += `<div class="row${done ? ' done' : ''}"><img src="${prizeIcon(node.prize)}" alt=""><span><b>${b.d}</b><br>${done ? 'Done' : b.end ? (miss ? 'Missed' : 'Bounty') : `${Math.min(a, z)} of ${z}`}</span></div>`;
+    chips += `<span class="gi${done ? ' done' : ''}"><img src="${prizeIcon(node.prize)}" alt=""><i>${done ? '✓' : miss ? '✗' : b.end ? '' : `${Math.min(a, z)}/${z}`}</i></span>`;
   }
-  $('#cast').className = pre ? 'pre' : '';
-  $('#cast').innerHTML = `<h3>${pre ? 'After this, at end of turn' : 'If you end the turn now'}</h3><ul>${li.map(l => `<li class="${l[2]}"><span>${l[0]}</span><b>${l[1]}</b></li>`).join('')}</ul>`;
-  let g = '';
-  if (node.bounty) { const b = UT.BOUNTY[node.bounty], [a, z] = b.f(C), done = a >= z && !b.end; g += `<div class="row${done ? ' done' : ''}"><img src="${prizeIcon(node.prize)}" alt=""><span><b>${b.d}</b><br>${done ? 'Done' : b.end ? (node.bounty === 'safe' && !a ? 'Missed' : 'Bounty') : `${Math.min(a, z)} of ${z}`}</span></div>`; }
-  if (C.weather) g += `<div class="row"><img src="${img('m', C.weather)}" alt=""><span><b>${UT.WEATHER[C.weather][0]}</b><br>${UT.WEATHER[C.weather][1]}</span></div>`;
-  else if (C.env && C.env.rise) g += `<div class="row"><img src="${img('m', 'tide')}" alt=""><span><b>Rising tide</b><br>Marked tiles go under when you end your turn.</span></div>`;
-  $('#goal').innerHTML = g;
+  if (C.weather) { rows += `<div class="row"><img src="${img('m', C.weather)}" alt=""><span><b>${UT.WEATHER[C.weather][0]}</b><br>${UT.WEATHER[C.weather][1]}</span></div>`; chips += `<span class="gi"><img src="${img('m', C.weather)}" alt=""></span>`; }
+  else if (C.env && C.env.rise) { rows += `<div class="row"><img src="${img('m', 'tide')}" alt=""><span><b>Rising tide</b><br>Marked tiles go under when you end your turn.</span></div>`; chips += `<span class="gi"><img src="${img('m', 'tide')}" alt=""></span>`; }
+  const open = !!meta.seen.goalOpen, G = $('#goal');
+  G.classList.toggle('open', open);
+  G.innerHTML = rows ? `<button class="gtog" type="button" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Show'} the bonus objective">${chips}<b class="chev"></b></button><div class="gbody">${rows}</div>` : '';
 }
+$('#goal').addEventListener('click', e => { if (!e.target.closest('.gtog')) return; meta.seen.goalOpen = meta.seen.goalOpen ? 0 : 1; saveMeta(); snd('ui'); sidebar(); });
 const prizeIcon = p => p === 'bottle' ? img('b', 'rum') : img('m', p === 'beacon' ? 'beacon' : 'pearl');
 const prizeText = p => ({ pearls: '20 pearls', bottle: 'a bottle', beacon: '1 Beacon' })[p];
 const faces = {};
+// the pixel-art sheets load a moment after start: redraw any face made before them
+A.onPixels = () => { for (const t in faces) delete faces[t]; if (C && R && R.scr.k === 'fight') crewbar(); };
 function crewbar() {
   const bx = $('#crew'); bx.innerHTML = '';
   UT.crewOf(R).w.forEach((t, i) => {
@@ -199,7 +196,12 @@ function crewbar() {
     bx.append(e);
   });
 }
-function pickWarden(id) { if (busy) return; active = id; snd('ui'); hover(null); update(); }
+function pickWarden(id) {
+  if (busy) return; active = id; snd('ui');
+  // a card the new warden can't play lets go; one it can stays picked
+  if (sel && !casterFor(sel)) { sel = null; pre = null; hand.className = ''; for (const e of $$('#hand .card')) e.classList.toggle('sel', false); }
+  hover(null); update();
+}
 
 // ---------- the hand
 function drawHand(deal) {
@@ -225,34 +227,28 @@ const GLOB = new Set(['spyglass', 'eye', 'furnace', 'phoenix', 'rekindle', 'echo
 const isGlob = () => selBottle >= 0 ? curTg().k === 'self' : !!sel && (CARDS[sel.id].ty === 'P' || GLOB.has(sel.id));
 const curTg = () => selBottle >= 0 ? BOTTLES[R.bottles[selBottle]].tg : UT.tgOf(sel);
 // Who could play the selected thing, the chosen warden first.
+// Cards are played by the selected warden only; bottles can go to any warden.
 function casters() {
-  const l = UT.wardens(C).sort((a, b) => (b.id === active) - (a.id === active) || a.slot - b.slot);
-  return selBottle >= 0 ? l : l.filter(u => UT.canPlay(C, sel, u));
+  if (selBottle >= 0) return UT.wardens(C).sort((a, b) => (b.id === active) - (a.id === active) || a.slot - b.slot);
+  const u = UT.byId(C, active);
+  return u && sel && UT.canPlay(C, sel, u) ? [u] : [];
 }
 function casterFor(c) {
-  const tg = UT.tgOf(c); if (!tg) return null;
-  const l = UT.wardens(C).filter(u => UT.canPlay(C, c, u) && UT.targets(C, u, tg).length);
-  return l.find(u => u.id === active) || l[0] || null;
+  const tg = UT.tgOf(c), u = UT.byId(C, active); if (!tg || !u) return null;
+  return UT.canPlay(C, c, u) && UT.targets(C, u, tg).length ? u : null;
 }
-function bestGlobal() {
-  const l = casters(); if (!l.length) return null;
-  if (selBottle >= 0) return l[0];
-  const cheap = l.slice().sort((a, b) => UT.costOf(C, sel, a) - UT.costOf(C, sel, b))[0];
-  if (UT.costOf(C, sel, cheap) < UT.costOf(C, sel, l[0])) return cheap;
-  return (UT.baseCost(sel) === 0 && !C.fl.line && l.find(u => u.type === 'lineman')) || l[0];
-}
+function bestGlobal() { return casters()[0] || null; }
 function select(c) {
   if (busy) return;
   if (sel && c && sel.uid === c.uid) c = null;
   selBottle = -1;
   if (c && !casterFor(c)) {
     snd('no');
-    const any = UT.wardens(C).some(u => UT.canPlay(C, c, u)), d = CARDS[c.id];
-    nudge(d.c < 0 ? `${d.n} can't be played` : !UT.wardens(C).some(u => UT.costOf(C, c, u) <= C.energy) ? 'Not enough energy' : any ? 'No target in reach' : 'Can\'t attack from the water');
+    const u = UT.byId(C, active), d = CARDS[c.id];
+    nudge(d.c < 0 ? `${d.n} can't be played` : !u ? 'Pick a warden' : UT.costOf(C, c, u) > C.energy ? 'Not enough energy' : UT.canPlay(C, c, u) ? 'No target in reach' : `${UT.W[u.type].n} can't play that here`);
     c = null;
   } else snd('pick');
   sel = c;
-  if (c) { const u = UT.byId(C, active); if (!(u && UT.canPlay(C, c, u) && UT.targets(C, u, UT.tgOf(c)).length)) active = casterFor(c).id; }
   pre = null; hov = null;
   for (const e of $$('#hand .card')) e.classList.toggle('sel', !!c && +e.dataset.uid === c.uid);
   hand.className = c ? 'aim' : '';
@@ -343,7 +339,7 @@ cv.addEventListener('pointerup', ev => {
   const p = B.pick(...pt), u = UT.byId(C, active), t = p.tile;
   const w = t && UT.at(C, t[0], t[1]);
   if (w && w.side === 'w') return pickWarden(w.id);
-  if (t && u && !u.moved && UT.reach(C, u, UT.moveOf(C, u)).has(ix(t[0], t[1]))) return act(() => UT.moveWarden(C, u.id, t[0], t[1]));
+  if (t && u && !u.moved && UT.reach(C, u, UT.moveOf(C, u)).has(ix(t[0], t[1]))) return act(() => UT.moveWarden(C, u.id, t[0], t[1]), true);
   const b = p.body && UT.at(C, p.body[0], p.body[1]);
   if (b && b.side === 'w') return pickWarden(b.id);
   hover(pt);
@@ -352,21 +348,24 @@ cv.addEventListener('contextmenu', e => { e.preventDefault(); cancel(); });
 function cancel() { if (sel) select(sel); else if (selBottle >= 0) { selBottle = -1; pre = null; snd('ui'); update(); syncHover(); } touchAt = ''; }
 
 function commit(r) {
-  if (selBottle >= 0) { const i = selBottle, id = R.bottles[i]; selBottle = -1; return act(() => { if (!UT.useBottle(C, id, r.u.id, r.t)) return false; R.bottles.splice(i, 1); return true; }); }
+  if (selBottle >= 0) { const i = selBottle, id = R.bottles[i]; selBottle = -1; snd('cork'); return act(() => { if (!UT.useBottle(C, id, r.u.id, r.t)) return false; R.bottles.splice(i, 1); return true; }); }
   const c = sel; sel = null; active = r.u.id;
   act(() => UT.play(C, c.uid, r.u.id, r.t));
 }
 // Runs one player action: rules first, then the animation catches up.
-async function act(f) {
+// Only moves can be undone; a card or bottle clears the undo list (Rewind turn covers those).
+async function act(f, move) {
   const before = pack(), rng = C.rng, rev = C.revealed, n = C.hand.length;
   C.log = []; const ok = f(), log = C.log; C.log = null;
   if (!ok) { snd('no'); update(); return; }
-  if (C.rng !== rng || C.revealed !== rev) undo = []; else undo.push(before);
+  if (!move || C.rng !== rng || C.revealed !== rev) undo = []; else undo.push(before);
   if (!UT.byId(C, active)) active = (UT.wardens(C)[0] || {}).id;
   pre = null; hov = null; busy = true; touchAt = '';
   hand.className = ''; update(); drawHand(); if (C.hand.length >= n && C.revealed !== rev) { const l = $$('#hand .card').slice(-(C.revealed - rev)); l.forEach((e, i) => { e.classList.add('in'); e.style.animationDelay = i * 60 + 'ms'; }); snd('deal'); setTimeout(() => l.forEach(e => e.classList.remove('in')), 700); }
   B.ui.walkTo = null; B.ui.focus = null; B.ui.hover = null;
   await B.play(log);
+  // two or more monsters downed by one move, card or bottle: the crew cheers
+  if (log.filter(e => (e.t === 'die' || e.t === 'swept') && e.side === 'e').length >= 2) snd('yarr');
   settle();
 }
 function settle() {
@@ -427,7 +426,7 @@ function inspectAt(p) {
   if (!t) return inspect(null);
   const i = ix(t[0], t[1]), T = C.T[i], s = C.spawns.find(q => q.x === t[0] && q.y === t[1]);
   if (s) return inspect(`<h3>Burrow</h3><p>${/^[AEIOU]/.test(UT.E[s.type].n) ? 'An' : 'A'} <em>${UT.E[s.type].n}</em> comes up when you end your turn. Stand something on it to stop it, for 1 damage.</p>`);
-  if (T === UT.HOUSE) return inspect(`<span class="hp w">${C.H[i]}</span><h3>${C.H[i] > 1 ? 'Boarding house' : 'Cottage'}</h3><p>Every point of damage dims the Beacon by 1.${C.SH[i] ? ' <em>Shielded.</em>' : ''}</p>`);
+  if (T === UT.HOUSE) { const lm = C.bld && (C.bld.tiles || [C.bld.i]).includes(i) && UT.BLD[C.bld.id]; return inspect(`<span class="hp w">${C.H[i]}</span><h3>${lm ? lm.n : C.H[i] > 1 ? 'Boarding house' : 'Cottage'}</h3><p>Every point of damage dims the Beacon by ${UT.bldPer(C, i)}.${lm ? ' Keep it standing for the bounty.' : ''}${C.SH[i] ? ' <em>Shielded.</em>' : ''}</p>`); }
   if (C.F[i]) return inspect('<h3>Fire</h3><p>Anything that stops here starts to burn.</p>');
   if (T === UT.WATER) return inspect('<h3>Deep water</h3><p>Monsters pushed in are <em>swept away</em>. Wardens can stand here but not attack.</p>');
   if (T === UT.ROCK) return inspect(`<span class="hp w">${C.H[i]}</span><h3>Rock</h3><p>Blocks the way. Good for running monsters into.</p>`);
@@ -441,8 +440,8 @@ const STEPS = [
   ['move', () => 'Each warden walks once a turn. Pick one, then tap a pale tile.', () => UT.wardens(C).some(w => w.moved)],
   ['card', () => 'Now pick a card. <b>Any warden can play any card</b>, so where you stand decides what it can do.', () => !!sel || C.st.cards > 0],
   ['aim', () => 'Hold over a yellow tile to see exactly what will happen. Attacks move with the monster, so a <b>push</b> makes it miss. Or hit its friend.', () => C.st.cards > 0],
-  ['cast', () => 'The forecast always tells you how the turn will end. When it looks good, end the turn.', () => !!meta.seen.ended],
-  ['clear', () => 'Last thing: monsters shoved into the <b>sea</b> are gone, however tough. Clear the shore and you win early.', () => false, 'Right']
+  ['cast', () => 'Red tiles and blinking health show how the turn will end. When it looks good, end the turn.', () => !!meta.seen.ended],
+  ['clear', () => 'Last thing: monsters shoved into the <b>sea</b> are gone, however tough. More keep coming until the last turn, so <b>hold out</b>.', () => false, 'Right']
 ];
 function coach() { const e = $('#coach'), was = e.offsetHeight; coachStep(e); if (innerWidth < 1000 && e.offsetHeight !== was) layout(); }
 const bottleInfo = id => { const b = BOTTLES[id]; return fmt(b.d) + keysIn(b.d).map(k => ` <small><b>${UT.KEY[k][0]}:</b> ${UT.KEY[k][1]}</small>`).join(''); };
@@ -472,7 +471,7 @@ async function finish() {
   B.ui.active = null; busy = true; B.ui.busy = true;
   const won = C.over === 'win';
   snd(won ? 'win' : 'lose');
-  B.banner(won ? (C.boss ? 'It sinks' : C.routed ? 'Shore cleared' : 'They turn back') : 'Lights out', won ? 'good' : 'bad');
+  B.banner(won ? (C.boss ? 'It sinks' : 'They turn back') : 'Lights out', won ? 'good' : 'bad');
   const c = C, n = node, had = R.st.bounties, rw = UT.finishFight(R, c, n);
   if (won) {
     R.pearls += rw.pearls; rw.bottleOpen = !!rw.bottle; if (rw.relic) UT.addRelic(R, rw.relic);
@@ -549,7 +548,7 @@ function resume(sv) {
 }
 function how() {
   over.hidden = false; over.scrollTop = 0;
-  const I = [['m', 'fight', 'Read the red tiles', 'Monsters show exactly what they will hit. Nothing is random once you can see it, and the forecast adds it all up.'], ['m', 'beacon', 'Guard the houses', 'Each hit on a house dims the Beacon. It carries over between battles. At 0, the run is over.'], ['m', 'card', 'Any warden, any card', 'Play cards through whoever is best placed. Each warden also walks once a turn and has a talent of their own.'], ['m', 'push', 'Push beats punch', 'Attacks move with the monster. Push it and it misses, or bites its neighbour. Run it into something and both get hurt.'], ['m', 'swept', 'Use the sea', 'A monster pushed into deep water is gone, whatever its health. Floating ones don\'t care.'], ['m', 'map', 'Build a deck', 'Win cards, relics and bottles on the way along three coasts. Hold out until the turn limit, or clear the shore to win early.'], ['m', 'coin', 'Earn coins', 'Finishing a run, completing bounties and ticking off objectives all pay coins. Coins are yours to keep, win or lose, and unlock new crews.'], ['m', 'lock', 'Eight crews', 'Three are ready now. The other five each bring their own wardens, talents, relic and starting deck.']];
+  const I = [['m', 'fight', 'Read the red tiles', 'Monsters show exactly what they will hit. Nothing is random once you can see it, and blinking health shows who gets hurt.'], ['m', 'beacon', 'Guard the houses', 'Each hit on a house dims the Beacon. It carries over between battles. At 0, the run is over.'], ['m', 'card', 'Any warden, any card', 'Play cards through whoever is best placed. Each warden also walks once a turn and has a talent of their own.'], ['m', 'push', 'Push beats punch', 'Attacks move with the monster. Push it and it misses, or bites its neighbour. Run it into something and both get hurt.'], ['m', 'swept', 'Use the sea', 'A monster pushed into deep water is gone, whatever its health. Floating ones don\'t care.'], ['m', 'map', 'Build a deck', 'Win cards, relics and bottles on the way along three coasts. Hold out until the turn limit, or clear the shore to win early.'], ['m', 'coin', 'Earn coins', 'Finishing a run, completing bounties and ticking off objectives all pay coins. Coins are yours to keep, win or lose, and unlock new crews.'], ['m', 'lock', 'Eight crews', 'Three are ready now. The other five each bring their own wardens, talents, relic and starting deck.']];
   over.innerHTML = ''; const s = el('sheet', `<h1>How to play</h1><div class="how">${I.map(i => `<div><img src="${img(i[0], i[1])}" alt=""><span><b>${i[2]}</b>${i[3]}</span></div>`).join('')}</div><p class="sub">Keys: 1 to 9 pick a card, Q W E pick a warden, Space ends the turn, Z undoes, Esc lets go. You can also drag cards onto the shore.</p>`), b = el('btn red', 'Close', 'button');
   b.onclick = () => { over.hidden = true; snd('ui'); }; s.append(b); over.append(s);
 }
@@ -562,7 +561,10 @@ function settings() {
   add('How to play', how);
   if (R && R.scr.k !== 'end') { add('Save and quit to title', () => { save(); over.hidden = true; title(); }); add('Abandon run', () => ask('Abandon this run?', 'It ends here and counts as a loss.', [['Keep going'], ['Abandon', () => { R.scr = { k: 'end', won: 0, why: 'You let the lamp go out.' }; endRun(); }, 'ghost']])); }
   add('Close', () => { over.hidden = true; }, 'red');
-  s.append(g); if (R) s.append(el('sub', `Seed ${R.seed >>> 0}, storm level ${R.storm}`)); over.append(s);
+  s.append(g); if (R) s.append(el('sub', `Seed ${R.seed >>> 0}, storm level ${R.storm}`));
+  // CC-BY 4.0 asks for this credit wherever the sounds ship
+  s.append(el('sub', 'Sound effects: “Pirate Pack Vol 1” by JC Sounds, <a href="https://opengameart.org/content/jc-sounds-pirate-pack-vol-1" target="_blank" rel="noopener">OpenGameArt</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; converted to mono.'));
+  over.append(s);
 }
 function applySet() { const S = meta.set; SND.setOn(S.sound); SND.setMusic(S.music); B.speed = S.speed; B.calm = S.calm; }
 $('#bMenu').onclick = () => { snd('ui'); settings(); };
@@ -639,7 +641,7 @@ function map(peek) {
   // depth lines, then routes
   const sd = R.seed >>> 0; let s = '';
   for (let i = 0; i < 9; i++) { const y0 = H * (i / 8), a = 18 + (sd >> i) % 22; let d = `M-10 ${y0}`; for (let x = 0; x <= W + 120; x += 120) d += ` q60 ${(x / 120 + i) % 2 ? a : -a} 120 ${((i * 7 + x / 120 * 5) % 9 - 4) * 2}`; s += `<path d="${d}" fill="none" stroke="#b3d0c4" stroke-width="${i % 3 ? 1.5 : 3}"/>`; }
-  for (let i = 0; i < 26; i++) s += `<text x="${(i * 197 + sd % 90) % W}" y="${(i * 131 + sd % 70) % H}" font-size="14" fill="#9fc0b4" font-family="Barlow Semi Condensed,sans-serif">${2 + (i * 7 + sd % 11) % 39}</text>`;
+  for (let i = 0; i < 26; i++) s += `<text x="${(i * 197 + sd % 90) % W}" y="${(i * 131 + sd % 70) % H}" font-size="14" fill="#9fc0b4" font-family="Alegreya Sans,sans-serif">${2 + (i * 7 + sd % 11) % 39}</text>`;
   const been = [...R.path], nx = UT.nextNodes(R), isN = n => nx.includes(n);
   const seg = (a, b, n1, n2) => {
     const [x1, y1] = a, [x2, y2] = b, i = been.findIndex(p => p[0] === n1.r && p[1] === n1.c), walked = i >= 0 && been[i + 1] && been[i + 1][0] === n2.r && (been[i + 1][1] === n2.c || n2.k === 'boss'), open = n1.r === R.row && n1.c === R.col && isN(n2);
@@ -654,8 +656,7 @@ function map(peek) {
   };
   let picked = null;
   const put = n => {
-    const [x, y] = P(n.r, n.c), e = el(`node k-${n.k}`, n.k === 'boss' ? '' : `<img src="${img('m', n.k)}" alt="">`, 'button'); e.style.left = x + 'px'; e.style.top = y + 'px'; e.setAttribute('aria-label', KN[n.k] || 'Boss');
-    if (n.k === 'boss') e.append(A.portrait(UT.ACTS[R.act].boss, W < 620 ? 80 : 104, W < 620 ? 78 : 100, W < 620 ? .52 : .7, -6));
+    const [x, y] = P(n.r, n.c), e = el(`node k-${n.k}`, `<img src="src/sprites/map/${n.k === 'boss' ? UT.ACTS[R.act].boss : n.k}.webp" alt="">`, 'button'); e.style.left = x + 'px'; e.style.top = y + 'px'; e.setAttribute('aria-label', KN[n.k] || UT.E[UT.ACTS[R.act].boss].n);
     if (been.some(p => p[0] === n.r && p[1] === n.c)) e.classList.add(n.r === R.row ? 'here' : 'done');
     const can = !peek && isN(n); if (can) e.classList.add('open');
     e.onpointerenter = () => tell(n);
@@ -668,9 +669,10 @@ function map(peek) {
   };
   for (const row of R.map.nodes) for (const n of row) if (n) put(n); put(R.map.boss);
   info.innerHTML = peek ? '' : R.row < 0 ? '<h3>Choose a landing</h3><div>Follow the dotted routes. Red crabs are battles; look before you sail.</div>' : '<h3>Where next?</h3><div>Pick one of the raised markers.</div>'; ch.append(info);
-  if (peek) { const b = el('btn red', 'Close', 'button'); b.onclick = () => { over.hidden = true; over.className = ''; snd('ui'); }; info.innerHTML = '<h3>The way so far</h3>'; info.append(b); }
+  // peeking: a Back button pinned to the corner, so tapping markers (which rewrites the panel) can't hide it
+  if (peek) { const b = el('btn red mapback', 'Back', 'button'); b.onclick = () => { over.hidden = true; over.className = ''; snd('ui'); }; info.innerHTML = '<h3>The way so far</h3>'; peek.append(b); }
 }
-function peekMap() { over.hidden = false; over.innerHTML = ''; map(over); $('#over #chart').style.top = '0'; }
+function peekMap() { over.hidden = false; over.innerHTML = ''; over.className = 'peekmap'; map(over); $('#over #chart').style.top = '0'; }
 function enter(n) {
   hideTip(); node = n; R.row = n.r; R.col = n.c; R.path.push([n.r, n.c]);
   if (n.enc) { snd('horn'); return startFight(); }
@@ -709,7 +711,7 @@ function reward() {
 function shop() {
   const s = R.scr.s; openScreen('dim'); B.clear();
   const sh = el('sheet shop', '<h1>The Chandler</h1><p class="sub">“No refunds, no credit, and don\'t lean on the eel.”</p>');
-  const buy = (w, f) => { if (R.pearls < w.p) { snd('no'); return; } if (f() === false) { snd('no'); return; } R.pearls -= w.p; w.gone = 1; snd('pearl'); save(); shop(); };
+  const buy = (w, f) => { if (R.pearls < w.p) { snd('no'); return; } if (f() === false) { snd('no'); return; } R.pearls -= w.p; w.gone = 1; snd('coin'); save(); shop(); };
   const tag = w => `<div class="price${R.pearls < w.p ? ' no' : w.sale ? ' sale' : ''}"><img src="${img('m', 'pearl')}" alt="">${w.p}${w.sale ? ' half price' : ''}</div>`;
   const g = el('cards'); for (const w of s.cards) { const q = el('ware' + (w.gone ? ' gone' : '')); const e = cardEl(w); e.onclick = () => buy(w, () => { UT.addCard(R, w.id, w.up); }); q.append(e); q.insertAdjacentHTML('beforeend', tag(w)); g.append(q); }
   const r = el('row'), b = el('row');
@@ -743,7 +745,7 @@ function rest() {
 }
 function chest() {
   const r = RELICS[R.scr.id];
-  scene(r.n, `Wedged in the rocks, half full of sand. ${r.d}`, [pic('m', 'chest'), pic('r', R.scr.id)], [['Take it', '', () => { snd('power'); map(); }]]); snd('pearl');
+  scene(r.n, `Wedged in the rocks, half full of sand. ${r.d}`, [pic('m', 'chest'), pic('r', R.scr.id)], [['Take it', '', () => { snd('power'); map(); }]]); snd('chest');
 }
 const EPIC = { diver: ['lineman'], tollgirl: ['fry', 'buoy'], wreck: ['barrel', 'buoy', 'barrel'], bellbuoy: ['buoy'], kiln: ['stoker'], gulls: [], twin: ['keeper', 'keeper'], widow: ['harpooner'], bargain: ['conch'], smugglers: ['barrel', 'barrel', 'barrel'] };
 function event() {
@@ -782,7 +784,7 @@ function endRun() {
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
-  if (!over.hidden) { if (k === 'escape') { over.hidden = true; hideTip(); } return; }
+  if (!over.hidden) { if (k === 'escape' || k === 'm' && over.querySelector('.mapback')) { over.hidden = true; hideTip(); } return; }
   if (!R) return;
   if (k === 'd') return $('#bDeck').click(); if (k === 'm') return $('#bMap').click();
   if (R.scr.k !== 'fight' || !C) { if (k === 'escape') settings(); return; }

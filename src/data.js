@@ -218,6 +218,12 @@ UT.BOTTLES = {
 };
 for (const k in UT.BOTTLES) UT.BOTTLES[k].id = k;
 
+// ---------- landmarks: some battles have one special building, worth more Beacon, with a bounty to keep it standing
+UT.BLD = {
+  lighthouse: { n: 'Lighthouse', hp: 2, worth: 4, big: 1 },   // big: stands on a 2x2 block, one health pool for all four tiles
+  bar: { n: 'Bar', hp: 1, worth: 2 },
+  drydock: { n: 'Dry Dock', hp: 1, worth: 2 }
+};
 // ---------- bounties: one optional goal on every battle
 UT.BOUNTY = {
   sweep: { n: 'Give them back', d: 'Sweep 2 monsters into the sea', f: C => [C.st.swept, 2] },
@@ -227,8 +233,10 @@ UT.BOUNTY = {
   block: { n: 'Not today', d: 'Block or seal 2 burrows', f: C => [C.st.blocked, 2] },
   safe: { n: 'Not a scratch', d: 'No warden loses health', f: C => [C.st.wardHurt ? 0 : 1, 1], end: 1 },
   flurry: { n: 'Busy hands', d: 'Play 5 cards in one turn', f: C => [C.st.most, 5] },
-  rout: { n: 'Clear the shore', d: 'Win by defeating every monster', f: C => [C.routed ? 1 : 0, 1], end: 1 }
+  rout: { n: 'Sweep the shore', d: 'Have no monsters on the shore at once', f: C => [C.routed ? 1 : 0, 1] }
 };
+// a landmark battle always carries the bounty to protect it (never rolled for other battles)
+for (const id in UT.BLD) UT.BOUNTY['keep-' + id] = { n: 'Protect the ' + UT.BLD[id].n, d: 'Keep the ' + UT.BLD[id].n + ' standing', f: C => [C.bld && C.T[C.bld.i] === UT.HOUSE ? 1 : 0, 1], end: 1, bld: id };
 
 // ---------- the three coasts
 UT.ACTS = [

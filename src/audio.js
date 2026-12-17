@@ -1,4 +1,5 @@
-// Hydro Homies: all sound is synthesised. Nothing to download.
+// Hydro Homies: recorded pirate sounds (src/sfx, from JC Sounds' Pirate Pack Vol 1, CC-BY 4.0) where they fit,
+// synthesised effects for the rest and until the recordings load; map music is synthesised, battles play src/music/battle.m4a.
 (function (G) {
 'use strict';
 const UT = G.UT, S = UT.SND = { on: true, music: true, vol: .8 };
@@ -14,7 +15,7 @@ S.wake = () => {
   mus = ac.createGain(); mus.gain.value = S.music ? .5 : 0; mus.connect(out);
   noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
   const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  if (!started) { started = true; sea(); beat(); }
+  if (!started) { started = true; sea(); beat(); setInterval(songTick, 250); loadRec(); }
 };
 if (G.document) document.addEventListener('visibilitychange', () => { if (ac) (document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); });
 S.setOn = v => { S.on = v; if (out) out.gain.setTargetAtTime(v ? S.vol : 0, ac.currentTime, .05); };
@@ -38,7 +39,30 @@ function hiss(dur, o) {
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.v || .2, t + (o.a || .004)); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
   s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + dur + .05);
 }
+// A gravelly pirate "Yarr!": a buzzy voice through three formant filters gliding ya -> aa -> rr,
+// with a 26 Hz flutter on the end for the rolled r.
+function yarr() {
+  const t = ac.currentTime + .02, dur = .85, g = ac.createGain(), mix = ac.createGain();
+  const v1 = ac.createOscillator(), v2 = ac.createOscillator();
+  v1.type = v2.type = 'sawtooth'; v2.detune.value = 14;
+  for (const v of [v1, v2]) { v.frequency.setValueAtTime(92, t); v.frequency.linearRampToValueAtTime(128, t + .22); v.frequency.linearRampToValueAtTime(104, t + .5); v.frequency.linearRampToValueAtTime(78, t + dur); v.connect(mix); }
+  // formants: [start, at the open 'a', in the 'rr', gain]
+  for (const [f0, fa, fr, gv] of [[320, 760, 520, 1], [2150, 1220, 1350, .5], [2900, 2600, 1750, .22]]) {
+    const f = ac.createBiquadFilter(), fg = ac.createGain(); f.type = 'bandpass'; f.Q.value = 7;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(fa, t + .16); f.frequency.setValueAtTime(fa, t + .36); f.frequency.exponentialRampToValueAtTime(fr, t + .52);
+    fg.gain.value = gv; mix.connect(f); f.connect(fg); fg.connect(g);
+  }
+  const trill = ac.createOscillator(), tg = ac.createGain(), am = ac.createGain();
+  trill.frequency.value = 26; tg.gain.setValueAtTime(0, t); tg.gain.setValueAtTime(0, t + .45); tg.gain.linearRampToValueAtTime(.45, t + .55);
+  am.gain.value = .55; trill.connect(tg); tg.connect(am.gain); g.connect(am);
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3400; am.connect(lp); lp.connect(out);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1.6, t + .05); g.gain.setValueAtTime(1.6, t + .6); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  for (const o of [v1, v2, trill]) { o.start(t); o.stop(t + dur + .05); }
+  hiss(.09, { f: 2600, q: 2, v: .05, at: .02 });   // breath on the y
+}
 const FX = {
+  yarr,
+  chest: () => FX.pearl(), coin: () => FX.pearl(), cork: () => FX.pick(),
   ui: () => tone(520, .05, { type: 'triangle', v: .08 }),
   pick: () => { hiss(.05, { f: 3200, v: .09 }); tone(330, .06, { type: 'triangle', v: .06 }); },
   no: () => { tone(150, .12, { type: 'square', v: .05, lp: 700 }); tone(120, .14, { type: 'square', v: .05, at: .07, lp: 700 }); },
@@ -78,13 +102,39 @@ const last = {};
 S.fx = n => {
   if (!ok() || !FX[n]) return;
   const t = ac.currentTime; if (last[n] && t - last[n] < .03) return;
-  last[n] = t; FX[n]();
+  last[n] = t; if (!rec(n)) FX[n]();
 };
 // surf: slow swells of filtered noise
 function sea() {
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain();
   s.buffer = noise; s.loop = true; f.type = 'lowpass'; f.frequency.value = 520; g.gain.value = .055; l.frequency.value = .11; lg.gain.value = .032;
   l.connect(lg); lg.connect(g.gain); s.connect(f); f.connect(g); g.connect(out); s.start(); l.start();
+  surf = g;
+}
+let surf = null;
+// Recorded sounds: game effect -> [files (one picked at random), volume]. Anything not listed stays synthesised.
+const REC = {
+  ui: [['click1', 'click2', 'click3', 'click4'], .9], pick: [['click3', 'click4'], 1],
+  step: [['step1', 'step2', 'step3', 'step4', 'step5'], 2.2], whoosh: [['swing1', 'swing2', 'swing3'], .55],
+  card: [['draw'], .4], splash: [['splash1', 'splash2'], .8], boom: [['cannon1', 'cannon2', 'cannon3'], .55],
+  shoot: [['pistol1', 'pistol2', 'pistol3'], .45], pearl: [['coins'], .9], coin: [['coin'], .6], chest: [['chest'], 1], cork: [['cork'], 2]
+};
+const buf = {};
+function loadRec() {
+  const names = new Set(['storm']); for (const k in REC) REC[k][0].forEach(n => names.add(n));
+  for (const n of names) fetch('src/sfx/' + n + '.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(a => ac.decodeAudioData(a)).then(b => { buf[n] = b; if (n === 'storm') storm(); }).catch(() => {});
+}
+// the recorded storm loops in place of the synthesised surf
+function storm() {
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf.storm; s.loop = true;
+  g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(.55, ac.currentTime + 2); s.connect(g); g.connect(out); s.start();
+  if (surf) surf.gain.setTargetAtTime(0, ac.currentTime, .6);
+}
+function rec(n) {
+  const r = REC[n], l = r && r[0].filter(f => buf[f]); if (!l || !l.length) return false;
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[l[Math.floor(Math.random() * l.length)]];
+  s.playbackRate.value = .94 + Math.random() * .12; g.gain.value = r[1]; s.connect(g); g.connect(out); s.start();
+  return true;
 }
 // A slow sea-shanty generator: drone, plucked melody, drum when a battle is on.
 const MODE = { calm: [0, 3, 5, 7, 10, 12, 15], fight: [0, 2, 3, 5, 7, 10, 12], boss: [0, 1, 3, 5, 7, 8, 12] }, ROOT = [[0, -4, 3, -2], [0, -5, -2, -4], [0, 1, -4, -2]];
@@ -97,7 +147,19 @@ function beat() {
     while (at < ac.currentTime + .5) { if (S.on && S.music) play(at - ac.currentTime); at += S.mood === 'calm' ? .34 : S.mood === 'boss' ? .22 : .26; step++; }
   }, 160);
 }
+// Battles (fight and boss moods) loop the recorded track; it pauses on the map, in menus and when the music is off.
+let song = null;
+function songTick() {
+  const want = S.on && S.music && S.mood !== 'calm' && !(G.document && document.hidden);
+  if (want) {
+    if (!song) { song = new Audio('src/music/battle.m4a'); song.loop = true; }
+    song.volume = Math.min(1, S.vol * .55);
+    if (song.paused) song.play().catch(() => {});
+  } else if (song && !song.paused) song.pause();
+}
+S.songTick = () => songTick();
 function play(d) {
+  if (song && !song.paused) return;   // the track is playing: no synth music under it
   const base = [146.8, 130.8, 110][S.act] || 146.8, bar = Math.floor(step / 12) % 4, root = base * 2 ** (ROOT[S.act][bar] / 12), b = step % 12, sc = MODE[S.mood];
   if (b === 0) { for (const [m, v] of [[.5, .16], [.75, .09], [1, .05]]) tone(root * m, 3.4, { type: 'sawtooth', v, a: .5, at: d, lp: 380, to2: mus }); }
   if (S.mood !== 'calm') {

@@ -73,7 +73,7 @@ const alive = (C, type) => C.units.some(u => u.type === type && !u.dead);
 
 // ---------- damage
 function hurt(C, u, n, src, by) {
-  if (u.dead || n <= 0) return 0;
+  if (u.dead || n <= 0 || u.hp <= 0) return 0;
   if (u.side === 'w' && src === 'shock') {
     if (u.type === 'dynamo') {
       if (!C.fl.dyn) { C.fl.dyn = 1; C.energy++; ev(C, 'text', { x: u.x, y: u.y, s: '+1 energy', c: 'good' }); }
@@ -104,9 +104,15 @@ function hurt(C, u, n, src, by) {
 function barbs(C, by) {
   if (C.pw.barbs && by && !by.dead && by.side === 'e') hurt(C, by, C.pw.barbs, 'barb');
 }
+// Beacon lost per point of damage to the house on tile i: 1, or more for the battle's landmark.
+const bldTiles = C => C.bld ? C.bld.tiles || [C.bld.i] : [];
+function bldPer(C, i) { const d = bldTiles(C).includes(i) && UT.BLD[C.bld.id]; return d ? d.worth / d.hp : 1; }
+// The tiles that are one building with tile i: all four of a big landmark, else just i. They share health and shields.
+const grpOf = (C, i) => { const t = bldTiles(C); return t.length > 1 && t.includes(i) ? t : [i]; };
+Object.assign(UT, { bldPer, grpOf });
 function hurtHouse(C, x, y, n, by, tide) {
-  const i = ix(x, y);
-  if (C.SH[i]) { C.SH[i] = 0; ev(C, 'unshield', { x, y }); barbs(C, by); return; }
+  const i = ix(x, y), grp = grpOf(C, i);
+  if (grp.some(j => C.SH[j])) { for (const j of grp) C.SH[j] = 0; ev(C, 'unshield', { x, y }); barbs(C, by); return; }
   if (!tide) for (const [p, q] of DIRS) {
     const g = at(C, x + p, y + q);
     if (g && g.type === 'bulkhead') { ev(C, 'text', { x, y, s: 'Bulkhead takes it', c: 'good' }); hurt(C, g, n, 'guard', by); return; }
@@ -114,12 +120,13 @@ function hurtHouse(C, x, y, n, by, tide) {
   if (has(C, 'tar') && !C.st.tar) { C.st.tar = 1; ev(C, 'text', { x, y, s: 'Tar Pot', c: 'good' }); return; }
   const loss = Math.min(n, C.H[i]);
   if (loss <= 0) return;
-  C.H[i] -= loss;
+  for (const j of grp) C.H[j] -= loss;
   C.st.house += loss;
-  C.beacon = Math.max(0, C.beacon - loss);
+  const b = loss * bldPer(C, i);   // a landmark dims the Beacon by more per point
+  C.beacon = Math.max(0, C.beacon - b);
   const gone = C.H[i] <= 0;
-  if (gone) { C.T[i] = GROUND; C.K[i] = 9; }
-  ev(C, 'house', { x, y, n: loss, gone });
+  if (gone) for (const j of grp) { C.T[j] = GROUND; C.K[j] = 9; }
+  ev(C, 'house', { x, y, n: loss, b, gone });
   if (C.beacon <= 0 && !C.over) C.over = 'lose';
 }
 // Damage whatever stands on a tile. opt.house === false spares houses.
@@ -140,6 +147,8 @@ function hitTile(C, x, y, n, src, by, opt) {
 }
 function die(C, u, how) {
   if (u.dead) return;
+  // a unit whose death is held (see doomed) stays on the board until the card finishes; a sweep still counts as one
+  if (C.hold === u) { if (!C.holdHow || how === 'swept') C.holdHow = how; return; }
   u.dead = true;
   C.units = C.units.filter(q => q !== u);
   ev(C, how === 'swept' ? 'swept' : 'die', { x: u.x, y: u.y, id: u.id, type: u.type, side: u.side });
@@ -197,7 +206,7 @@ function ignite(C, x, y) {
   burnUnit(C, at(C, x, y));
 }
 function shieldUnit(C, u) { if (u && !u.dead && !u.shield) { u.shield = 1; ev(C, 'shield', { x: u.x, y: u.y, id: u.id }); } }
-function shieldHouse(C, x, y) { const i = ix(x, y); if (C.T[i] === HOUSE && !C.SH[i]) { C.SH[i] = 1; ev(C, 'shield', { x, y }); } }
+function shieldHouse(C, x, y) { const i = ix(x, y); if (C.T[i] === HOUSE && !C.SH[i]) { for (const j of grpOf(C, i)) C.SH[j] = 1; ev(C, 'shield', { x, y }); } }
 function shieldTile(C, x, y) {
   if (!on(x, y)) return;
   const u = at(C, x, y);
@@ -262,7 +271,13 @@ function pushAll(C, list, dx, dy, n, opt) {
   list = list.slice().sort((a, b) => (b.x * dx + b.y * dy) - (a.x * dx + a.y * dy));
   for (const u of list) push(C, u, dx, dy, n, opt);
 }
-Object.assign(UT, { push, pushAll, enter, collide });
+// Run f with u's death held back, so a monster a card kills still gets shoved into whatever is behind it.
+function doomed(C, u, f) {
+  if (!u || C.hold) return f();
+  C.hold = u; C.holdHow = null;
+  try { f(); } finally { const how = C.holdHow; C.hold = C.holdHow = null; if (how) die(C, u, how); }
+}
+Object.assign(UT, { push, pushAll, enter, collide, doomed });
 
 // Tiles a unit can walk to: Map index -> previous index.
 function reach(C, u, mv) {
@@ -498,7 +513,7 @@ function scoreAttack(C, u, it, x, y, claim) {
       else s += q.type === 'buoy' ? 5 : 1;
     } else if (C.T[i] === HOUSE) {
       const left = C.H[i] - (claim[i] || 0);
-      s += left > 0 ? 5.5 + Math.min(left, it.d) * 0.5 - (C.SH[i] ? 2 : 0) : 1;
+      s += left > 0 ? 5.5 + Math.min(left, it.d) * 0.5 - (C.SH[i] ? 2 : 0) + (bldPer(C, i) - 1) : 1;
     }
   }
   if (it.k === 'charge') {
@@ -704,10 +719,11 @@ function startTurn(C, left, leak) {
     for (const i of l.slice(0, C.pw.night)) shieldHouse(C, i % N, (i / N) | 0);
   }
 }
-// Clear the shore and whatever is still in the water turns back.
+// Normal battles are won by holding out to the last turn; more monsters keep coming until then.
+// An empty shore no longer ends the battle, but it is remembered (the Sweep bounty, Early Night).
 function checkWin(C) {
   if (C.over || C.boss) return;
-  if (!monsters(C).length) { C.over = 'win'; C.routed = 1; }
+  if (!monsters(C).length && !C.routed) { C.routed = 1; C.routedAt = C.turn; }
 }
 UT.checkWin = checkWin;
 
@@ -734,7 +750,15 @@ UT.costOf = (C, c, u) => {
   if (C && u && u.type === 'keeper' && UT.CARDS[c.id].ty === 'S' && !C.fl.keeper) n--;
   return Math.max(0, n);
 };
-UT.tgOf = c => { const d = UT.CARDS[c.id]; return (c.up && d.tgu) || d.tg; };
+// Attacks can be aimed at any tile in their pattern but your houses, so they can be played with
+// nothing to hit. strict gives the card's real need, for hints about what is worth playing.
+const AIMED = new Set(['unit', 'strike', 'foe', 'other']), aimCache = new WeakMap();
+UT.tgOf = (c, strict) => {
+  const d = UT.CARDS[c.id], tg = (c.up && d.tgu) || d.tg;
+  if (strict || d.ty !== 'A' || !tg || !AIMED.has(tg.need)) return tg;
+  let a = aimCache.get(tg); if (!a) aimCache.set(tg, a = Object.assign({}, tg, { need: 'aim' }));
+  return a;
+};
 UT.exhausts = c => { const d = UT.CARDS[c.id]; return c.up && d.xu !== undefined ? d.xu : !!d.x; };
 UT.canPlay = (C, c, u) => {
   const d = UT.CARDS[c.id];
@@ -766,6 +790,7 @@ UT.targets = (C, u, tg) => {
       case 'tile': return t !== HOUSE && t !== ROCK;
       case 'light': return !!q && q.side === 'e' && !q.heavy;
       case 'strike': return q ? true : t === ROCK;
+      case 'aim': return !!q || t !== HOUSE;
       default: return true;
     }
   };
@@ -793,7 +818,10 @@ UT.play = (C, uid, userId, t) => {
   if (echo) C.fl.echo = 0;
   ev(C, 'play', { id: u.id, card: c.id, ty: d.ty, tx: tt.x, ty2: tt.y });
   const swept = C.st.swept;
-  d.f({ C, u, t: tt, v: UT.val(c), up: c.up, card: c, d });
+  // an attack aimed at a tile its effect has no use for misses: paid for and played, but it does nothing
+  const hits = d.ty !== 'A' || UT.targets(C, u, UT.tgOf(c, true)).some(q => q.x === tt.x && q.y === tt.y);
+  if (hits) d.f({ C, u, t: tt, v: UT.val(c), up: c.up, card: c, d });
+  else ev(C, 'text', { x: tt.x, y: tt.y, s: 'Miss' });
   C.fl.cards = (C.fl.cards || 0) + 1;
   C.st.cards++;
   C.st.most = Math.max(C.st.most, C.fl.cards);
@@ -895,6 +923,13 @@ UT.makeBoard = (C, o) => {
       }
     }
     if (left) continue;
+    if (o.big) {
+      const spots = [];
+      for (let a = 0; a <= 3; a++) for (let b = 0; b < N - 1; b++) { const t = [ix(a, b), ix(a + 1, b), ix(a, b + 1), ix(a + 1, b + 1)]; if (t.every(i => C.T[i] === GROUND || C.T[i] === REEDS)) spots.push(t); }
+      if (!spots.length) continue;
+      o.bigAt = UT.pick(C, spots);
+      for (const i of o.bigAt) { C.T[i] = HOUSE; C.H[i] = o.big; C.K[i] = 0; }
+    }
     const land = [];
     for (let i = 0; i < 64; i++) if (C.T[i] === GROUND || C.T[i] === REEDS) land.push(i);
     const starts = land.filter(i => i % N >= 1 && i % N <= 3 && C.T[i] === GROUND), far = land.filter(i => i % N >= 5);
@@ -925,7 +960,16 @@ UT.newCombat = o => {
     energy: 0, pool: e.pool, perTurn: e.perTurn, extra: e.extra || 0, weather: e.weather || null, env: null,
     tough: e.tough || 0, mean: e.mean || 0, bossHp: e.bossHp || 0, over: null, log: null, kind: e.kind
   };
-  const starts = UT.shuffle(C, UT.makeBoard(C, { houses: e.houses || 7, wet: (e.wet || 0) + (has(C, 'pump') ? 2 : 0) }));
+  const bd = e.bld && UT.BLD[e.bld], bo = { houses: (e.houses || 7) - (bd && bd.big ? 1 : 0), wet: (e.wet || 0) + (has(C, 'pump') ? 2 : 0), big: bd && bd.big ? bd.hp : 0 };
+  const starts = UT.shuffle(C, UT.makeBoard(C, bo));
+  // a big landmark was laid on its own 2x2 block; a small one takes one house's place, the dry dock by the water
+  if (bo.bigAt) C.bld = { id: e.bld, i: bo.bigAt[0], tiles: bo.bigAt };
+  else if (bd) {
+    const hs = [], wet = [];
+    for (let i = 0; i < 64; i++) if (C.T[i] === HOUSE) { hs.push(i); if (DIRS.some(([dx, dy]) => on(i % N + dx, ((i / N) | 0) + dy) && C.T[ix(i % N + dx, ((i / N) | 0) + dy)] === WATER)) wet.push(i); }
+    const i = UT.pick(C, e.bld === 'drydock' && wet.length ? wet : hs);
+    C.H[i] = UT.BLD[e.bld].hp; C.bld = { id: e.bld, i };
+  }
   // wardens land on the near side, spread out where there is room
   let spots = [];
   for (const need of [3, 2, 1]) {
@@ -950,7 +994,7 @@ UT.newCombat = o => {
   for (const t of e.start) put(t);
   if (has(C, 'flag')) put(UT.weighted(C, C.pool, p => p[1])[0]);
   const ms = monsters(C);
-  if (has(C, 'bell')) { const h = []; for (let i = 0; i < 64; i++) if (C.T[i] === HOUSE) h.push(i); UT.shuffle(C, h).slice(0, 2).forEach(i => { C.SH[i] = 1; }); }
+  if (has(C, 'bell')) { const h = []; for (let i = 0; i < 64; i++) if (C.T[i] === HOUSE) h.push(i); UT.shuffle(C, h).slice(0, 2).forEach(i => { for (const j of grpOf(C, i)) C.SH[j] = 1; }); }
   if (has(C, 'flint')) UT.pick(C, ms).burn = 1;
   if (has(C, 'tooth')) ms.slice().sort((a, b) => b.hp - a.hp)[0].crack = 1;
   C.draw = UT.shuffle(C, o.deck.map(c => ({ uid: C.nid++, id: c.id, up: c.up ? 1 : 0 })));
