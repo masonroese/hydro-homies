@@ -1,0 +1,38 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_DEV: /home/runner/android-dev
+      KEY_B64: ${{ secrets.UNDERTOW_KEY_B64 }}
+      KEY_PASS: ${{ secrets.UNDERTOW_KEY_PASS }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Set up the folders build.sh expects
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          mkdir -p "$ANDROID_DEV/jdk"
+          ln -s "$ANDROID_HOME" "$ANDROID_DEV/sdk"
+          ln -s "$JAVA_HOME" "$ANDROID_DEV/jdk/17"
+          if [ -n "$KEY_B64" ]; then
+            echo "$KEY_B64" | base64 -di > "$ANDROID_DEV/undertow-key.jks"
+            printf '%s' "$KEY_PASS" > "$ANDROID_DEV/undertow-key.pass"
+          else
+            echo "::warning::No signing key secret, so this build uses a throwaway key"
+          fi
+      - run: bash android/build.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: HydroHomies
+          path: android/HydroHomies.apk
+          if-no-files-found: error
