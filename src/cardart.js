@@ -174,9 +174,10 @@ A.cardArt = id => {
     const k = document.createElement('canvas'), d = Math.min(2.5, Math.max(1.5, window.devicePixelRatio || 1));
     k.width = 150 * d; k.height = 84 * d;
     const pc = c, pd = D; c = k.getContext('2d'); D = d; c.scale(d, d);
-    flag(id, UT.CARDS[id].a, 150, 84);
-    if (S[id]) S[id]();
-    c = pc; D = pd;
+    // Use the sprites drawn in code: the pixel sheets are image files, and from file:// (the Android app)
+    // a canvas holding one can't be exported, so toDataURL would throw and the hand would never draw.
+    const sprite = A.sprite; A.sprite = A.drawnSprite || sprite;
+    try { flag(id, UT.CARDS[id].a, 150, 84); if (S[id]) S[id](); } finally { A.sprite = sprite; c = pc; D = pd; }
     shots.set(id, k.toDataURL('image/png'));
   }
   return shots.get(id);
