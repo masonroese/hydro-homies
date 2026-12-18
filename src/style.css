@@ -148,7 +148,7 @@ p{margin:0}
 #foe li b{display:block;font:400 18px/1.15 var(--head);color:var(--enamel)}
 #foe li i{display:inline-block;min-width:17px;height:17px;border-radius:9px;background:#d8392b;color:#fffbe0;font:400 13px/18px var(--head);text-align:center}
 #foe li.none{opacity:.5}
-#banner{position:fixed;left:0;right:0;top:31%;text-align:center;font:700 clamp(44px,8vw,86px)/1 var(--head);pointer-events:none;z-index:15;opacity:0;color:var(--enamel);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill}
+#banner{position:fixed;left:0;right:0;top:31%;text-align:center;font:700 clamp(min(44px,10.4vw),8vw,86px)/1 var(--head);pointer-events:none;z-index:15;opacity:0;color:var(--enamel);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill}
 #banner.go{animation:ban 1.05s}
 #banner.bad{color:#ff8a6a}
 @keyframes ban{0%{opacity:0;transform:translateX(-70px)}16%,66%{opacity:1;transform:none}100%{opacity:0;transform:translateX(60px)}}

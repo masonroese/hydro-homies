@@ -555,7 +555,7 @@ async function finish() {
   B.ui.active = null; busy = true; B.ui.busy = true;
   const won = C.over === 'win';
   snd(won ? 'win' : 'lose');
-  B.banner(won ? (C.boss ? 'It sinks' : 'They turn back') : 'Lights out', won ? 'good' : 'bad');
+  B.banner(won ? (C.boss ? 'It sinks' : 'Successful defense!') : 'Lights out', won ? 'good' : 'bad');
   const c = C, n = node, had = R.st.bounties, rw = UT.finishFight(R, c, n);
   if (won) {
     R.pearls += rw.pearls; rw.bottleOpen = !!rw.bottle; rw.relicOpen = !!rw.relic;
