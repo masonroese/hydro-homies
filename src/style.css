@@ -136,6 +136,11 @@ p{margin:0}
 /* tooltip, banner, coach */
 #tip{position:fixed;z-index:200;width:max-content;max-width:268px;background:#07191d;border:2px solid var(--line);border-radius:8px;padding:9px 12px;font-size:15px;line-height:1.32;color:var(--foam);pointer-events:none;display:grid;gap:8px}
 #tip h4{margin:0;font:400 19px/1.1 var(--head);color:var(--enamel)}
+#foe{position:fixed;z-index:190;width:min(290px,calc(100vw - 16px));background:#07191d;border:2px solid var(--line);border-radius:8px;padding:11px 13px;font-size:15px;line-height:1.32;color:var(--foam);display:grid;gap:6px}
+#foe h4{margin:0;font:400 22px/1.1 var(--head);color:var(--enamel);grid-area:1/1}
+#foe .hp{font:400 19px/1.2 var(--head);color:#ff9a85;grid-area:1/1;justify-self:end}
+#foe p{margin:0}
+#foe em{font-style:normal;font-weight:700;color:var(--gold)}
 #banner{position:fixed;left:0;right:0;top:31%;text-align:center;font:700 clamp(44px,8vw,86px)/1 var(--head);pointer-events:none;z-index:15;opacity:0;color:var(--enamel);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill}
 #banner.go{animation:ban 1.05s}
 #banner.bad{color:#ff8a6a}

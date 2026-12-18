@@ -75,7 +75,11 @@ document.addEventListener('pointerover', e => {
   }
   if (TIPS[t.dataset.tip] && R) showTip(TIPS[t.dataset.tip](), t.getBoundingClientRect());
 });
-document.addEventListener('pointerdown', () => { SND.wake(); if (!tip.hidden) hideTip(); }, true);
+document.addEventListener('pointerdown', ev => {
+  SND.wake(); if (!tip.hidden) hideTip();
+  foeWas = foeId; closeFoe();   // any press closes the enemy card; pressing the same enemy again leaves it closed
+  if (ev.pointerType === 'touch' && !drag && C && R && R.scr.k === 'fight' && !busy) hover(null);
+}, true);
 
 // ---------- top bar
 function topbar() {
@@ -322,13 +326,13 @@ function hover(pt) {
   pushUI(); sidebar();
 }
 const cv = $('#cv');
-cv.addEventListener('pointermove', ev => { if (drag) return; lastHover = [ev.clientX, ev.clientY]; if (ev.pointerType !== 'touch' && C && R && R.scr.k === 'fight') hover(lastHover); });
-cv.addEventListener('pointerleave', () => { if (!drag) { lastHover = null; if (C && R && R.scr.k === 'fight') hover(null); } });
+cv.addEventListener('pointermove', ev => { if (drag || ev.pointerType === 'touch') return; lastHover = [ev.clientX, ev.clientY]; if (C && R && R.scr.k === 'fight') hover(lastHover); });
+cv.addEventListener('pointerleave', ev => { if (!drag && ev.pointerType !== 'touch') { lastHover = null; if (C && R && R.scr.k === 'fight') hover(null); } });
 let touchAt = '';
 cv.addEventListener('pointerup', ev => {
   if (drag || !C || !R || R.scr.k !== 'fight') return;
   if (busy) { B.rush(true); return; }
-  const pt = [ev.clientX, ev.clientY]; lastHover = pt;
+  const pt = [ev.clientX, ev.clientY]; lastHover = ev.pointerType === 'touch' ? null : pt;
   if (ev.button === 2) return cancel();
   if (sel || selBottle >= 0) {
     const r = resolve(...pt);
@@ -345,6 +349,8 @@ cv.addEventListener('pointerup', ev => {
   const b = p.body && UT.at(C, p.body[0], p.body[1]);
   if (b && b.side === 'w') return pickWarden(b.id);
   hover(pt);
+  const foe = w && w.side === 'e' ? w : b && b.side === 'e' ? b : null;
+  if (foe && foe.id !== foeWas) openFoe(foe);
 });
 cv.addEventListener('contextmenu', e => { e.preventDefault(); cancel(); });
 function cancel() { if (sel) select(sel); else if (selBottle >= 0) { selBottle = -1; pre = null; snd('ui'); update(); syncHover(); } touchAt = ''; }
@@ -362,7 +368,7 @@ async function act(f, move) {
   if (!ok) { snd('no'); update(); return; }
   if (!move || C.rng !== rng || C.revealed !== rev) undo = []; else undo.push(before);
   if (!UT.byId(C, active)) active = (UT.wardens(C)[0] || {}).id;
-  pre = null; hov = null; busy = true; touchAt = '';
+  pre = null; hov = null; busy = true; touchAt = ''; closeFoe();
   hand.className = ''; update(); drawHand(); if (C.hand.length >= n && C.revealed !== rev) { const l = $$('#hand .card').slice(-(C.revealed - rev)); l.forEach((e, i) => { e.classList.add('in'); e.style.animationDelay = i * 60 + 'ms'; }); snd('deal'); setTimeout(() => l.forEach(e => e.classList.remove('in')), 700); }
   B.ui.walkTo = null; B.ui.focus = null; B.ui.hover = null;
   await B.play(log);
@@ -422,9 +428,51 @@ function inspectUnit(u, d0) {
   if (st.length) h += `<p><em>${st.join(', ')}</em></p>`;
   inspect(h);
 }
+// The enemy card: click or tap a monster and it stays open beside it until the next press.
+let foeId = null, foeWas = null;
+const tiles = n => `${n} tile${n === 1 ? '' : 's'}`;
+const ATK = {
+  melee: () => 'hits the tile in front of it', tee: () => 'hits three tiles side by side in front of it',
+  shot: () => 'shoots in a straight line and hits the first thing in the way', charge: () => 'charges in a straight line, then hits and pushes the first thing in the way',
+  pull: () => 'hooks the first thing in a straight line and drags it in', beam: a => `hits everything in the next ${tiles(a.n)} in a line`,
+  lob: a => `lobs over anything in the way${a.splash ? ' and hits the tiles around the target too' : ''}`,
+  burst: () => 'hits all four tiles beside it', burst8: a => `hits all eight tiles around it${a.push ? ' and pushes' : ''}`,
+  cross: a => `hits ${tiles(a.n)} out in all four directions`, marks: () => 'slams the marked tiles', egg: () => 'lays an egg',
+  ward: a => `shields ${a.n} other monster${a.n === 1 ? '' : 's'}`, call: a => `calls ${a.n === 1 ? 'a' : a.n} ${a.n === 1 ? UT.E[a.type].n : (UT.E[a.type].n + 's').replace(/ys$/, 'ies')}`
+};
+function foeCard(u) {
+  const d = UT.E[u.type], row = (l, t) => `<p><em>${l}:</em> ${t}</p>`, it = u.intent;
+  let h = `<span class="hp">${u.hp}/${u.max}</span><h4>${d.n}</h4><p>${d.d}</p>`;
+  if (u.stun) h += row('This turn', 'stunned, so it won\'t attack.');
+  else if (it && ATK[it.k]) {
+    const o = UT.monsters(C).filter(m => m.intent && !m.stun).sort((a, b) => a.n - b.n), i = o.findIndex(m => m.id === u.id);
+    const acts = `acts ${['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][i] || 'later'}`, dmg = it.d && it.k !== 'egg' ? `${it.d} damage` : '';
+    // monsters with one attack already have it described above; the rest say which one is coming
+    h += row('This turn', d.atk ? `${dmg ? dmg + ', ' : ''}${acts}.` : `${ATK[it.k](it)}${dmg ? ` for ${dmg}` : ''}. It ${acts}.`);
+  }
+  h += row('Moves', d.mv ? `${tiles(d.mv)}${d.leap ? ', over anything' : ''}.` : 'never.');
+  if (u.heavy) h += row('Heavy', UT.KEY.heavy[1]);
+  if (u.fly) h += row('Floats', 'can\'t be swept away by water.');
+  if (u.armor) h += row('Armour', `attacks do ${u.armor} less. Collisions and fire get through.`);
+  for (const [k, l] of [['shield', 'Shielded'], ['burn', 'Burning'], ['crack', 'Cracked']]) if (u[k]) h += row(l, UT.KEY[k][1]);
+  return h;
+}
+function openFoe(u) {
+  const f = $('#foe'), b = cv.getBoundingClientRect(), [x, y] = B.screen(u.x, u.y);
+  foeId = u.id; inspect(null); f.innerHTML = foeCard(u); f.hidden = false; snd('ui');
+  const w = f.offsetWidth, h = f.offsetHeight, X = b.left + x, Y = b.top + y, g = 46;
+  // beside the monster if there's room, otherwise under or over it, so it stays in view
+  let l = X + g, t = Y - h / 2 - 20;
+  if (l + w > innerWidth - 8) l = X - g - w;
+  if (l < 8) { l = X - w / 2; t = Y + 26; if (t + h > innerHeight - 8) t = Y - 84 - h; }
+  f.style.left = Math.max(8, Math.min(innerWidth - w - 8, l)) + 'px'; f.style.top = Math.max(8, Math.min(innerHeight - h - 8, t)) + 'px';
+}
+function closeFoe() { foeId = null; $('#foe').hidden = true; }
+addEventListener('resize', () => closeFoe());
+
 function inspectAt(p) {
   const t = p.tile, b = (t && UT.at(C, t[0], t[1])) || (p.body && UT.at(C, p.body[0], p.body[1]));
-  if (b) return inspectUnit(b);
+  if (b) return b.id === foeId ? inspect(null) : inspectUnit(b);
   if (!t) return inspect(null);
   const i = ix(t[0], t[1]), T = C.T[i], s = C.spawns.find(q => q.x === t[0] && q.y === t[1]);
   if (s) return inspect(`<h3>Burrow</h3><p>${/^[AEIOU]/.test(UT.E[s.type].n) ? 'An' : 'A'} <em>${UT.E[s.type].n}</em> comes up when you end your turn. Stand something on it to stop it, for 1 damage.</p>`);
@@ -489,7 +537,7 @@ async function finish() {
 
 // ======================================================= screens
 function openScreen(cls) {
-  $('#fight').hidden = true; $('#coach').hidden = true; over.hidden = true; hideTip(); busy = false;
+  $('#fight').hidden = true; $('#coach').hidden = true; over.hidden = true; hideTip(); closeFoe(); busy = false;
   hud.hidden = !R; scr.hidden = false; scr.className = cls || 'dim'; scr.innerHTML = ''; scr.scrollTop = 0;
   SND.mood = R ? 'calm' : 'title'; if (R) { SND.act = R.act; B.act = R.act; } topbar();
 }
@@ -790,6 +838,7 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (!over.hidden) { if (k === 'escape' || k === 'm' && over.querySelector('.mapback')) { over.hidden = true; hideTip(); } return; }
   if (!R) return;
+  if (foeId != null) { closeFoe(); if (k === 'escape') return; }
   if (k === 'd') return $('#bDeck').click(); if (k === 'm') return $('#bMap').click();
   if (R.scr.k !== 'fight' || !C) { if (k === 'escape') settings(); return; }
   if (busy) { B.rush(true); return; }
