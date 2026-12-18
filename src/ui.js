@@ -244,9 +244,9 @@ function casterFor(c) {
   return UT.canPlay(C, c, u) && UT.targets(C, u, tg).length ? u : null;
 }
 function bestGlobal() { return casters()[0] || null; }
-// Pressing a card picks it and pressing it again puts it back, except a Power: nothing to aim, so the second press plays it.
+// Pressing a card picks it. Pressing it again plays it if there's nothing to aim, or puts it back if there is.
 function press(c) {
-  const u = !busy && sel && sel.uid === c.uid && CARDS[c.id].ty === 'P' && bestGlobal();
+  const u = !busy && sel && sel.uid === c.uid && curTg().k === 'self' && bestGlobal();
   if (u) commit({ u, t: { x: u.x, y: u.y } }); else select(c);
 }
 function select(c) {
@@ -417,6 +417,7 @@ function clickBottle(i) {
   }
   if (busy) return;
   sel = null; hand.className = ''; $$('#hand .card').forEach(e => e.classList.remove('sel'));
+  if (selBottle === i && curTg().k === 'self') { const u = bestGlobal(); if (u) return commit({ u, t: { x: u.x, y: u.y } }); }   // nothing to aim: the second press uses it
   selBottle = selBottle === i ? -1 : i; snd('pick'); pre = null;
   update();
 }
