@@ -222,7 +222,7 @@ function drawHand(deal) {
     if (sel && sel.uid === c.uid) e.classList.add('sel');
     e.classList.toggle('off', !casterFor(c));
     e.addEventListener('pointerdown', ev => grab(ev, c));
-    e.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.stopPropagation(); select(c); } });
+    e.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.stopPropagation(); press(c); } });
     hand.append(e);
   });
   hand.className = sel ? 'aim' : '';
@@ -244,6 +244,11 @@ function casterFor(c) {
   return UT.canPlay(C, c, u) && UT.targets(C, u, tg).length ? u : null;
 }
 function bestGlobal() { return casters()[0] || null; }
+// Pressing a card picks it and pressing it again puts it back, except a Power: nothing to aim, so the second press plays it.
+function press(c) {
+  const u = !busy && sel && sel.uid === c.uid && CARDS[c.id].ty === 'P' && bestGlobal();
+  if (u) commit({ u, t: { x: u.x, y: u.y } }); else select(c);
+}
 function select(c) {
   if (busy) return;
   if (sel && c && sel.uid === c.uid) c = null;
@@ -278,7 +283,7 @@ addEventListener('pointermove', ev => {
 addEventListener('pointerup', ev => {
   if (!drag || ev.pointerId !== drag.id) return;
   const d = drag; drag = null;
-  if (!d.moved) { select(d.c); return; }
+  if (!d.moved) { press(d.c); return; }
   const onHand = ev.clientY > innerHeight - (innerWidth >= 1000 ? 120 : 100);
   const t = onHand ? null : resolve(ev.clientX, ev.clientY);
   if (t) commit(t); else if (sel) { select(sel); }
@@ -842,7 +847,7 @@ addEventListener('keydown', e => {
   if (k === 'd') return $('#bDeck').click(); if (k === 'm') return $('#bMap').click();
   if (R.scr.k !== 'fight' || !C) { if (k === 'escape') settings(); return; }
   if (busy) { B.rush(true); return; }
-  if (k >= '1' && k <= '9' || k === '0') { const c = C.hand[k === '0' ? 9 : +k - 1]; if (c) select(c); }
+  if (k >= '1' && k <= '9' || k === '0') { const c = C.hand[k === '0' ? 9 : +k - 1]; if (c) press(c); }
   else if ('qwe'.includes(k) && k) { const t = UT.crewOf(R).w['qwe'.indexOf(k)], u = C.units.find(q => q.type === t); if (u) pickWarden(u.id); }
   else if (k === 'tab') { e.preventDefault(); const l = UT.wardens(C); pickWarden(l[(l.findIndex(u => u.id === active) + 1) % l.length].id); }
   else if (k === ' ') { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); endTurn(); }
