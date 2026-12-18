@@ -701,7 +701,7 @@ function startTurn(C, left, leak) {
     + (first && has(C, 'lantern') ? 1 : 0) + (first && has(C, 'jar') ? 1 : 0));
   for (const u of wardens(C)) u.moved = 0;
   ev(C, 'turn', { n: C.turn });
-  let n = 5 + (has(C, 'goldglass') ? 1 : 0) - (has(C, 'crate') ? 1 : 0) + (first && has(C, 'tobacco') ? 2 : 0) + (first && has(C, 'jar') ? 1 : 0);
+  let n = 4 + (has(C, 'goldglass') ? 1 : 0) - (has(C, 'crate') ? 1 : 0) + (first && has(C, 'tobacco') ? 2 : 0) + (first && has(C, 'jar') ? 1 : 0);
   if (!first && has(C, 'battery') && left === 0) n++;
   if (has(C, 'mirror') && C.st.ff > (C.ffSeen || 0)) { n++; C.energy++; }
   C.ffSeen = C.st.ff;
