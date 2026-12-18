@@ -56,7 +56,8 @@ p{margin:0}
 #side{position:fixed;right:14px;top:72px;width:216px;display:grid;gap:8px;z-index:8;pointer-events:none}
 #side>div{background:rgba(10,36,42,.9);border:2.5px solid var(--ink);border-radius:9px;padding:9px 12px;pointer-events:auto}
 #side>div:empty{display:none}
-#turnbox{display:block}
+#turnbox{display:block;cursor:pointer}
+#side>#turnbox:hover{background:var(--panel2)}
 #turnbox h2{font-size:27px;font-weight:400}
 #turnbox span{font-size:15px;color:var(--foam)}
 #goal{font-size:15px;color:var(--foam);position:relative;padding:0!important;justify-self:end}
@@ -141,6 +142,12 @@ p{margin:0}
 #foe .hp{font:400 19px/1.2 var(--head);color:#ff9a85;grid-area:1/1;justify-self:end}
 #foe p{margin:0}
 #foe em{font-style:normal;font-weight:700;color:var(--gold)}
+#foe ol{margin:2px 0 0;padding:0;list-style:none;counter-reset:st;display:grid;gap:8px}
+#foe li{counter-increment:st;position:relative;padding-left:26px}
+#foe li:before{content:counter(st) '.';position:absolute;left:0;font:400 19px/1.1 var(--head);color:var(--gold)}
+#foe li b{display:block;font:400 18px/1.15 var(--head);color:var(--enamel)}
+#foe li i{display:inline-block;min-width:17px;height:17px;border-radius:9px;background:#d8392b;color:#fffbe0;font:400 13px/18px var(--head);text-align:center}
+#foe li.none{opacity:.5}
 #banner{position:fixed;left:0;right:0;top:31%;text-align:center;font:700 clamp(44px,8vw,86px)/1 var(--head);pointer-events:none;z-index:15;opacity:0;color:var(--enamel);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill}
 #banner.go{animation:ban 1.05s}
 #banner.bad{color:#ff8a6a}

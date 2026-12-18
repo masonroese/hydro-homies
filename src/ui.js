@@ -474,6 +474,30 @@ function openFoe(u) {
   f.style.left = Math.max(8, Math.min(innerWidth - w - 8, l)) + 'px'; f.style.top = Math.max(8, Math.min(innerHeight - h - 8, t)) + 'px';
 }
 function closeFoe() { foeId = null; $('#foe').hidden = true; }
+// What ending the turn sets off, in the order the rules run it (resolve and endTurn in engine.js).
+// Steps with nothing to do this turn stay in the list, greyed out.
+function turnList() {
+  const ms = UT.monsters(C).sort((a, b) => a.n - b.n), acts = ms.filter(m => m.intent && !m.stun), burn = C.units.filter(u => u.burn), eggs = ms.filter(m => m.type === 'egg').length;
+  const e = C.env, last = !C.boss && C.turn >= C.limit, name = u => (UT.W[u.type] || UT.E[u.type] || UT.O[u.type]).n, L = [];
+  const step = (t, now, none) => L.push(`<li${now ? '' : ' class="none"'}><b>${t}</b><span>${now || none}</span></li>`);
+  step('Fire', burn.length && `Burning units take damage: ${burn.map(name).join(', ')}.`, 'Nothing is burning.');
+  if (e) step(e.rise ? 'Rising tide' : UT.WEATHER[e.k][0], e.k === 'lightning' ? 'Strikes the marked tiles for 3.' : e.k === 'gale' ? 'Wind pushes everything 1 tile.' : 'The marked tiles fall into the sea.');
+  step('Enemies act', acts.length && acts.map((m, i) => `<i>${i + 1}</i> ${name(m)}`).join('<br>'), 'No enemy has an action.');
+  step('Enemies emerge', C.spawns.length && `From the burrows: ${C.spawns.map(q => UT.E[q.type].n).join(', ')}. Anything standing on one blocks it and takes 1.`, 'No burrows on the shore.');
+  if (last) step('The battle ends', 'You held out. The shore is safe.');
+  else {
+    if (eggs) step('Eggs hatch', `${eggs === 1 ? 'The egg becomes a Fry' : 'Eggs become Fry'}.`);
+    step('Enemies move', 'They pick their next attacks and new burrows may open. Then it\'s your turn.');
+  }
+  return `<h4>When you end your turn</h4><ol>${L.join('')}</ol>`;
+}
+function openTurn() {
+  const f = $('#foe'), r = $('#turnbox').getBoundingClientRect();
+  foeId = 'turn'; inspect(null); f.innerHTML = turnList(); f.hidden = false; snd('ui');
+  f.style.left = Math.max(8, r.right - f.offsetWidth) + 'px'; f.style.top = Math.max(8, Math.min(innerHeight - f.offsetHeight - 8, r.bottom + 8)) + 'px';
+}
+$('#turnbox').addEventListener('click', () => { if (C && !busy && foeWas !== 'turn') openTurn(); });
+$('#turnbox').addEventListener('keydown', ev => { if (ev.key !== 'Enter') return; ev.stopPropagation(); if (foeId === 'turn') closeFoe(); else if (C && !busy) openTurn(); });
 addEventListener('resize', () => closeFoe());
 
 function inspectAt(p) {
