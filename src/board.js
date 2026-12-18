@@ -16,7 +16,7 @@ let V = null;                       // what is on screen right now
 let ground = null, groundKey = '';
 const parts = [], floats = [], fxs = [], tweens = [];
 let shake = 0, flashA = 0, flashC = '#fff';
-B.ui = { active: null, hover: null, moves: null, targets: null, dim: null, pre: null, fc: null, C: null, focus: null, busy: false, demo: false };
+B.ui = { active: null, hover: null, moves: null, targets: null, dim: null, pre: null, fc: null, C: null, focus: null, busy: false, lamp: null };   // lamp: {x, y, s} puts the lighthouse there instead of its corner
 B.act = 0; B.lit = 1;
 
 B.init = canvas => {
@@ -281,7 +281,7 @@ function backdrop() {
   // the lighthouse: the run's health, always in sight, except in a battle with a lighthouse on the board itself
   const onBoard = B.ui.C && B.ui.C.bld && B.ui.C.bld.id === 'lighthouse';
   if (!onBoard) {
-  const lx = B.ui.demo && W >= 1000 ? W * .5 : Math.max(54, W * .09), /* clear of the title */ ly = hz + 14, s = Math.min(1.5, Math.max(.8, H / 620)), ls = B.lit;
+  const L = B.ui.lamp, lx = L ? L.x : Math.max(54, W * .09), ly = L ? L.y : hz + 14, s = L ? L.s : Math.min(1.5, Math.max(.8, H / 620)), ls = B.lit;
   if (ls > 0) drawBeaconLight(lx, ly - 66 * s, s, ls);
   c.fillStyle = A.shade(P.far, -.35); c.beginPath(); c.moveTo(lx - 80 * s, ly + 10); c.quadraticCurveTo(lx - 50 * s, ly - 22 * s, lx - 10 * s, ly - 20 * s); c.quadraticCurveTo(lx + 36 * s, ly - 18 * s, lx + 92 * s, ly + 10); c.fill();
   c.save(); c.translate(lx, ly - 14 * s); c.scale(s, s);
@@ -401,7 +401,7 @@ function draw() {
   // where the active warden can go
   if (live && U.moves) for (const i of U.moves.keys()) { const x = i % 8, y = i >> 3; tileFill(x, y, V.T[i] === WATER ? 'rgba(120,200,255,.2)' : 'rgba(190,235,255,.42)', 'rgba(235,250,255,.75)', .84, 1.8); }
   // what the monsters will hit
-  if (C && !U.demo) {
+  if (C) {
     const st = live ? base : null;
     if (st) for (const u of UT.monsters(st)) {
       if (!u.intent || u.stun) continue;
@@ -557,7 +557,7 @@ function unit(v, live, F) {
   if (u.stun) { c.save(); c.translate(X, y - ((A.TOP[u.type] || 60) - 2) * s); c.scale(k, k); c.rotate(Math.sin(now * 3) * .12); fxProps(p => p.stars(0, 0)); c.restore(); }
   if (u.burn) { c.save(); c.translate(X + 13 * s * big, y - 2 * k); c.scale(k, k * (1 + Math.sin(now * 12 + v.ph) * .14)); fxProps(p => p.flame(0, 0, .8)); c.restore(); }
   if (u.shield) shieldAround(u.type, X, y, s);
-  if (v.a > .5 && !v.clip && !B.ui.demo) pips(v, X, y - (A.TOP[u.type] || 60) * s - (u.stun ? 15 * k : 5 * k), F, can);
+  if (v.a > .5 && !v.clip) pips(v, X, y - (A.TOP[u.type] || 60) * s - (u.stun ? 15 * k : 5 * k), F, can);
 }
 // Health: solid pips are what is left after the forecast, blinking ones are about to go.
 // Height of a unit's health bar above its tile point (as unit() places it), for previews drawn without the unit.

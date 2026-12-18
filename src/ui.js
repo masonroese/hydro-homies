@@ -21,7 +21,8 @@ const store = {
   set(k, v) { try { if (v === null) localStorage.removeItem('undertow.' + k); else localStorage.setItem('undertow.' + k, JSON.stringify(v)); } catch (e) { /* private window: play on without saving */ } }
 };
 const saveMeta = () => store.set('meta', meta);
-const save = () => { if (R) store.set('run', { R, C: R.scr.k === 'fight' ? C : null, turnStart: R.scr.k === 'fight' ? turnStart : null, rewound }); };
+// a dev mode run (R.dev) never touches the saved run, coins, objectives or records
+const save = () => { if (R && !R.dev) store.set('run', { R, C: R.scr.k === 'fight' ? C : null, turnStart: R.scr.k === 'fight' ? turnStart : null, rewound }); };
 
 // ---------- text
 const fmt = s => s.replace(/\{([^}]+)\}/g, (m, w) => `<b>${w}</b>`);
@@ -111,13 +112,16 @@ B.banner = (s, cls) => { const e = $('#banner'); e.textContent = s; e.className 
 function layout() {
   const w = innerWidth, h = innerHeight;
   if (!R || R.scr.k !== 'fight') {
-    if (!R) B.setArea(w >= 1000 ? { x: w * .4, y: h * .16, w: w * .59, h: h * .8 } : { x: 8, y: h * .27, w: w - 16, h: h * .42 });
+    // the title has nothing but the lighthouse behind it: beside the menu, or between logo and menu on a narrow screen
+    const t = $('#title'), side = t && t.querySelector('.lock').offsetWidth < w * .7;
+    if (t && side) B.ui.lamp = { x: w * .76, y: h * .74, s: Math.min(h / 155, w / 260) };
+    else if (t) { const top = t.querySelector('h1').getBoundingClientRect().bottom, end = t.querySelector('.menu').getBoundingClientRect().top; B.ui.lamp = { x: w / 2, y: end - 12, s: Math.max(.5, Math.min(3.4, (end - top - 24) / 92)) }; }
     return;
   }
   if (w >= 1000) B.setArea({ x: 150, y: 60, w: w - 300, h: h - 60 - (h < 640 ? 104 : 142) });
   else { const s = $('#side').getBoundingClientRect(), top = Math.max(120, s.top + Math.max(...['#turnbox', '#goal'].map(q => $(q).offsetHeight)) + 4); B.setArea({ x: 4, y: top, w: w - 8, h: h - top - 262 - ($('#coach').hidden ? 0 : $('#coach').offsetHeight + 2) }); }
 }
-addEventListener('resize', () => { B.resize(); layout(); if (R && R.scr.k === 'map') map(); if (C && !busy) drawHand(); });
+addEventListener('resize', () => { B.resize(); layout(); if (pages && pages.isConnected) pages.fit(); if (R && R.scr.k === 'map') map(); if (C && !busy) drawHand(); });
 
 // ======================================================= battle
 function startFight() {
@@ -127,14 +131,14 @@ function startFight() {
   openFight(true);
 }
 function openFight(fresh) {
-  hud.hidden = false; $('#fight').hidden = false; scr.hidden = true; over.hidden = true;
+  hud.hidden = false; $('#fight').hidden = false; scr.hidden = true; over.hidden = true; B.ui.lamp = null;
   scr.className = '';
   B.act = R.act; B.sync(C); B.shown = C.beacon;
   SND.act = R.act; SND.mood = node.k === 'boss' ? 'boss' : 'fight';
   undo = []; if (fresh || !turnStart) turnStart = pack();
   sel = null; selBottle = -1; busy = false;
   active = (UT.wardens(C)[0] || {}).id;
-  B.ui.demo = false; B.ui.busy = false; B.ui.C = C;
+  B.ui.busy = false; B.ui.C = C;
   topbar(); update(); layout(); drawHand(true);
   if (fresh) { B.banner(node.k === 'boss' ? UT.E[node.enc.start[0]].n : node.k === 'elite' ? UT.E[node.enc.start[0]].n : C.limit < 99 ? `Hold for ${C.limit} turns` : 'Fight', node.k === 'fight' ? 'good' : 'bad'); if (node.k === 'boss') snd('bell'); }
   coach(); save();
@@ -536,7 +540,7 @@ function brew(e) {
 function coachStep(e) {
   if (C && R && R.scr.k === 'fight' && selBottle >= 0 && !busy) return brew(e);
   e.className = '';
-  if (!C || R.scr.k !== 'fight' || meta.seen.coach || busy) { e.hidden = true; return; }
+  if (!C || R.scr.k !== 'fight' || meta.seen.coach || R.dev || busy) { e.hidden = true; return; }
   let s = STEPS.find(q => !meta.seen['c_' + q[0]]);
   while (s && s[2]()) { meta.seen['c_' + s[0]] = 1; s = STEPS.find(q => !meta.seen['c_' + q[0]]); }
   if (!s) { meta.seen.coach = 1; saveMeta(); e.hidden = true; return; }
@@ -557,7 +561,7 @@ async function finish() {
     R.pearls += rw.pearls; rw.bottleOpen = !!rw.bottle; rw.relicOpen = !!rw.relic;
     R.scr = n.k === 'boss' && R.act === 2 ? { k: 'end', won: 1 } : { k: 'reward', rw };
   } else R.scr = { k: 'end', won: 0, why: c.beacon <= 0 ? 'The Beacon went out.' : 'All three wardens are down.' };
-  const pay = UT.metaBattle(meta, R, c, n, won, R.st.bounties > had); if (rw) rw.earn = pay;
+  const pay = R.dev ? null : UT.metaBattle(meta, R, c, n, won, R.st.bounties > had); if (rw) rw.earn = pay;
   saveMeta(); save();
   const run = R; await new Promise(r => setTimeout(r, 1250));
   if (R !== run) return; // quit from the menu during the pause
@@ -569,7 +573,7 @@ async function finish() {
 function openScreen(cls) {
   $('#fight').hidden = true; $('#coach').hidden = true; over.hidden = true; hideTip(); closeFoe(); busy = false;
   hud.hidden = !R; scr.hidden = false; scr.className = cls || 'dim'; scr.innerHTML = ''; scr.scrollTop = 0;
-  SND.mood = R ? 'calm' : 'title'; if (R) { SND.act = R.act; B.act = R.act; } topbar();
+  B.ui.lamp = null; SND.mood = R ? 'calm' : 'title'; if (R) { SND.act = R.act; B.act = R.act; } topbar();
 }
 const ask = (title, text, btns) => {
   over.hidden = false; over.innerHTML = '';
@@ -607,17 +611,39 @@ function chooseCard(kind, done) {
 }
 
 // ---------- title
-function demoBoard() {
-  const d = UT.newRun('breakwater', 0, 7); const C0 = UT.newCombat({ seed: 41, crew: ['bosun', 'harpooner', 'keeper'], deck: d.deck, relics: [], beacon: 12, maxBeacon: 12, enc: { kind: 'fight', start: ['nipper', 'spitter', 'puffer', 'urchin'], pool: [['nipper', 1]], perTurn: 1, houses: 8 } });
-  B.act = 0; B.lit = 1; B.sync(C0); Object.assign(B.ui, { demo: true, busy: true, C: null, active: null, targets: null, moves: null, pre: null, fc: null, hover: null, focus: null, walkTo: null });
-}
 function title() {
-  R = null; C = null; openScreen('full'); hud.hidden = true; demoBoard(); layout();
-  const sv = store.get('run'), t = el('', '<div class="lock"><h1><span>Hydro</span> <span>Homies</span></h1><div class="menu"></div></div>'); t.id = 'title';
+  R = null; C = null; openScreen('full'); hud.hidden = true; B.clear(); B.act = 0; B.lit = 1;
+  Object.assign(B.ui, { busy: true, C: null, active: null, targets: null, moves: null, pre: null, fc: null, hover: null, focus: null, walkTo: null });
+  const sv = store.get('run'), t = el('', '<div class="lock"><h1><img src="src/title.webp" width="1280" height="497" alt="Hydro Homies"></h1><div class="menu"></div></div>'); t.id = 'title';
   const m = t.querySelector('.menu'), add = (l, f, cls) => { const b = el('btn ' + (cls || ''), l, 'button'); b.onclick = () => { SND.wake(); snd('ui'); f(); }; m.append(b); };
   if (sv && sv.R && sv.R.v === 1) { add('Continue', () => resume(sv), 'red'); add('New run', () => ask('Start over?', 'Your run in progress will be lost.', [['Start a new run', crewSelect], ['Keep it', null, 'ghost']])); } else add('New run', crewSelect, 'red');
-  add(`Objectives ${coinChip(meta.coins)}`, objectives, 'ghost'); add('How to play', how, 'ghost'); add('Settings', settings, 'ghost');
-  const f = el('foot', meta.runs ? `${plural(meta.runs, 'run')}, ${plural(meta.wins, 'win')}<br>Best score ${meta.best}` : ''); t.append(f); scr.append(t);
+  add(`Objectives ${coinChip(meta.coins)}`, objectives, 'ghost'); add('How to play', how, 'ghost'); add('Settings', settings, 'ghost'); add('Dev mode', devMode, 'ghost');
+  const f = el('foot', meta.runs ? `${plural(meta.runs, 'run')}, ${plural(meta.wins, 'win')}<br>Best score ${meta.best}` : ''); t.append(f); scr.append(t); layout();
+}
+// Dev mode: jump straight to any boss, elite or shop with the gear a run would have by then.
+let devCrew = 'breakwater', devStorm = 0;
+function devMode() {
+  R = null; C = null; openScreen('dim'); B.clear();
+  const s = el('sheet devsheet', '<h1>Dev mode</h1><p class="sub">Start with a deck and relics to suit that point of a run. Nothing here is saved.</p>');
+  const crews = el('row devcrews'), st = el('storm'), dn = el('', '−', 'button'), tx = el(''), up = el('', '+', 'button');
+  for (const c of UT.CREWS) { const b = el('btn small', c.n.replace('The ', ''), 'button'), on = () => { for (const q of crews.children) q.setAttribute('aria-pressed', q === b); }; b.onclick = () => { devCrew = c.id; snd('pick'); on(); }; crews.append(b); if (c.id === devCrew) on(); else b.setAttribute('aria-pressed', false); }
+  const show = () => { tx.innerHTML = `<b>Storm level ${devStorm}</b>${UT.STORM[devStorm]}`; dn.disabled = !devStorm; up.disabled = devStorm > 4; };
+  dn.setAttribute('aria-label', 'Easier'); up.setAttribute('aria-label', 'Harder'); dn.onclick = () => { devStorm--; snd('ui'); show(); }; up.onclick = () => { devStorm++; snd('ui'); show(); }; show(); st.append(dn, tx, up);
+  const box = el('devacts'), items = [];
+  UT.ACTS.forEach((a, act) => {
+    const g = el('devgo'), go = (name, kind, what, foe) => {
+      const b = el('loot', `<div><b>${name}</b><span>${kind}</span></div>`, 'button');
+      b.prepend(foe ? A.portrait(foe, 64, 58, .5, 0) : Object.assign(new Image(), { src: img('m', 'shop'), alt: '' }));
+      b.onclick = () => { const d = UT.devRun(devCrew, devStorm, act, what, what === 'elite' ? foe : null, (Math.random() * 2 ** 31) | 0); R = d.R; R.st.t0 = Date.now(); snd('ui'); enter(d.node); };
+      g.append(b);
+    };
+    go(UT.E[a.boss].n, 'Boss', 'boss', a.boss);
+    for (const id of UT.ELITES[act]) go(UT.E[id].n, 'Elite', 'elite', id);
+    go('The Chandler', 'Shop', 'shop');
+    const q = el('devact'); q.append(el('', `Coast ${act + 1}: ${a.n}`, 'h2'), g); items.push(q);
+  });
+  const bk = el('btn ghost', 'Back', 'button'); bk.onclick = () => { snd('ui'); title(); };
+  const pg = pager(scr, box, items); s.append(crews, st, box, pg, bk); scr.append(s); pg.fit();
 }
 function resume(sv) {
   R = sv.R; node = R.row >= 0 ? UT.nodeAt(R, R.row, R.col) : null; rewound = !!sv.rewound;
@@ -639,7 +665,8 @@ function settings() {
   tog('Sound', 'sound', applySet); tog('Music', 'music', applySet); tog('Animation speed', 'speed', applySet); tog('Fewer effects', 'calm', applySet);
   const add = (l, f, cls) => { const b = el('btn ' + (cls || 'ghost'), l, 'button'); b.onclick = () => { snd('ui'); f(); }; g.append(b); };
   add('How to play', how);
-  if (R && R.scr.k !== 'end') { add('Save and quit to title', () => { save(); over.hidden = true; title(); }); add('Abandon run', () => ask('Abandon this run?', 'It ends here and counts as a loss.', [['Keep going'], ['Abandon', () => { R.scr = { k: 'end', won: 0, why: 'You let the lamp go out.' }; endRun(); }, 'ghost']])); }
+  if (R && R.dev) { add('Back to dev mode', () => { over.hidden = true; devMode(); }); add('Quit to title', () => { over.hidden = true; title(); }); }
+  else if (R && R.scr.k !== 'end') { add('Save and quit to title', () => { save(); over.hidden = true; title(); }); add('Abandon run', () => ask('Abandon this run?', 'It ends here and counts as a loss.', [['Keep going'], ['Abandon', () => { R.scr = { k: 'end', won: 0, why: 'You let the lamp go out.' }; endRun(); }, 'ghost']])); }
   add('Close', () => { over.hidden = true; }, 'red');
   s.append(g); if (R) s.append(el('sub', `Seed ${R.seed >>> 0}, storm level ${R.storm}`));
   // CC-BY 4.0 asks for this credit wherever the sounds ship
@@ -694,15 +721,46 @@ function crewSelect() {
   draw(); act.append(bk); if (meta.storm) act.append(st); act.append(go); s.append(top, g, box, act); scr.append(s);
 }
 
+// ---------- pages
+// Splits items over as many pages as it takes for host (the screen they are on) not to scroll. Returns the
+// row of page buttons to add to the sheet; call .fit() on it once everything is on screen. Swiping turns pages too.
+let pages = null;
+function pager(host, box, items) {
+  const r = el('pager'), bk = el('btn small', '‹', 'button'), tx = el(''), nx = el('btn small', '›', 'button');
+  let starts = [0], p = 0, x0 = null;
+  bk.setAttribute('aria-label', 'Previous page'); nx.setAttribute('aria-label', 'Next page');
+  const show = () => { box.replaceChildren(...items.slice(starts[p], starts[p + 1])); tx.textContent = `Page ${p + 1} of ${starts.length}`; bk.disabled = !p; nx.disabled = p === starts.length - 1; };
+  const turn = d => { if (!starts[p + d] && p + d !== 0) return; p += d; snd('ui'); hideTip(); show(); };
+  bk.onclick = () => turn(-1); nx.onclick = () => turn(1); r.append(bk, tx, nx);
+  box.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  box.addEventListener('touchend', e => { const d = x0 === null ? 0 : e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 50) turn(d > 0 ? -1 : 1); });
+  const over = () => host.scrollHeight > host.clientHeight + 1;
+  r.fit = () => {
+    const keep = starts[p]; let tall = 0;
+    box.style.minHeight = ''; box.replaceChildren(...items); r.hidden = true; starts = [0];
+    if (over()) {
+      r.hidden = false; const cols = getComputedStyle(box).gridTemplateColumns.split(' ').length;
+      for (let i = 0; i < items.length;) {
+        box.replaceChildren(); let j = i;
+        while (j < items.length) { box.append(...items.slice(j, j + cols)); if (over() && j > i) { items.slice(j, j + cols).forEach(q => q.remove()); break; } j += cols; }
+        tall = Math.max(tall, box.offsetHeight); i = j; if (i < items.length) starts.push(i);
+      }
+      box.style.minHeight = tall + 'px';   // the buttons stay put on a short last page
+    }
+    p = 0; while (starts[p + 1] <= keep) p++; show();
+  };
+  pages = r; return r;
+}
+
 // ---------- objectives
 function objectives() {
   over.hidden = false; over.innerHTML = ''; over.scrollTop = 0; hideTip();
-  const n = UT.OBJ.filter(o => meta.done[o.id]).length, s = el('sheet', `<h1>Objectives</h1><div class="earnrow">${coinChip(meta.coins)}<span>${n} of ${UT.OBJ.length} done. Finishing a run pays ${UT.COIN.win} coins, plus ${UT.COIN.storm} for each storm level. Every bounty pays ${UT.COIN.bounty}.</span></div>`), g = el('objs');
+  const n = UT.OBJ.filter(o => meta.done[o.id]).length, s = el('sheet', `<h1>Objectives</h1><div class="earnrow">${coinChip(meta.coins)}<span>${n} of ${UT.OBJ.length} done. Finishing a run pays ${UT.COIN.win} coins, plus ${UT.COIN.storm} for each storm level. Every bounty pays ${UT.COIN.bounty}.</span></div>`), g = el('objs'), items = [];
   for (const o of UT.OBJ.slice().sort((a, b) => (meta.done[a.id] || 0) - (meta.done[b.id] || 0))) {
     const [a, z] = o.f(meta.ct), dn = meta.done[o.id];
-    g.append(el('obj' + (dn ? ' done' : ''), `<div><b>${o.n}</b><span>${o.d}</span>${!dn && z > 1 ? `<div class="bar"><i style="width:${a / z * 100}%"></i></div>` : ''}</div><div class="pay">${dn ? `<img src="${img('m', 'tick')}" alt="Done">` : `${coinChip(o.coins)}${z > 1 ? `<small>${a} / ${z}</small>` : ''}`}</div>`));
+    items.push(el('obj' + (dn ? ' done' : ''), `<div><b>${o.n}</b><span>${o.d}</span>${!dn && z > 1 ? `<div class="bar"><i style="width:${a / z * 100}%"></i></div>` : ''}</div><div class="pay">${dn ? `<img src="${img('m', 'tick')}" alt="Done">` : `${coinChip(o.coins)}${z > 1 ? `<small>${a} / ${z}</small>` : ''}`}</div>`));
   }
-  const b = el('btn red', 'Close', 'button'); b.onclick = () => { over.hidden = true; snd('ui'); }; s.append(g, b); over.append(s);
+  const b = el('btn red', 'Close', 'button'); b.onclick = () => { over.hidden = true; snd('ui'); }; const pg = pager(over, g, items); s.append(g, pg, b); over.append(s); pg.fit();
 }
 const doneList = ids => ids.map(id => `<div class="obj new"><div><b>${UT.OBJBY[id].n}</b><span>${UT.OBJBY[id].d}</span></div><div class="pay">${coinChip('+' + UT.OBJBY[id].coins)}</div></div>`).join('');
 
@@ -883,20 +941,21 @@ function event() {
 // ---------- the end
 function endRun() {
   const won = R.scr.won, sc = UT.score(R, won); openScreen('dim'); hud.hidden = true; B.clear(); B.lit = won ? 1 : 0;
-  if (!R.scr.counted) { R.scr.counted = 1; meta.best = Math.max(meta.best, sc); if (won) { meta.wins++; if (R.storm >= meta.storm && meta.storm < 5) { meta.storm++; R.scr.unlocked = meta.storm; } UT.metaRun(meta, R); } saveMeta(); }
-  store.set('run', null);
+  if (!R.dev && !R.scr.counted) { R.scr.counted = 1; meta.best = Math.max(meta.best, sc); if (won) { meta.wins++; if (R.storm >= meta.storm && meta.storm < 5) { meta.storm++; R.scr.unlocked = meta.storm; } UT.metaRun(meta, R); } saveMeta(); }
+  if (!R.dev) store.set('run', null);
   const mins = Math.max(1, Math.round((Date.now() - R.st.t0) / 60000));
   const s = el('sheet', `<h1>${won ? 'The lamp stays lit' : 'The coast goes dark'}</h1><p class="sub">${won ? 'Old Mother Low slides back over the edge of the shelf, and the whole sea seems to breathe out. By morning there are fishing boats.' : `${R.scr.why} You made it to ${UT.ACTS[R.act].n.replace('The', 'the')}. Somewhere up the beach, someone is already drying out the matches.`}</p>`);
   s.append(el('stats', [['Score', sc], ['Battles', R.st.fights], ['Monsters', R.st.kills], ['Swept away', R.st.swept], ['Houses hit', R.st.houses], ['Bounties', R.st.bounties], ['Minutes', mins]].map(([l, v]) => `<div><b>${v}</b>${l}</div>`).join('')));
   const E = R.earn || { win: 0, bounty: 0, done: [] }, ob = E.done.reduce((a, id) => a + UT.OBJBY[id].coins, 0), all = E.win + E.bounty + ob;
-  s.append(el('earnrow', `${coinChip('+' + all)}<span>${all ? [E.win && `${E.win} for finishing`, E.bounty && `${E.bounty} from bounties`, ob && `${ob} from objectives`].filter(Boolean).join(', ') + '.' : 'No coins this time. Bounties and objectives pay even when a run goes under.'} You have ${meta.coins}.</span>`));
+  if (R.dev) s.append(el('sub', 'Dev mode: nothing from this run is saved.'));
+  else s.append(el('earnrow', `${coinChip('+' + all)}<span>${all ? [E.win && `${E.win} for finishing`, E.bounty && `${E.bounty} from bounties`, ob && `${ob} from objectives`].filter(Boolean).join(', ') + '.' : 'No coins this time. Bounties and objectives pay even when a run goes under.'} You have ${meta.coins}.</span>`));
   if (E.done.length) s.append(el('objs got', doneList(E.done)));
   const buy = UT.CREWS.find(q => !UT.hasCrew(meta, q.id) && q.price <= meta.coins);
-  if (buy) s.append(el('sub', `You can afford a new crew: ${buy.n}.`));
+  if (buy && !R.dev) s.append(el('sub', `You can afford a new crew: ${buy.n}.`));
   if (R.scr.unlocked) s.append(el('sub', `Storm level ${R.scr.unlocked} unlocked: ${UT.STORM[R.scr.unlocked].toLowerCase()}.`));
   const rl = el('row', R.relics.map(r => `<img src="${img('r', r)}" width="44" height="44" alt="${RELICS[r].n}" data-relic="${r}">`).join('')); rl.style.gap = '4px';
-  const r = el('row'), a = el('btn red', 'New run', 'button'), d = el('btn', 'See the deck', 'button'), t = el('btn ghost', 'Title', 'button'), keep = R;
-  a.onclick = () => { snd('ui'); R = null; crewSelect(); }; d.onclick = () => showCards('Final deck', order(keep.deck), plural(keep.deck.length, 'card')); t.onclick = () => { snd('ui'); title(); };
+  const r = el('row'), a = el('btn red', R.dev ? 'Dev mode' : 'New run', 'button'), d = el('btn', 'See the deck', 'button'), t = el('btn ghost', 'Title', 'button'), keep = R;
+  a.onclick = () => { snd('ui'); R = null; if (keep.dev) devMode(); else crewSelect(); }; d.onclick = () => showCards('Final deck', order(keep.deck), plural(keep.deck.length, 'card')); t.onclick = () => { snd('ui'); title(); };
   r.append(a, d, t); s.append(rl, r); scr.append(s);
 }
 
@@ -921,7 +980,7 @@ addEventListener('keydown', e => {
 // The phone's Back button. Returns false when there is nowhere left to go back to.
 UT.back = () => {
   if (!over.hidden) { over.hidden = true; hideTip(); return true; }
-  if (!R) { if (scr.querySelector('.crewsheet')) { title(); return true; } return false; }
+  if (!R) { if (scr.querySelector('.crewsheet, .devsheet')) { title(); return true; } return false; }
   if (R.scr.k === 'fight' && C && (sel || selBottle >= 0)) { cancel(); return true; }
   if (R.scr.k === 'end') { title(); return true; }
   if (!busy) settings();

@@ -192,5 +192,39 @@ UT.rollEvent = R => {
   const id = UT.pick(R, l); R.seenEvents.push(id);
   return id;
 };
+// ---------- dev mode
+// A run that has just reached a boss, elite or shop. It walks a real map up to there, taking each stop's
+// rewards by the game's own rules but fighting nothing, so the deck and gear suit that point of a run.
+// Returns the run and the node to enter next. what: 'boss', 'elite' or 'shop'; foe: which elite.
+UT.devRun = (crew, storm, act, what, foe, seed) => {
+  const R = UT.newRun(crew, storm, seed); R.dev = 1;
+  const route = n => { const l = [n]; while (l[0].r > 0) l.unshift(UT.pick(R, l[0].r >= UT.ROWS ? R.map.nodes[UT.ROWS - 1].filter(Boolean) : R.map.nodes[l[0].r - 1].filter(p => p && p.to.includes(l[0].c)))); return l; };
+  const stop = n => {
+    R.row = n.r; R.col = n.c; R.path.push([n.r, n.c]);
+    if (n.enc) {
+      const rw = UT.finishFight(R, { over: 'win', beacon: R.beacon, turn: 5, fallen: [], st: { kills: 0, swept: 0, house: 1, pearls: 0 } }, { k: n.k });
+      R.pearls += rw.pearls;
+      if (rw.relic) UT.addRelic(R, rw.relic);
+      if (rw.bottle) UT.giveBottle(R, R, rw.bottle);
+      const worth = c => 'bcur'.indexOf(UT.CARDS[c.id].r) + UT.rnd(R) * 3, c = rw.cards.map(c => [worth(c), c]).sort((a, b) => b[0] - a[0])[0][1];
+      if (R.deck.length < 20 || UT.rnd(R) < .4) UT.addCard(R, c.id, c.up);
+      if (n.k === 'boss') { UT.addRelic(R, rw.choose[0]); UT.nextAct(R); }
+    } else if (n.k === 'rest') UT.upgradeRandom(R, R, 1);
+    else if (n.k === 'chest') UT.giveRelic(R, R);
+    else if (n.k === 'event') R.pearls += 30;
+    else if (n.k === 'shop') {
+      const s = UT.makeShop(R), q = s.relics.sort((a, b) => a.p - b.p)[0], rm = R.deck.find(c => UT.CARDS[c.id].r === 'b' && !c.up);
+      if (R.pearls >= q.p) { R.pearls -= q.p; UT.addRelic(R, q.id); }
+      if (rm && R.pearls >= UT.removePrice(R)) { R.pearls -= UT.removePrice(R); R.removals++; UT.removeCard(R, rm.cid); }
+      for (const c of s.cards) if (R.pearls >= c.p && UT.rnd(R) < .5) { R.pearls -= c.p; UT.addCard(R, c.id); }
+    }
+  };
+  while (R.act < act) route(R.map.boss).forEach(stop);
+  const n = what === 'boss' ? R.map.boss : UT.pick(R, R.map.nodes.flat().filter(q => q && q.k === what));
+  route(n).slice(0, -1).forEach(stop);
+  if (foe) n.enc.start[0] = foe;
+  R.beacon = R.maxBeacon;
+  return { R, node: n };
+};
 UT.score = (R, won) => R.act * 100 + Math.max(0, R.row + 1) * 8 + R.st.kills * 2 + R.st.bounties * 10 + R.st.flawless * 10 + (won ? 200 + R.beacon * 10 : 0) + R.storm * 50;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

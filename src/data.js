@@ -249,7 +249,7 @@ const POOL = [
   [['nipper', 2], ['spitter', 2], ['urchin', 2], ['skipper', 2], ['puffer', 3], ['hermit', 2], ['jelly', 3], ['eel', 3], ['sawfish', 2], ['kelper', 2], ['conch', 1]],
   [['skipper', 2], ['urchin', 2], ['hermit', 2], ['jelly', 2], ['eel', 3], ['sawfish', 2], ['angler', 3], ['worm', 3], ['brood', 2], ['kelper', 2], ['conch', 1.5]]
 ];
-const ELITES = [['oldpincers', 'matron'], ['stormray', 'gulper'], ['ironsaw', 'choir']];
+const ELITES = UT.ELITES = [['oldpincers', 'matron'], ['stormray', 'gulper'], ['ironsaw', 'choir']];
 // Tuned with tools/sim.js. Storm is the difficulty level, 0 to 5.
 UT.encounter = (R, kind, row, S) => {
   const a = R.act, pool = POOL[a], st = R.storm;
