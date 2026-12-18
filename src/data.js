@@ -1,4 +1,4 @@
-// Hydro Homies: wardens, monsters, relics, bottles, encounters, events.
+// Hydro Homies: divers, monsters, relics, bottles, encounters, events.
 (function (G) {
 'use strict';
 const UT = G.UT = G.UT || {};
@@ -7,13 +7,13 @@ UT.KEY = {
   push: ['Push', 'Move a unit in a straight line. If something is in the way they collide and both take 1. Land creatures pushed into the sea are swept away for good.'],
   pull: ['Pull', 'A push toward you. The same collisions and the same sea.'],
   collision: ['Collision', 'A pushed unit that hits a house, rock or another unit takes 1, and so does what it hit. Houses too.'],
-  shock: ['Shock', 'Hits the target and jumps to everything touching it, edge to edge, again and again. Wardens included. The warden using it and houses are safe.'],
-  burn: ['Burn', 'Burning units take 1 when you end your turn. Monsters burn until they die; wardens put themselves out after one hit.'],
+  shock: ['Shock', 'Hits the target and jumps to everything touching it, edge to edge, again and again. Divers included. The diver using it and houses are safe.'],
+  burn: ['Burn', 'Burning units take 1 when you end your turn. Monsters burn until they die; divers put themselves out after one hit.'],
   ignite: ['Ignite', 'Sets a tile on fire for 3 turns and whatever stands on it or enters it starts to Burn. Houses are stone and don\'t catch. Water puts it out.'],
   shield: ['Shield', 'Blocks the next damage completely, however big. Stays until used.'],
   stun: ['Stun', 'A stunned monster loses the attack it is about to make. Bosses can only be stunned once.'],
   crack: ['Crack', 'A cracked monster takes 1 more from every single hit, for the rest of the battle.'],
-  swept: ['Swept away', 'A land creature in deep water is gone, whatever its health. Wardens are divers: they can stand in water but can\'t use Attacks there.'],
+  swept: ['Swept away', 'A land creature in deep water is gone, whatever its health. Your divers can stand in water but can\'t use Attacks there.'],
   spent: ['Spent', 'Leaves your deck until the battle is over.'],
   lob: ['Lob', 'Hits a tile at least 2 away in a straight line, over anything in between.'],
   beacon: ['Beacon', 'Your life. Every point of damage to a house dims it by 1. At 0 the coast goes dark and the run ends.'],
@@ -21,7 +21,7 @@ UT.KEY = {
 };
 UT.KEYALIAS = { pushes: 'push', pushed: 'push', collisions: 'collision', shocks: 'shock', burning: 'burn', ignites: 'ignite', shields: 'shield', pulls: 'pull' };
 
-// ---------- wardens
+// ---------- divers
 UT.W = {
   bosun: { n: 'Bosun', hp: 4, mv: 3, t: 'Heavy Hands', d: 'Monsters take +1 from collisions caused by cards Bosun plays.' },
   harpooner: { n: 'Harpooner', hp: 3, mv: 4, t: 'Long Eye', d: 'Attacks Harpooner plays deal +1 to targets 3 or more tiles away.' },
@@ -45,7 +45,7 @@ UT.W = {
   bugler: { n: 'Bugler', hp: 3, mv: 4, t: 'Fanfare', d: 'Gains a Shield after the first card Bugler plays each turn.' },
   piper: { n: 'Piper', hp: 3, mv: 3, t: 'Second Verse', d: 'The first Skill Piper plays each turn draws 1.' },
   bulkhead: { n: 'Bulkhead', hp: 6, mv: 2, t: 'Stands in the Door', d: 'When a house beside Bulkhead would be damaged, Bulkhead takes it instead.' },
-  rivet: { n: 'Rivet', hp: 4, mv: 3, t: 'Running Repairs', d: 'The first Skill Rivet plays each turn repairs 1 on your most damaged warden.' },
+  rivet: { n: 'Rivet', hp: 4, mv: 3, t: 'Running Repairs', d: 'The first Skill Rivet plays each turn repairs 1 on your most damaged diver.' },
   anchor: { n: 'Anchor', hp: 5, mv: 2, t: 'Spiked Hull', d: 'Monsters that hit Anchor take 2.' }
 };
 UT.CREWS = [
@@ -123,7 +123,7 @@ UT.E = {
     } },
   tentacle: { n: 'Tentacle', hp: 3, mv: 0, heavy: 1, small: 1, atk: { k: 'beam', n: 4, d: 1 }, d: 'Heavy. Comes down across four tiles in a line.' }
 };
-// Marks a set of tiles, favouring houses and wardens that are there right now.
+// Marks a set of tiles, favouring houses and divers that are there right now.
 function marks(C, u, n, d) {
   const h = [], w = UT.wardens(C).map(q => [q.x, q.y]), c = UT.claimed(C);
   for (let i = 0; i < 64; i++) if (C.T[i] === UT.HOUSE && !c[i]) h.push([i % 8, (i / 8) | 0]);
@@ -160,9 +160,9 @@ UT.RELICS = {
   buckets: { n: 'Sand Buckets', r: 's', d: 'Blasts don\'t hurt houses.' },
   mirror: { n: 'Cracked Mirror', r: 's', d: 'If monsters have hit each other since your last turn, start with 1 extra energy and card.' },
   metronome: { n: 'Metronome', r: 's', d: 'The fourth card you play each turn draws 2.' },
-  boiler: { n: 'Boiler Plate', r: 's', d: 'On odd turns, your warden with the least health gains a Shield.' },
+  boiler: { n: 'Boiler Plate', r: 's', d: 'On odd turns, your diver with the least health gains a Shield.' },
   // common
-  oilskin: { n: 'Oilskin Coats', r: 'c', d: 'Wardens start every battle with a Shield.' },
+  oilskin: { n: 'Oilskin Coats', r: 'c', d: 'Divers start every battle with a Shield.' },
   lantern: { n: 'Storm Lantern', r: 'c', d: 'Start every battle with 1 extra energy.' },
   tobacco: { n: 'Plug of Tobacco', r: 'c', d: 'Draw 2 extra cards on the first turn of each battle.' },
   tar: { n: 'Tar Pot', r: 'c', d: 'The first hit on a house each battle does nothing.' },
@@ -170,15 +170,15 @@ UT.RELICS = {
   purse: { n: 'Oilcloth Purse', r: 'c', d: 'Battles pay a third more pearls.' },
   tooth: { n: 'Shark Tooth', r: 'c', d: 'The toughest monster starts every battle Cracked.' },
   flint: { n: 'Flint and Steel', r: 'c', d: 'A random monster starts every battle burning.' },
-  limpet: { n: 'Limpet Boots', r: 'c', d: 'Wardens who block a burrow take no damage, and seal it for good.' },
+  limpet: { n: 'Limpet Boots', r: 'c', d: 'Divers who block a burrow take no damage, and seal it for good.' },
   hammock: { n: 'Good Hammock', r: 'c', d: 'Resting restores 2 more Beacon.' },
-  cork: { n: 'Cork Vests', r: 'c', d: 'Wardens can use Attacks while standing in water.' },
-  boots: { n: 'Rubber Boots', r: 'c', d: 'Your wardens are immune to Shock.' },
-  asbestos: { n: 'Asbestos Gloves', r: 'c', d: 'Your wardens can\'t Burn.' },
+  cork: { n: 'Cork Vests', r: 'c', d: 'Divers can use Attacks while standing in water.' },
+  boots: { n: 'Rubber Boots', r: 'c', d: 'Your divers are immune to Shock.' },
+  asbestos: { n: 'Asbestos Gloves', r: 'c', d: 'Your divers can\'t Burn.' },
   // uncommon
-  sprung: { n: 'Sprung Boots', r: 'u', d: 'Wardens walk 1 tile further.' },
+  sprung: { n: 'Sprung Boots', r: 'u', d: 'Divers walk 1 tile further.' },
   whet: { n: 'Whetstone', r: 'u', d: 'Your first Attack each turn deals +1.' },
-  plates: { n: 'Riveted Plates', r: 'u', d: 'Wardens have 1 more health.' },
+  plates: { n: 'Riveted Plates', r: 'u', d: 'Divers have 1 more health.' },
   battery: { n: 'Eel Battery', r: 'u', d: 'If you end a turn with no energy left, draw 1 extra next turn.' },
   tally: { n: 'Tally Stick', r: 'u', d: 'Every sixth card you play in a battle gives 1 energy.' },
   crate2: { n: 'Padded Crate', r: 'u', d: 'Carry 2 more bottles.' },
@@ -193,7 +193,7 @@ UT.RELICS = {
   tides: { n: 'Tide Tables', r: 'r', d: 'Ordinary battles are 1 turn shorter.' },
   // boss
   flag: { n: 'Black Flag', r: 'b', d: '+1 energy every turn. Battles start with 1 more monster.' },
-  compass: { n: 'Cracked Compass', r: 'b', d: '+1 energy every turn. Wardens walk 1 tile less.' },
+  compass: { n: 'Cracked Compass', r: 'b', d: '+1 energy every turn. Divers walk 1 tile less.' },
   idol: { n: 'Salt Idol', r: 'b', d: '+1 energy every turn. You can no longer rest at drydocks.' },
   crate: { n: 'Millstone', r: 'b', d: '+1 energy every turn. Draw 1 card fewer.' },
   goldglass: { n: 'Brass Telescope', r: 'b', d: 'Draw 1 more card every turn.' },
@@ -212,7 +212,7 @@ UT.BOTTLES = {
   fog: { n: 'Bottled Fog', d: '{Stun} every monster.', rare: 1, tg: SELF, f: K => { UT.ev(K.C, 'ring', { x: K.u.x, y: K.u.y }); for (const q of UT.monsters(K.C)) UT.stun(K.C, q); } },
   pitch: { n: 'Barrel Pitch', d: '{Shield} every house.', rare: 1, tg: SELF, f: K => { for (let i = 0; i < 64; i++) if (K.C.T[i] === UT.HOUSE) UT.shieldHouse(K.C, i % 8, (i / 8) | 0); } },
   brine: { n: 'Pickling Brine', d: '{Crack} every monster.', tg: SELF, f: K => { for (const q of UT.monsters(K.C)) UT.crack(K.C, q); } },
-  tonic: { n: 'Ship\'s Tonic', d: 'Fully repair a warden, {shield} it and let it move again.', tg: near(20, 'ally'), f: K => { const q = at(K.C, K.t.x, K.t.y); q.hp = q.max; q.burn = 0; q.moved = 0; UT.ev(K.C, 'heal', { x: q.x, y: q.y, id: q.id, n: 0 }); UT.shieldUnit(K.C, q); } },
+  tonic: { n: 'Ship\'s Tonic', d: 'Fully repair a diver, {shield} it and let it move again.', tg: near(20, 'ally'), f: K => { const q = at(K.C, K.t.x, K.t.y); q.hp = q.max; q.burn = 0; q.moved = 0; UT.ev(K.C, 'heal', { x: q.x, y: q.y, id: q.id, n: 0 }); UT.shieldUnit(K.C, q); } },
   squall: { n: 'Bottled Squall', d: '{Push} everything around any tile away 2.', tg: near(20, 'tile'), f: K => { UT.ev(K.C, 'whirl', K.t); for (const [a, b] of UT.DIRS) { const q = at(K.C, K.t.x + a, K.t.y + b); if (q) UT.push(K.C, q, a, b, 2); } } },
   oil: { n: 'Whale Oil', d: 'Restore 2 {Beacon}.', tg: SELF, f: K => { UT.gainBeacon(K.C, 2); } }
 };
@@ -231,7 +231,7 @@ UT.BOUNTY = {
   ff: { n: 'Turncoats', d: 'Make monsters hit each other twice', f: C => [C.st.ff, 2] },
   kill: { n: 'Cull', d: 'Defeat 5 monsters', f: C => [C.st.kills, 5] },
   block: { n: 'Not today', d: 'Block or seal 2 burrows', f: C => [C.st.blocked, 2] },
-  safe: { n: 'Not a scratch', d: 'No warden loses health', f: C => [C.st.wardHurt ? 0 : 1, 1], end: 1 },
+  safe: { n: 'Not a scratch', d: 'No diver loses health', f: C => [C.st.wardHurt ? 0 : 1, 1], end: 1 },
   flurry: { n: 'Busy hands', d: 'Play 5 cards in one turn', f: C => [C.st.most, 5] },
   rout: { n: 'Sweep the shore', d: 'Have no monsters on the shore at once', f: C => [C.routed ? 1 : 0, 1] }
 };

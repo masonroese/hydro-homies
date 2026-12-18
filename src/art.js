@@ -29,7 +29,7 @@ const eye = (c, x, y, r, o) => { o = o || {}; dot(c, x, y, r + 1.6, INK); dot(c,
 const teeth = (c, x, y, n, w, h, f) => { c.beginPath(); for (let i = 0; i < n; i++) { c.moveTo(x + i * w, y); c.lineTo(x + i * w + w / 2, y + h); c.lineTo(x + (i + 1) * w, y); } c.fillStyle = f || '#fdf6de'; c.fill(); };
 Object.assign(A, { vol, ell, poly, dot, line, tube, glow, shape, eye, EL });
 
-// ---------- wardens: brass helmets, canvas suits, one strong accent each
+// ---------- divers: brass helmets, canvas suits, one strong accent each
 function diver(c, o) {
   const suit = o.suit, brass = o.brass || '#d99a2b', acc = o.acc;
   if (o.back) o.back(c);

@@ -398,7 +398,7 @@ function draw() {
   // weather marks
   const e = V.env;
   if (e && e.tiles) for (const [x, y] of e.tiles) { const p = .5 + Math.sin(now * 4) * .2; if (e.k === 'lightning') { tileFill(x, y, `rgba(255,226,90,${.22 + p * .2})`, '#ffe25a', .86, 3); } else { tileFill(x, y, `rgba(70,190,210,${.2 + p * .25})`, '#8fe0ee', .86, 3); } }
-  // where the active warden can go
+  // where the active diver can go
   if (live && U.moves) for (const i of U.moves.keys()) { const x = i % 8, y = i >> 3; tileFill(x, y, V.T[i] === WATER ? 'rgba(120,200,255,.2)' : 'rgba(190,235,255,.42)', 'rgba(235,250,255,.75)', .84, 1.8); }
   // what the monsters will hit
   if (C) {

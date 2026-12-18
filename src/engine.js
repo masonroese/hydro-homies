@@ -68,7 +68,7 @@ UT.monsters = monsters; UT.wardens = wardens;
 const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 UT.dist = dist;
 
-// Is a warden of this type still standing? (for talents that work from anywhere)
+// Is a diver of this type still standing? (for talents that work from anywhere)
 const alive = (C, type) => C.units.some(u => u.type === type && !u.dead);
 
 // ---------- damage
@@ -497,7 +497,7 @@ function templates(C, u) {
 function scoreAttack(C, u, it, x, y, claim) {
   let s = 0;
   if (it.k === 'ward' || it.k === 'call') {
-    // keep out of reach of the wardens
+    // keep out of reach of the divers
     let near = 99; for (const w of wardens(C)) near = Math.min(near, Math.abs(w.x - x) + Math.abs(w.y - y));
     return 3 + Math.min(near, 6);
   }
@@ -774,7 +774,7 @@ UT.canPlay = (C, c, u) => {
   return true;
 };
 UT.sunk = (C, u) => C.T[ix(u.x, u.y)] === WATER && !u.fly && u.type !== 'selkie' && !has(C, 'cork');
-// Every legal target of a card or bottle for a given warden: {x, y, dx, dy}
+// Every legal target of a card or bottle for a given diver: {x, y, dx, dy}
 UT.targets = (C, u, tg) => {
   const out = [];
   const ok = (x, y) => {
@@ -861,7 +861,7 @@ UT.useBottle = (C, id, userId, t) => {
   return true;
 };
 
-// Helpers the card list uses. K = {C, u (warden), t (target), v (numbers)}
+// Helpers the card list uses. K = {C, u (diver), t (target), v (numbers)}
 const H = UT.H = {
   atk(K, x, y, n, src) {
     const { C, u } = K, q = at(C, x, y);
@@ -882,7 +882,7 @@ const H = UT.H = {
     if (u.type === 'bosun') opt.bump = (opt.bump || 0) + 1;
     return push(C, q, dx, dy, n, opt);
   },
-  // Hits a unit and everything chained to it edge to edge, except the warden using it.
+  // Hits a unit and everything chained to it edge to edge, except the diver using it.
   shock(K, x, y, n) {
     const { C, u } = K, s = at(C, x, y);
     if (!s) { H.atk(K, x, y, n, 'shock'); return; }
@@ -977,7 +977,7 @@ UT.newCombat = o => {
     const i = UT.pick(C, e.bld === 'drydock' && wet.length ? wet : hs);
     C.H[i] = UT.BLD[e.bld].hp; C.bld = { id: e.bld, i };
   }
-  // wardens land on the near side, spread out where there is room
+  // divers land on the near side, spread out where there is room
   let spots = [];
   for (const need of [3, 2, 1]) {
     spots = [];

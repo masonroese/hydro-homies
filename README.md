@@ -13,7 +13,7 @@ It was called Undertow at first. The folder, the saved-game keys, the Android pa
 | --- | --- |
 | `src/engine.js` | Battle rules. Deterministic; runs in node too |
 | `src/cards.js` | Every card |
-| `src/data.js` | Wardens, crews, monsters, relics, bottles, bounties, events, storm levels |
+| `src/data.js` | Divers, crews, monsters, relics, bottles, bounties, events, storm levels |
 | `src/run.js` | The map, rewards, shop, deck and scoring |
 | `src/meta.js` | Coins, objectives and unlocked crews |
 | `src/art.js`, `src/cardart.js` | All drawing code for sprites, cards and icons |
