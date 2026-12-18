@@ -930,7 +930,8 @@ UT.makeBoard = (C, o) => {
     if (left) continue;
     if (o.big) {
       const spots = [];
-      for (let a = 0; a <= 3; a++) for (let b = 0; b < N - 1; b++) { const t = [ix(a, b), ix(a + 1, b), ix(a, b + 1), ix(a + 1, b + 1)]; if (t.every(i => C.T[i] === GROUND || C.T[i] === REEDS)) spots.push(t); }
+      // only the top and left corners of the screen: anywhere else it hides the tiles behind it
+      for (const [a, b] of [[0, 0], [0, N - 2]]) { const t = [ix(a, b), ix(a + 1, b), ix(a, b + 1), ix(a + 1, b + 1)]; if (t.every(i => C.T[i] === GROUND || C.T[i] === REEDS)) spots.push(t); }
       if (!spots.length) continue;
       o.bigAt = UT.pick(C, spots);
       for (const i of o.bigAt) { C.T[i] = HOUSE; C.H[i] = o.big; C.K[i] = 0; }
