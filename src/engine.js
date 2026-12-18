@@ -373,15 +373,14 @@ function attack(C, u) {
   const d = it.d || 0;
   switch (it.k) {
     case 'charge': {
+      // it skims over water, lands its hit, and only then sinks if it came to rest in the sea
       const from = [u.x, u.y];
       for (;;) {
         const p = u.x + it.dx, q = u.y + it.dy;
         if (!on(p, q) || blocked(C, p, q)) break;
         u.x = p; u.y = q;
-        if (C.T[ix(p, q)] === WATER && !u.fly) break;
       }
       ev(C, 'dash', { id: u.id, from });
-      if (!enter(C, u)) return;
       const tx = u.x + it.dx, ty = u.y + it.dy;
       if (on(tx, ty)) {
         const q = at(C, tx, ty);
@@ -389,6 +388,7 @@ function attack(C, u) {
         hitTile(C, tx, ty, d, 'enemy', u);
         if (q && !q.dead) push(C, q, it.dx, it.dy, 1);
       }
+      if (!u.dead) enter(C, u);
       return;
     }
     case 'pull': {
@@ -519,8 +519,9 @@ function scoreAttack(C, u, it, x, y, claim) {
       const p = a + it.dx, q = b + it.dy;
       if (!on(p, q) || solid(C, p, q) || (at(C, p, q) && at(C, p, q) !== u)) break;
       a = p; b = q;
-      if (C.T[ix(a, b)] === WATER) { s -= 30; break; }
     }
+    // ending in the sea is fatal: an ordinary monster may trade itself for a good hit, an elite won't
+    if (C.T[ix(a, b)] === WATER) s -= s > 0 && !UT.E[u.type].elite ? 3 : 30;
   }
   return s;
 }

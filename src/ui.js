@@ -439,7 +439,7 @@ let foeId = null, foeWas = null;
 const tiles = n => `${n} tile${n === 1 ? '' : 's'}`;
 const ATK = {
   melee: () => 'hits the tile in front of it', tee: () => 'hits three tiles side by side in front of it',
-  shot: () => 'shoots in a straight line and hits the first thing in the way', charge: () => 'charges in a straight line, then hits and pushes the first thing in the way',
+  shot: () => 'shoots in a straight line and hits the first thing in the way', charge: () => 'charges in a straight line, even across water, then hits the first thing in the way and pushes it 1. It sinks if it stops in the sea',
   pull: () => 'hooks the first thing in a straight line and drags it in', beam: a => `hits everything in the next ${tiles(a.n)} in a line`,
   lob: a => `lobs over anything in the way${a.splash ? ' and hits the tiles around the target too' : ''}`,
   burst: () => 'hits all four tiles beside it', burst8: a => `hits all eight tiles around it${a.push ? ' and pushes' : ''}`,

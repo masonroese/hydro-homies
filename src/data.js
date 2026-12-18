@@ -84,7 +84,7 @@ UT.E = {
   skipper: { n: 'Mudskipper', hp: 2, mv: 5, leap: 1, atk: { k: 'melee', d: 2 }, d: 'Leaps over anything, then bites hard.' },
   puffer: { n: 'Puffer', hp: 3, mv: 3, boom: 1, atk: { k: 'melee', d: 1 }, d: 'Bursts when killed, dealing 1 to everything beside it. Houses too.' },
   hermit: { n: 'Hermit', hp: 2, mv: 2, armor: 1, atk: { k: 'melee', d: 2 }, d: 'Shell takes 1 off every attack. Collisions and fire get through.' },
-  sawfish: { n: 'Sawfish', hp: 3, mv: 2, atk: { k: 'charge', d: 2 }, d: 'Charges in a line, hits and pushes the first thing in the way. Will charge straight into the sea.' },
+  sawfish: { n: 'Sawfish', hp: 3, mv: 2, atk: { k: 'charge', d: 2 }, d: 'Charges in a line, even across water, then hits the first thing in the way and pushes it 1. If it stops in the sea, it sinks.' },
   jelly: { n: 'Lantern Jelly', hp: 2, mv: 3, fly: 1, atk: { k: 'burst', d: 1 }, d: 'Floats, so water can\'t take it. Stings all four tiles around it.' },
   eel: { n: 'Conger', hp: 3, mv: 3, atk: { k: 'beam', n: 3, d: 1 }, d: 'A jolt that goes through everything in the next three tiles.' },
   angler: { n: 'Angler', hp: 4, mv: 2, atk: { k: 'pull', d: 2 }, d: 'Hooks the first unit in a line, drags it in and bites.' },
