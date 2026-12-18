@@ -379,6 +379,7 @@ function arrowTo(x1, y1, x2, y2, col, w, dash, arc) {
 function label(x, y, s, size, fill, o) { c.font = `700 ${Math.round(size)}px "Passion One", Impact, "Arial Narrow", sans-serif`; c.textAlign = (o && o.align) || 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = size * .26; c.strokeStyle = INK; c.strokeText(s, x, y); c.fillStyle = fill; c.fillText(s, x, y); }
 
 function draw() {
+  numberTurns(B.ui);
   backdrop();
   if (!V) { rain(); return; }
   const U = B.ui, C = U.C;
@@ -561,6 +562,18 @@ function unit(v, live, F) {
 // Health: solid pips are what is left after the forecast, blinking ones are about to go.
 // Height of a unit's health bar above its tile point (as unit() places it), for previews drawn without the unit.
 const v0lift = u => (A.TOP[u.type] || 60) * k * SPR + (u.fly ? 8 * k * SPR : 0) + (u.stun ? 15 * k : 5 * k);
+// Which monster acts when: unit id -> 1, 2, 3... Worked out between actions and left alone while they play,
+// so the numbers don't shuffle down as monsters take their turns.
+let turnNo = new Map();
+function numberTurns(U) {
+  if (U.busy || !U.C) return;
+  turnNo = new Map(UT.monsters(U.C).filter(m => m.intent && !m.stun).sort((a, b) => a.n - b.n).map((m, i) => [m.id, i + 1]));
+}
+function orderBadge(cx, cy, n) {
+  const z = Math.max(.8, k);
+  A.dot(c, cx, cy, 10.5 * z, INK); A.dot(c, cx, cy, 8.6 * z, '#d8392b');
+  c.save(); c.font = `700 ${Math.round(15 * z)}px "Passion One", Impact, "Arial Narrow", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fffbe0'; c.fillText(n, cx, cy + z); c.restore();
+}
 // Half the width of a unit's health bar, for placing badges beside it.
 const barHalf = n => n > 8 ? 37 * k : (n * 10.2 - 1.8) * k / 2;
 // Cracked: a yellow badge with dark cracks, just right of the health bar (cx, cy is its centre).
@@ -589,6 +602,10 @@ function pips(v, X, Y, F, can) {
     if (u.armor) { c.save(); c.translate(x0 - 10 * k, Y - h / 2); c.scale(k, k); A.poly(c, [[-5, -6], [5, -6], [5, 1], [0, 7], [-5, 1]], '#c8d2d0', { s: 1, lw: 1.8 }); c.restore(); }
   }
   if (u.crack) crackBadge(X + barHalf(n) + 11 * k, Y - 4.5 * k);
+  if (turnNo.has(u.id)) {
+    if (u.intent && !u.stun) orderBadge(X, Y - (n > 8 ? 13 : 11) * k - 11 * Math.max(.8, k), turnNo.get(u.id));
+    else if (U.busy) turnNo.delete(u.id);   // it has had its go
+  }
   if (can && U.active !== u.id) { const b = Math.sin(now * 4) * 2 * k; A.poly(c, [[X - 6 * k, Y - 22 * k + b], [X + 6 * k, Y - 22 * k + b], [X, Y - 15 * k + b]], '#9fe4f6', { s: 0, lw: 2 * k }); }
 }
 // Arrows, badges and ghosts drawn over the units

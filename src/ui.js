@@ -430,7 +430,7 @@ function inspectUnit(u, d0) {
   let h = `${u ? `<span class="hp${foe ? '' : ' w'}">${u.hp}/${u.max}</span>` : ''}<h3>${d.n}</h3>`;
   if (d.t) h += `<p><em>${d.t}.</em> ${d.d}</p><p>Walks ${u && C ? UT.moveOf(C, u) : d.mv}.${u && UT.sunk(C, u) ? ' Standing in water: no Attacks from here.' : ''}</p>`;
   else h += `<p>${d.d}</p>`;
-  if (foe && u.intent && !u.stun) { const o = UT.monsters(C).filter(m => m.intent && !m.stun).sort((a, b) => a.n - b.n), i = o.findIndex(m => m.id === u.id); h += `<p>Acts ${['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][i] || 'later'}${u.intent.d ? `, for <em>${u.intent.d} damage</em>` : ''}.</p>`; }
+  if (foe && u.intent && !u.stun && u.intent.d) h += `<p><em>${u.intent.d} damage</em> this turn.</p>`;
   if (st.length) h += `<p><em>${st.join(', ')}</em></p>`;
   inspect(h);
 }
@@ -451,10 +451,10 @@ function foeCard(u) {
   let h = `<span class="hp">${u.hp}/${u.max}</span><h4>${d.n}</h4><p>${d.d}</p>`;
   if (u.stun) h += row('This turn', 'stunned, so it won\'t attack.');
   else if (it && ATK[it.k]) {
-    const o = UT.monsters(C).filter(m => m.intent && !m.stun).sort((a, b) => a.n - b.n), i = o.findIndex(m => m.id === u.id);
-    const acts = `acts ${['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][i] || 'later'}`, dmg = it.d && it.k !== 'egg' ? `${it.d} damage` : '';
+    const dmg = it.d && it.k !== 'egg' ? `${it.d} damage` : '';
     // monsters with one attack already have it described above; the rest say which one is coming
-    h += row('This turn', d.atk ? `${dmg ? dmg + ', ' : ''}${acts}.` : `${ATK[it.k](it)}${dmg ? ` for ${dmg}` : ''}. It ${acts}.`);
+    if (!d.atk) h += row('This turn', `${ATK[it.k](it)}${dmg ? ` for ${dmg}` : ''}.`);
+    else if (dmg) h += row('This turn', `${dmg}.`);
   }
   h += row('Moves', d.mv ? `${tiles(d.mv)}${d.leap ? ', over anything' : ''}.` : 'never.');
   if (u.heavy) h += row('Heavy', UT.KEY.heavy[1]);
@@ -604,7 +604,7 @@ function resume(sv) {
 }
 function how() {
   over.hidden = false; over.scrollTop = 0;
-  const I = [['m', 'fight', 'Read the red tiles', 'Monsters show exactly what they will hit. Nothing is random once you can see it, and blinking health shows who gets hurt.'], ['m', 'beacon', 'Guard the houses', 'Each hit on a house dims the Beacon. It carries over between battles. At 0, the run is over.'], ['m', 'card', 'Any warden, any card', 'Play cards through whoever is best placed. Each warden also walks once a turn and has a talent of their own.'], ['m', 'push', 'Push beats punch', 'Attacks move with the monster. Push it and it misses, or bites its neighbour. Run it into something and both get hurt.'], ['m', 'swept', 'Use the sea', 'A monster pushed into deep water is gone, whatever its health. Floating ones don\'t care.'], ['m', 'map', 'Build a deck', 'Win cards, relics and bottles on the way along three coasts. Hold out until the turn limit, or clear the shore to win early.'], ['m', 'coin', 'Earn coins', 'Finishing a run, completing bounties and ticking off objectives all pay coins. Coins are yours to keep, win or lose, and unlock new crews.'], ['m', 'lock', 'Eight crews', 'Three are ready now. The other five each bring their own wardens, talents, relic and starting deck.']];
+  const I = [['m', 'fight', 'Read the red tiles', 'Monsters show exactly what they will hit. Nothing is random once you can see it, and blinking health shows who gets hurt. The number above each monster is the order they act in.'], ['m', 'beacon', 'Guard the houses', 'Each hit on a house dims the Beacon. It carries over between battles. At 0, the run is over.'], ['m', 'card', 'Any warden, any card', 'Play cards through whoever is best placed. Each warden also walks once a turn and has a talent of their own.'], ['m', 'push', 'Push beats punch', 'Attacks move with the monster. Push it and it misses, or bites its neighbour. Run it into something and both get hurt.'], ['m', 'swept', 'Use the sea', 'A monster pushed into deep water is gone, whatever its health. Floating ones don\'t care.'], ['m', 'map', 'Build a deck', 'Win cards, relics and bottles on the way along three coasts. Hold out until the turn limit, or clear the shore to win early.'], ['m', 'coin', 'Earn coins', 'Finishing a run, completing bounties and ticking off objectives all pay coins. Coins are yours to keep, win or lose, and unlock new crews.'], ['m', 'lock', 'Eight crews', 'Three are ready now. The other five each bring their own wardens, talents, relic and starting deck.']];
   over.innerHTML = ''; const s = el('sheet', `<h1>How to play</h1><div class="how">${I.map(i => `<div><img src="${img(i[0], i[1])}" alt=""><span><b>${i[2]}</b>${i[3]}</span></div>`).join('')}</div><p class="sub">Keys: 1 to 9 pick a card, Q W E pick a warden, Space ends the turn, Z undoes, Esc lets go. You can also drag cards onto the shore.</p>`), b = el('btn red', 'Close', 'button');
   b.onclick = () => { over.hidden = true; snd('ui'); }; s.append(b); over.append(s);
 }
