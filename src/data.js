@@ -51,29 +51,29 @@ UT.W = {
 UT.CREWS = [
   { id: 'breakwater', n: 'The Breakwater', w: ['bosun', 'harpooner', 'keeper'], relic: 'bell', fam: ['force', 'tide'], lv: 'Good first crew',
     d: 'Dock hands in diving brass. They move monsters like cargo, preferably into each other.',
-    deck: ['shove', 'shove', 'shove', 'harpoon', 'harpoon', 'charge', 'charge', 'sandbag', 'sandbag', 'bulwark'] },
+    deck: ['shove', 'shove', 'harpoon', 'harpoon', 'charge', 'charge', 'sandbag', 'bulwark'] },
   { id: 'stormwatch', n: 'The Stormwatch', w: ['kite', 'dynamo', 'lineman'], relic: 'jar', fam: ['storm', 'force'], lv: 'For planners',
     d: 'Telegraph crew. Herd the monsters together, then complete the circuit.',
-    deck: ['jolt','jolt','jolt','arc','shove','shove','charge','sandbag','sandbag','shoulder'] },
+    deck: ['jolt', 'jolt', 'jolt', 'arc', 'shove', 'charge', 'sandbag', 'shoulder'] },
   { id: 'furnace', n: 'The Furnace', w: ['stoker', 'bellows', 'wick'], relic: 'coal', fam: ['ember', 'tide'], lv: 'For arsonists',
     d: 'Boiler room hands. Everything is flammable if you are patient.',
-    deck: ['flare', 'flare', 'flare', 'shove', 'shove', 'shove', 'harpoon', 'sandbag', 'sandbag', 'torch'] },
+    deck: ['flare', 'flare', 'flare', 'shove', 'shove', 'harpoon', 'sandbag', 'torch'] },
   // unlocked with coins
   { id: 'sluicegate', n: 'The Sluicegate', w: ['selkie', 'drifter', 'sluice'], relic: 'pump', fam: ['tide', 'force'], lv: 'For swimmers', price: 60,
     d: 'Canal workers gone feral. If there isn\'t any sea nearby, they dig some.',
-    deck: ['channel', 'channel', 'shove', 'shove', 'shove', 'harpoon', 'harpoon', 'charge', 'sandbag', 'sandbag'] },
+    deck: ['channel', 'channel', 'shove', 'shove', 'harpoon', 'harpoon', 'charge', 'sandbag'] },
   { id: 'powder', n: 'The Powder Room', w: ['sapper', 'fuse', 'mortar'], relic: 'buckets', fam: ['ember', 'force'], lv: 'For the loud', price: 100,
     d: 'Quarry blasters. They have nine fingers between them and would do it all again.',
-    deck: ['roll', 'roll', 'roll', 'charge', 'charge', 'flare', 'shove', 'shove', 'sandbag', 'sandbag'] },
+    deck: ['roll', 'roll', 'roll', 'charge', 'charge', 'flare', 'shove', 'sandbag'] },
   { id: 'masquerade', n: 'The Masquerade', w: ['mimic', 'jester', 'shade'], relic: 'mirror', fam: ['tide', 'storm'], lv: 'For schemers', price: 150,
     d: 'A travelling theatre, stranded by the weather. They would rather the monsters did the fighting.',
-    deck: ['twist', 'twist', 'twist', 'shove', 'shove', 'harpoon', 'charge', 'sandbag', 'sandbag', 'bait'] },
+    deck: ['twist', 'twist', 'twist', 'shove', 'harpoon', 'charge', 'sandbag', 'bait'] },
   { id: 'band', n: 'The Brass Band', w: ['drummer', 'bugler', 'piper'], relic: 'metronome', fam: ['storm', 'tide'], lv: 'For fast hands', price: 200,
     d: 'The harbour band, mid-parade when the sea came in. Nobody has told them to stop.',
-    deck: ['staccato', 'staccato', 'staccato', 'shoulder', 'shove', 'shove', 'jolt', 'charge', 'sandbag', 'spyglass'] },
+    deck: ['staccato', 'staccato', 'staccato', 'shoulder', 'shove', 'jolt', 'charge', 'spyglass'] },
   { id: 'ironworks', n: 'The Ironworks', w: ['bulkhead', 'rivet', 'anchor'], relic: 'boiler', fam: ['tide', 'ember'], lv: 'For the stubborn', price: 250,
     d: 'Shipyard plate with people somewhere inside. They don\'t dodge.',
-    deck: ['bash', 'bash', 'bash', 'shove', 'shove', 'harpoon', 'charge', 'bulwark', 'sandbag', 'sandbag'] }
+    deck: ['bash', 'bash', 'bash', 'shove', 'harpoon', 'charge', 'bulwark', 'sandbag'] }
 ];
 
 // ---------- monsters. atk.k is the shape; d the damage.

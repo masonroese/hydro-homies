@@ -12,14 +12,14 @@ S.wake = () => {
   try { ac = new AC(); } catch (e) { return; }
   const lim = ac.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 8; lim.connect(ac.destination);
   out = ac.createGain(); out.gain.value = S.on ? S.vol : 0; out.connect(lim);
-  mus = ac.createGain(); mus.gain.value = S.music ? .5 : 0; mus.connect(out);
+  mus = ac.createGain(); mus.gain.value = S.music ? .35 : 0; mus.connect(out);
   noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
   const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   if (!started) { started = true; sea(); beat(); setInterval(songTick, 250); loadRec(); }
 };
 if (G.document) document.addEventListener('visibilitychange', () => { if (ac) (document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); });
 S.setOn = v => { S.on = v; if (out) out.gain.setTargetAtTime(v ? S.vol : 0, ac.currentTime, .05); };
-S.setMusic = v => { S.music = v; if (mus) mus.gain.setTargetAtTime(v ? .5 : 0, ac.currentTime, .3); };
+S.setMusic = v => { S.music = v; if (mus) mus.gain.setTargetAtTime(v ? .35 : 0, ac.currentTime, .3); };
 
 function tone(f, dur, o) {
   o = o || {};
@@ -153,7 +153,7 @@ function songTick() {
   const want = S.on && S.music && S.mood !== 'calm' && !(G.document && document.hidden);
   if (want) {
     if (!song) { song = new Audio('src/music/battle.m4a'); song.loop = true; }
-    song.volume = Math.min(1, S.vol * .55);
+    song.volume = Math.min(1, S.vol * .385);
     if (song.paused) song.play().catch(() => {});
   } else if (song && !song.paused) song.pause();
 }
