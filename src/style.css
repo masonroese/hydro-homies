@@ -294,7 +294,7 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 #nodeinfo .btn{justify-self:start;margin-top:3px}
 
 /* event, rest */
-.scene{width:min(720px,100%);background:var(--panel);border:3px solid var(--ink);border-radius:12px;overflow:hidden;display:grid}
+.scene{width:min(720px,100%);background:var(--panel);border:3px solid var(--ink);border-radius:12px;overflow:hidden;display:grid;min-height:max-content}
 .scene .pic{height:190px;border-bottom:3px solid var(--ink);display:flex;justify-content:center;align-items:end;gap:6px;background:linear-gradient(#1a6470,#2b98a0 62%,#e3d3a0 62.5%,#cdb987)}
 .scene .bd{padding:18px 24px 22px;display:grid;gap:14px}
 .scene h1{font-size:38px}
@@ -315,6 +315,10 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 .set{display:grid;gap:10px;width:min(380px,100%)}
 .set .btn{width:100%}
 .arrowup{font:400 44px/1 var(--head);color:var(--gold)}
+.swaps{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 26px}
+.swap.cards{flex-wrap:nowrap;align-items:center;gap:12px}
+.swap.cards .card{--w:124px}
+.swap .arrowup{font-size:34px}
 
 /* stacked layout */
 @media(max-width:999px){

@@ -487,7 +487,7 @@ function turnList() {
   if (last) step('The battle ends', 'You held out. The shore is safe.');
   else {
     if (eggs) step('Eggs hatch', `${eggs === 1 ? 'The egg becomes a Fry' : 'Eggs become Fry'}.`);
-    step('Enemies move', 'They pick their next attacks and new burrows may open. Then it\'s your turn.');
+    step('Enemies move', 'They pick their next attacks and new burrows open: the fewer enemies left, the more burrows. Then it\'s your turn.');
   }
   return `<h4>When you end your turn</h4><ol>${L.join('')}</ol>`;
 }
@@ -830,13 +830,28 @@ function chest() {
   scene(r.n, `Wedged in the rocks, half full of sand. ${r.d}`, [pic('m', 'chest'), pic('r', R.scr.id)], [['Take it', '', () => { snd('power'); map(); }]]); snd('chest');
 }
 const EPIC = { diver: ['lineman'], tollgirl: ['fry', 'buoy'], wreck: ['barrel', 'buoy', 'barrel'], bellbuoy: ['buoy'], kiln: ['stoker'], gulls: [], twin: ['keeper', 'keeper'], widow: ['harpooner'], bargain: ['conch'], smugglers: ['barrel', 'barrel', 'barrel'] };
+// Cards before and after, side by side.
+function swaps(l) {
+  const w = el('swaps');
+  for (const [a, b] of l) { const r = el('swap cards'); r.append(cardEl(a), el('arrowup', '→'), cardEl(b)); w.append(r); }
+  return w;
+}
 function event() {
   const S = R.scr, e = UT.EVENTS[S.id], sp = EPIC[S.id].length ? EPIC[S.id] : [pic('b', 'rum'), pic('m', 'gale')];
-  if (S.res) return scene(e.n, S.res, sp, [['Continue', '', () => map()]]);
+  if (S.res) {
+    scene(e.n, S.res, sp, [['Continue', '', () => map()]]);
+    if (S.swap && S.swap.length) scr.querySelector('.opts').before(swaps(S.swap));
+    return;
+  }
   scene(e.n, e.t, sp, e.o.map(o => {
     const off = (o.need && !o.need(R)) || (o.pickCard === 'upgrade' && !R.deck.some(UT.canUpgrade));
     return [o.l, o.h, () => {
-      const done = x => { S.res = o.run(R, R) + (x ? ` Your card is now <b>${CARDS[x.id].n}</b>.` : ''); topbar(); snd('turn'); save(); event(); };
+      const was = R.deck.map(c => ({ cid: c.cid, id: c.id, up: c.up }));
+      const done = x => {
+        S.res = o.run(R, R);
+        // every card this changed, as [before, after]: upgrades keep their cid, a changed card is a new one
+        S.swap = was.map(a => [a, R.deck.find(c => c.cid === a.cid) || (o.pickCard === 'transform' && x)]).filter(([a, b]) => b && (a.id !== b.id || a.up !== b.up)).map(q => q.map(c => ({ id: c.id, up: c.up })));
+        topbar(); snd('turn'); save(); event(); };
       if (o.pickCard) chooseCard(o.pickCard, done); else done();
     }, off];
   }));
