@@ -17,7 +17,7 @@ UT.KEY = {
   spent: ['Spent', 'Leaves your deck until the battle is over.'],
   lob: ['Lob', 'Hits a tile at least 2 away in a straight line, over anything in between.'],
   beacon: ['Beacon', 'Your life. Every point of damage to a house dims it by 1. At 0 the coast goes dark and the run ends.'],
-  heavy: ['Heavy', 'Can\'t be moved. A push hurts it like a collision instead.']
+  heavy: ['Heavy', 'Can\'t be moved, and pushes don\'t hurt it. Pushing something else into it does.']
 };
 UT.KEYALIAS = { pushes: 'push', pushed: 'push', collisions: 'collision', shocks: 'shock', burning: 'burn', ignites: 'ignite', shields: 'shield', pulls: 'pull' };
 
@@ -104,7 +104,7 @@ UT.E = {
   // bosses
   dredger: { n: 'The Dredger', hp: 13, mv: 2, boss: 1, heavy: 1,
     atks: [{ k: 'tee', d: 2 }, { k: 'burst8', d: 1, push: 1 }, { k: 'call', n: 2, type: 'nipper', d: 0 }],
-    d: 'Heavy: can\'t be moved, but pushes hurt it. Sweeps, stamps, then calls its young.' },
+    d: 'Heavy: can\'t be moved, but pushing things into it hurts it. Sweeps, stamps, then calls its young.' },
   bell: { n: 'The Drowned Bell', hp: 17, mv: 3, boss: 1, heavy: 1, fly: 1,
     d: 'Heavy and floating. Tolls on marked tiles, then four tiles out in every direction, then calls jellies.',
     plan(C, u) {

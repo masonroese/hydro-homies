@@ -245,11 +245,8 @@ function collide(C, u, x, y, opt) {
 // Push a unit n tiles. Returns tiles travelled.
 function push(C, u, dx, dy, n, opt) {
   if (!u || u.dead || n <= 0) return 0;
-  if (u.heavy) {
-    ev(C, 'bump', { x: u.x, y: u.y, id: u.id, tx: u.x + dx, ty: u.y + dy });
-    hurt(C, u, bumpDmg(C, u, opt), 'bump');
-    return 0;
-  }
+  // Heavy units shrug a push off. They only take collision damage when something is pushed into them (collide).
+  if (u.heavy) { ev(C, 'text', { x: u.x, y: u.y, s: 'Heavy' }); return 0; }
   let k = 0;
   while (k < n) {
     const x = u.x + dx, y = u.y + dy;
