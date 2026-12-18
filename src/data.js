@@ -260,12 +260,10 @@ UT.encounter = (R, kind, row, S) => {
     const n = early ? 2 + (row ? 1 : 0) : 3 + (a + (row > 3 ? 1 : 0) > 1 ? 1 : 0);
     while (e.start.length < n) e.start.push(pick());
     e.limit = early ? 4 : 5;
-    e.perTurn = 1; e.extra = early ? 0 : [0.45, 0.5, 0.5][a] + row * 0.03;
     if (!early && UT.rnd(S) < 0.4) e.weather = UT.pick(S, ['lightning', 'tide', 'gale']);
   } else if (kind === 'elite') {
     e.start = [UT.pick(S, ELITES[a]), pick(), pick()];
     if (a > 1) e.start.push(pick());
-    e.extra = [0.1, 0.2, 0.4][a];
     if (UT.rnd(S) < 0.3) e.weather = UT.pick(S, ['lightning', 'tide', 'gale']);
   } else {
     e.boss = 1; e.limit = 99; e.houses = 8;

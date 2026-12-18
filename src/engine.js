@@ -566,6 +566,13 @@ function plan(C, u) {
 }
 UT.plan = plan; UT.claimed = claimed;
 
+// The emptier the shore, the more come up: how many burrows should be open with n monsters about.
+// n leaves out the ones that just emerged, so clearing the shore always brings 3. Burrows still open
+// because something blocked them count toward the total. Bosses keep their own pace.
+UT.arrivals = n => n === 0 ? 3 : n < 3 ? 2 : n < 5 ? 1 : 0;
+function opening(C, n) {
+  return Math.max(0, Math.min(3, UT.arrivals(n) + (UT.rnd(C) < C.extra ? 1 : 0)) - C.spawns.length);
+}
 function markSpawns(C, n) {
   for (let k = 0; k < n; k++) {
     const c = [], env = envTiles(C);
@@ -643,6 +650,7 @@ function resolve(C) {
     if (u.intent) { ev(C, 'act', { id: u.id }); attack(C, u); u.intent = null; }
     if (C.over) return;
   }
+  C.stood = monsters(C).length;
   for (const s of C.spawns.slice()) {
     const q = at(C, s.x, s.y);
     if (q || solid(C, s.x, s.y)) {
@@ -685,7 +693,7 @@ UT.endTurn = C => {
     const f = addUnit(C, 'fry', u.x, u.y); f.burn = u.burn; f.crack = u.crack;
   }
   rollEnv(C); risingTide(C);
-  const n = C.boss ? (C.turn % 2 === 0 ? C.perTurn : 0) : C.turn >= C.limit ? 0 : C.perTurn + (UT.rnd(C) < C.extra ? 1 : 0);
+  const n = C.boss ? (C.turn % 2 === 0 ? C.perTurn : 0) : C.turn >= C.limit ? 0 : opening(C, C.stood);
   for (const u of monsters(C).sort((a, b) => a.n - b.n)) if (!u.dead) plan(C, u);
   if (n && monsters(C).length < (C.boss ? 5 : 7)) markSpawns(C, n);
   startTurn(C, left, leak);
@@ -997,7 +1005,7 @@ UT.newCombat = o => {
   C.draw = UT.shuffle(C, o.deck.map(c => ({ uid: C.nid++, id: c.id, up: c.up ? 1 : 0 })));
   rollEnv(C);
   for (const u of monsters(C).sort((a, b) => a.n - b.n)) if (!u.dead) plan(C, u);
-  if (!C.boss) markSpawns(C, C.perTurn);
+  if (!C.boss) markSpawns(C, opening(C, monsters(C).length));
   startTurn(C, 0, 0);
   C.revealed = 0;
   return C;
