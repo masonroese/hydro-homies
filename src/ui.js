@@ -554,7 +554,7 @@ async function finish() {
   B.banner(won ? (C.boss ? 'It sinks' : 'They turn back') : 'Lights out', won ? 'good' : 'bad');
   const c = C, n = node, had = R.st.bounties, rw = UT.finishFight(R, c, n);
   if (won) {
-    R.pearls += rw.pearls; rw.bottleOpen = !!rw.bottle; if (rw.relic) UT.addRelic(R, rw.relic);
+    R.pearls += rw.pearls; rw.bottleOpen = !!rw.bottle; rw.relicOpen = !!rw.relic;
     R.scr = n.k === 'boss' && R.act === 2 ? { k: 'end', won: 1 } : { k: 'reward', rw };
   } else R.scr = { k: 'end', won: 0, why: c.beacon <= 0 ? 'The Beacon went out.' : 'All three wardens are down.' };
   const pay = UT.metaBattle(meta, R, c, n, won, R.st.bounties > had); if (rw) rw.earn = pay;
@@ -766,27 +766,47 @@ function enter(n) {
 }
 
 // ---------- spoils
+// One row for each thing you won. Tapping a row takes it, and it stays in the list with a tick. A relic
+// choice and the card reward open their own screens over the list; Back there leaves them for later.
 function reward() {
-  const rw = R.scr.rw; openScreen('dim'); C = null; B.clear();
-  const s = el('sheet', `<h1>${rw.kind === 'boss' ? 'The coast is quiet' : 'Salvage'}</h1><ul class="notes"><li><b>+${rw.pearls} pearls</b></li>${rw.notes.map(n => `<li>${n}</li>`).join('')}${rw.missed ? `<li>Bounty missed: ${rw.missed}.</li>` : ''}${rw.earn && rw.earn.coins ? `<li><b>+${rw.earn.coins} coins</b> for the bounty.</li>` : ''}</ul>${rw.earn && rw.earn.done.length ? `<div class="objs got">${doneList(rw.earn.done)}</div>` : ''}`);
-  const lr = el('row');
-  if (rw.relic) lr.append(el('loot', `<img src="${img('r', rw.relic)}" alt=""><div><b>${RELICS[rw.relic].n}</b><span>${RELICS[rw.relic].d}</span></div>`));
-  if (rw.bottle && rw.bottleOpen) { const b = el('loot', `<img src="${img('b', rw.bottle)}" alt=""><div><b>${BOTTLES[rw.bottle].n}</b><span>${R.bottles.length >= R.slots ? 'Your rack is full. Pour one away to take it.' : fmt(BOTTLES[rw.bottle].d) + ' Tap to take.'}</span></div>`, 'button'); b.onclick = () => { if (!UT.giveBottle(R, R, rw.bottle)) { snd('no'); return; } rw.bottleOpen = false; snd('pick'); save(); reward(); }; lr.append(b); }
-  if (lr.children.length) s.append(lr);
-  const next = el('btn red', '', 'button');
-  if (rw.choose && !rw.chosen) {
-    s.append(el('sub', 'Take one of these with you.')); const g = el('row');
-    for (const id of rw.choose) { const b = el('loot', `<img src="${img('r', id)}" alt=""><div><b>${RELICS[id].n}</b><span>${RELICS[id].d}</span></div>`, 'button'); b.onclick = () => { rw.chosen = id; UT.addRelic(R, id); snd('power'); save(); reward(); }; g.append(b); } s.append(g);
+  const rw = R.scr.rw, boss = rw.kind === 'boss'; openScreen('dim'); C = null; B.clear();
+  const s = el('sheet', `<h1>${boss ? 'The coast is quiet' : 'Salvage'}</h1><ul class="notes">${rw.notes.map(n => `<li>${n}</li>`).join('')}${rw.missed ? `<li>Bounty missed: ${rw.missed}.</li>` : ''}${rw.earn && rw.earn.coins ? `<li><b>+${rw.earn.coins} coins</b> for the bounty.</li>` : ''}</ul>${rw.earn && rw.earn.done.length ? `<div class="objs got">${doneList(rw.earn.done)}</div>` : ''}`);
+  const list = el('spoils'), tick = `<img class="tick" src="${img('m', 'tick')}" alt="Taken">`;
+  // f takes it; without f it has already been taken
+  const row = (icon, name, text, f) => { const b = el('loot' + (f ? '' : ' got'), `<img src="${icon}" alt=""><div><b>${name}</b><span>${text}</span></div>${f ? '' : tick}`, f ? 'button' : 'div'); if (f) b.onclick = f; list.append(b); };
+  const took = fx => { over.hidden = true; hideTip(); snd(fx); save(); reward(); };
+  const takeRelic = () => { rw.relicOpen = false; UT.addRelic(R, rw.relic); };
+  row(img('m', 'pearl'), `${rw.pearls} pearls`, 'Already in your purse.');
+  if (rw.relic) row(img('r', rw.relic), RELICS[rw.relic].n, RELICS[rw.relic].d, rw.relicOpen && (() => { takeRelic(); took('power'); }));
+  if (rw.choose) {
+    if (rw.chosen) row(img('r', rw.chosen), RELICS[rw.chosen].n, RELICS[rw.chosen].d);
+    else row(img('m', 'chest'), 'Relic', `Choose 1 of ${rw.choose.length}.`, () => {
+      const g = el('row');
+      for (const id of rw.choose) { const b = el('loot', `<img src="${img('r', id)}" alt=""><div><b>${RELICS[id].n}</b><span>${RELICS[id].d}</span></div>`, 'button'); b.onclick = () => { rw.chosen = id; UT.addRelic(R, id); took('power'); }; g.append(b); }
+      pickOver('Choose a relic', 'Take one of these with you.', g);
+    });
   }
-  if (rw.choose && !rw.chosen) next.hidden = true;
-  else if (!rw.cardDone) {
-    s.append(el('sub', 'Add a card to your deck, or leave them all.')); const g = el('cards big');
-    for (const c of rw.cards) { const e = cardEl(c); e.onclick = () => { UT.addCard(R, c.id, c.up); rw.cardDone = 1; snd('card'); save(); reward(); }; g.append(e); } s.append(g);
-    next.textContent = 'Skip the cards'; next.className = 'btn ghost';
-    next.onclick = () => { snd('ui'); rw.cardDone = 1; save(); if (rw.choose && !rw.chosen) reward(); else leave(); };
-  } else { next.textContent = rw.kind === 'boss' ? 'Sail on' : 'Back to the chart'; next.disabled = !!(rw.choose && !rw.chosen); next.onclick = () => { snd('ui'); leave(); }; }
-  function leave() { if (rw.kind === 'boss') { UT.nextAct(R); B.act = R.act; } map(); if (rw.kind === 'boss') B.banner(UT.ACTS[R.act].n, 'good'); }
-  s.append(next); scr.append(s); if (!rw.rung) { rw.rung = 1; snd('pearl'); }
+  if (rw.bottle) {
+    const full = rw.bottleOpen && R.bottles.length >= R.slots;
+    row(img('b', rw.bottle), BOTTLES[rw.bottle].n, full ? 'Your rack is full. Pour one away to take it.' : fmt(BOTTLES[rw.bottle].d), rw.bottleOpen && (() => { if (!UT.giveBottle(R, R, rw.bottle)) { snd('no'); return; } rw.bottleOpen = false; took('pick'); }));
+  }
+  if (rw.cardDone) { if (rw.got) row(img('m', 'card'), CARDS[rw.got.id].n + (rw.got.up ? '+' : ''), 'Added to your deck.'); }
+  else row(img('m', 'card'), 'Card reward', `Choose 1 of ${rw.cards.length} cards.`, () => {
+    const g = el('cards big');
+    for (const c of rw.cards) { const e = cardEl(c); e.onclick = () => { rw.got = UT.addCard(R, c.id, c.up); rw.cardDone = 1; took('card'); }; g.append(e); }
+    pickOver('Card reward', 'Add one to your deck.', g);
+  });
+  // a relic is never left behind by accident, and a boss's relic has to be chosen
+  const left = !rw.cardDone || (rw.bottle && rw.bottleOpen), must = rw.choose && !rw.chosen;
+  const next = el('btn ' + (left || must ? 'ghost' : 'red'), must ? 'Choose a relic first' : left ? 'Skip the rest' : boss ? 'Sail on' : 'Back to the chart', 'button'); next.disabled = !!must;
+  next.onclick = () => { snd('ui'); if (rw.relicOpen) takeRelic(); if (boss) { UT.nextAct(R); B.act = R.act; } map(); if (boss) B.banner(UT.ACTS[R.act].n, 'good'); };
+  s.append(list, next); scr.append(s); if (!rw.rung) { rw.rung = 1; snd('pearl'); }
+}
+// A choice laid over the current screen, with a way back.
+function pickOver(title, sub, body) {
+  snd('ui'); hideTip(); over.hidden = false; over.innerHTML = ''; over.scrollTop = 0;
+  const s = el('sheet', `<h1>${title}</h1><p class="sub">${sub}</p>`), b = el('btn ghost', 'Back', 'button'); b.onclick = () => { over.hidden = true; hideTip(); snd('ui'); };
+  s.append(body, b); over.append(s);
 }
 
 // ---------- chandler
