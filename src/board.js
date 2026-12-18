@@ -425,7 +425,7 @@ function draw() {
   for (const [, kind, q] of L) if (kind) unit(q, live, F); else {
     const x = q % 8, y = q >> 3, X = px(x, y), Y = py(x, y), t = V.T[q];
     c.save(); c.translate(X, Y); c.scale(k, k);
-    if (t === HOUSE) { if (F && F.H[q] < (base || C).H[q]) c.translate(Math.sin(now * 38) * .7, 0); if (!(C && C.bld && (C.bld.tiles || [C.bld.i]).includes(q) && (q !== (C.bld.tiles || [C.bld.i]).slice(-1)[0] || landmark(C.bld.id)))) spr('h' + V.H[q] + V.K[q], g => A.house(g, V.H[q], V.K[q], B.act)); }
+    if (t === HOUSE) { if (F && F.H[q] < (base || C).H[q]) c.translate(Math.sin(now * 38) * .7, 0); if (!(C && C.bld && (C.bld.tiles || [C.bld.i]).includes(q) && (q !== (C.bld.tiles || [C.bld.i]).slice(-1)[0] || landmark(C.bld.id))) && !landmark(V.H[q] > 1 ? 'boarding' : 'cottage')) spr('h' + V.H[q] + V.K[q], g => A.house(g, V.H[q], V.K[q], B.act)); }
     else if (t === ROCK) spr('r' + V.H[q] + V.K[q], g => A.rock(g, V.H[q], V.K[q] % 3, B.act));
     else if (t === REEDS) spr('w' + V.K[q], g => A.reeds(g, V.K[q], B.act));
     else if (V.K[q] === 9) spr('x', g => A.rubble(g));
@@ -507,20 +507,22 @@ function drawBurrow(x, y) {
 const tc = new Map();
 // Landmark sprites (src/sprites/buildings), with each one's footprint centre and footprint width in sprite pixels
 // from footprints.json. A board tile is 92 units wide. A 2x2 landmark is drawn once, from its front tile, centred on its block.
-const BLDS = { lighthouse: [70, 157, 72], bar: [34, 54, 72], drydock: [34, 58, 72] }, bldIm = {};
+// Ordinary houses are a cottage, or a two-storey boarding house while they can take two hits.
+const BLDS = { lighthouse: [70, 157, 72], bar: [34, 54, 72], drydock: [34, 58, 72], cottage: [34, 47, 72], boarding: [34, 61, 72] }, bldIm = {};
 // footprints.json is the source of truth when it loads (the numbers above are its last known values)
 fetch('src/sprites/buildings/footprints.json').then(r => r.json()).then(j => { for (const id in j) if (j[id].anchor_px) BLDS[id] = [j[id].anchor_px[0], j[id].anchor_px[1], j[id].tile_width_px || 72]; }).catch(() => {});
 function landmark(id) {
   let m = bldIm[id];
   if (!m) { m = bldIm[id] = new Image(); m.src = 'src/sprites/buildings/' + id + '.png'; }
   if (!m.complete || !m.naturalWidth) return false;
-  const f = BLDS[id], s = 92 / f[2], dy = UT.BLD[id].big ? -23 : 0; c.drawImage(m, -f[0] * s, dy - f[1] * s, m.naturalWidth * s, m.naturalHeight * s);
+  const f = BLDS[id], s = 92 / f[2], dy = UT.BLD[id] && UT.BLD[id].big ? -23 : 0; c.drawImage(m, -f[0] * s, dy - f[1] * s, m.naturalWidth * s, m.naturalHeight * s);
   return true;
 }
+for (const id in BLDS) (bldIm[id] = new Image()).src = 'src/sprites/buildings/' + id + '.png';   // ready before the first battle
 // the shield bubble over a house tile, stretched tall for the lighthouse (drawn in tile units, origin at the tile centre)
 function houseBubble(C, q) {
   if (C && C.bld && C.bld.tiles && C.bld.tiles.length > 1 && C.bld.tiles.includes(q)) { if (q === C.bld.tiles[3]) fxProps(p => { c.save(); c.translate(0, -118); c.scale(2.3, 2.9); p.bubble(0, 0, 41); c.restore(); }); }
-  else fxProps(p => p.bubble(0, -18, 41));
+  else fxProps(p => { c.save(); if (V.H[q] > 1) { c.translate(0, -8); c.scale(1.08, 1.22); } p.bubble(0, -18, 41); c.restore(); });
 }
 function spr(key, f) {
   const K = key + '|' + B.act;
@@ -624,7 +626,7 @@ function overlays(U, C, base, F) {
     if (it.k === 'ward' && foc) for (const q of UT.monsters(st)) if (q !== u) arrowTo(X, Y - 20 * k, px(q.x, q.y), py(q.x, q.y) - 20 * k, '#9fe4f6', 3 * k, true);
   }
   // houses about to be hit
-  if (F && st) for (let i = 0; i < 64; i++) if (st.T[i] === HOUSE && F.H[i] < st.H[i]) { const x = i % 8, y = i >> 3, X = px(x, y), Y = py(x, y) - (st.H[i] > 1 ? 74 : 56) * k + Math.sin(now * 5) * 2.5 * k; c.save(); c.translate(X, Y); c.scale(k, k); fxProps(p => p.boom(0, 0, 20, '#d8392b')); c.restore(); label(X, Y + k, '−' + (st.H[i] - F.H[i]), 19 * k, '#fff'); }
+  if (F && st) for (let i = 0; i < 64; i++) if (st.T[i] === HOUSE && F.H[i] < st.H[i]) { const x = i % 8, y = i >> 3, X = px(x, y), Y = py(x, y) - (st.H[i] > 1 ? 80 : 62) * k + Math.sin(now * 5) * 2.5 * k; c.save(); c.translate(X, Y); c.scale(k, k); fxProps(p => p.boom(0, 0, 20, '#d8392b')); c.restore(); label(X, Y + k, '−' + (st.H[i] - F.H[i]), 19 * k, '#fff'); }
   const e = V.env;
   if (e && e.tiles) for (const [x, y] of e.tiles) { c.save(); c.translate(px(x, y), py(x, y) - 2 * k + Math.sin(now * 4 + x) * 2 * k); c.scale(k, k); if (e.k === 'lightning') fxProps(p => p.zap(0, 10, 26)); else { c.beginPath(); c.moveTo(-11, 0); c.quadraticCurveTo(-5.5, -8, 0, 0); c.quadraticCurveTo(5.5, 8, 11, 0); c.strokeStyle = INK; c.lineWidth = 7; c.stroke(); c.strokeStyle = '#bff4ff'; c.lineWidth = 3.4; c.stroke(); } c.restore(); }
   if (e && e.k === 'gale') for (const [a, b] of [[1.5, 1.5], [5.5, 1.5], [1.5, 5.5], [5.5, 5.5]]) { const q = (now * .8 + a * .1) % 1, x = a + e.dx * (q - .5) * 1.4, y = b + e.dy * (q - .5) * 1.4; c.globalAlpha = Math.sin(q * Math.PI) * .85; arrowTo(px(x - e.dx * .7, y - e.dy * .7), py(x - e.dx * .7, y - e.dy * .7), px(x + e.dx * .7, y + e.dy * .7), py(x + e.dx * .7, y + e.dy * .7), '#e6fbff', 8 * k); c.globalAlpha = 1; }

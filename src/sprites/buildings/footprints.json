@@ -54,5 +54,19 @@
     "anchor_target": "footprint center",
     "tile_width_px": 72,
     "tile_height_px": 36
+  },
+  "boarding": {
+    "file": "boarding.png",
+    "footprint": [
+      1,
+      1
+    ],
+    "anchor_px": [
+      34,
+      61
+    ],
+    "anchor_target": "footprint center",
+    "tile_width_px": 72,
+    "tile_height_px": 36
   }
 }
