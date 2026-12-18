@@ -121,7 +121,7 @@ function layout() {
   if (w >= 1000) B.setArea({ x: 150, y: 60, w: w - 300, h: h - 60 - (h < 640 ? 104 : 142) });
   else { const s = $('#side').getBoundingClientRect(), top = Math.max(120, s.top + Math.max(...['#turnbox', '#goal'].map(q => $(q).offsetHeight)) + 4); B.setArea({ x: 4, y: top, w: w - 8, h: h - top - 262 - ($('#coach').hidden ? 0 : $('#coach').offsetHeight + 2) }); }
 }
-addEventListener('resize', () => { B.resize(); layout(); if (pages && pages.isConnected) pages.fit(); if (R && R.scr.k === 'map') map(); if (C && !busy) drawHand(); });
+addEventListener('resize', () => { B.resize(); layout(); fitScene(); for (const p of pages) if (p.isConnected) p.fit(); if (R && R.scr.k === 'map') map(); if (C && !busy) drawHand(); });
 
 // ======================================================= battle
 function startFight() {
@@ -583,13 +583,12 @@ const ask = (title, text, btns) => {
 };
 function showCards(title, list, sub, pick, relics) {
   over.hidden = false; over.innerHTML = ''; over.scrollTop = 0; hideTip();
-  const s = el('sheet', `<h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}`), g = el('cards grid');
-  for (const c of list) { const e = cardEl(c); if (pick) e.onclick = () => { snd('pick'); pick(c); }; g.append(e); }
-  if (!list.length) g.append(el('sub', 'Nothing here.'));
+  const s = el('sheet', `<h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}`), g = el('cards grid'), items = [];
+  for (const c of list) { const e = cardEl(c); if (pick) e.onclick = () => { snd('pick'); pick(c); }; items.push(e); }
+  if (!list.length) items.push(el('sub', 'Nothing here.'));
   const b = el('btn', pick ? 'Back' : 'Close', 'button'); b.onclick = () => { over.hidden = true; hideTip(); snd('ui'); };
-  s.append(g);
-  if (relics && relics.length) s.append(el('rlist', relics.map(q => `<div class="loot"><img src="${img('r', q)}" alt=""><div><b>${RELICS[q].n}</b><span>${RELICS[q].d}</span></div></div>`).join('')));
-  s.append(b); over.append(s);
+  (relics || []).forEach((q, i) => { if (!i) { const h = brk(); h.dataset.page = 1; items.push(h); } items.push(el('loot', `<img src="${img('r', q)}" alt=""><div><b>${RELICS[q].n}</b><span>${RELICS[q].d}</span></div>`)); });
+  const pg = pager(over, g, items); s.append(g, pg, b); over.append(s); pg.fit();
 }
 const order = l => l.slice().sort((a, b) => 'ASPX'.indexOf(CARDS[a.id].ty) - 'ASPX'.indexOf(CARDS[b.id].ty) || CARDS[a.id].n.localeCompare(CARDS[b.id].n));
 // Choose a card from the deck to upgrade, remove, copy or change.
@@ -597,7 +596,7 @@ function chooseCard(kind, done) {
   const T = { upgrade: ['Upgrade a card', 'See what it becomes before you decide.'], remove: ['Remove a card', 'A thinner deck draws its best cards more often.'], copy: ['Copy a card', ''], transform: ['Change a card', 'It becomes something random, usually better.'] }[kind];
   const l = order(kind === 'upgrade' ? R.deck.filter(UT.canUpgrade) : R.deck);
   showCards(T[0], l, T[1], c => {
-    over.innerHTML = ''; over.scrollTop = 0; const s = el('sheet', `<h1>${T[0]}</h1>`), r = el('row cards big');
+    over.innerHTML = ''; over.scrollTop = 0; const s = el('sheet', `<h1>${T[0]}</h1>`), r = el('row cards big' + (kind === 'upgrade' ? ' pair' : ''));
     r.append(cardEl(c)); if (kind === 'upgrade') { r.append(el('arrowup', '→'), cardEl({ id: c.id, up: 1 })); }
     const q = el('row'), y = el('btn red', { upgrade: 'Upgrade it', remove: 'Remove it', copy: 'Copy it', transform: 'Change it' }[kind], 'button'), n = el('btn', 'Back', 'button');
     n.onclick = () => chooseCard(kind, done);
@@ -655,8 +654,10 @@ function resume(sv) {
 function how() {
   over.hidden = false; over.scrollTop = 0;
   const I = [['m', 'fight', 'Read the red tiles', 'Monsters show exactly what they will hit. Nothing is random once you can see it, and blinking health shows who gets hurt. The number above each monster is the order they act in.'], ['m', 'beacon', 'Guard the houses', 'Each hit on a house dims the Beacon. It carries over between battles. At 0, the run is over.'], ['m', 'card', 'Any diver, any card', 'Play cards through whoever is best placed. Each diver also walks once a turn and has a talent of their own.'], ['m', 'push', 'Push beats punch', 'Attacks move with the monster. Push it and it misses, or bites its neighbour. Run it into something and both get hurt.'], ['m', 'swept', 'Use the sea', 'A monster pushed into deep water is gone, whatever its health. Floating ones don\'t care.'], ['m', 'map', 'Build a deck', 'Win cards, relics and bottles on the way along three coasts. Hold out until the turn limit, or clear the shore to win early.'], ['m', 'coin', 'Earn coins', 'Finishing a run, completing bounties and ticking off objectives all pay coins. Coins are yours to keep, win or lose, and unlock new crews.'], ['m', 'lock', 'Eight crews', 'Three are ready now. The other five each bring their own divers, talents, relic and starting deck.']];
-  over.innerHTML = ''; const s = el('sheet', `<h1>How to play</h1><div class="how">${I.map(i => `<div><img src="${img(i[0], i[1])}" alt=""><span><b>${i[2]}</b>${i[3]}</span></div>`).join('')}</div><p class="sub">Keys: 1 to 9 pick a card, Q W E pick a diver, Space ends the turn, Z undoes, Esc lets go. You can also drag cards onto the shore.</p>`), b = el('btn red', 'Close', 'button');
-  b.onclick = () => { over.hidden = true; snd('ui'); }; s.append(b); over.append(s);
+  over.innerHTML = ''; const s = el('sheet', '<h1>How to play</h1>'), g = el('how'), items = I.map(i => el('', `<img src="${img(i[0], i[1])}" alt=""><span><b>${i[2]}</b>${i[3]}</span>`));
+  items.push(el('sub', `Keys: 1 to 9 pick a card, Q W E pick a diver, Space ends the turn, Z undoes, Esc lets go. You can also drag cards onto the shore.`, 'p'));
+  const b = el('btn red', 'Close', 'button');
+  b.onclick = () => { over.hidden = true; snd('ui'); }; const pg = pager(over, g, items); s.append(g, pg, b); over.append(s); pg.fit();
 }
 function settings() {
   over.hidden = false; over.innerHTML = '';
@@ -685,7 +686,7 @@ let crewPick = 'breakwater', stormPick = 0;
 const coinChip = n => `<span class="coins"><img src="${img('m', 'coin')}" alt="Coins">${n}</span>`;
 function crewSelect() {
   openScreen('dim'); store.set('run', null); B.clear();
-  const s = el('sheet crewsheet', ''), top = el('crewtop', '<h1>Who answers the bell?</h1>'), purse = el('', '', 'button'), g = el('crews'), box = el('crewbox'), act = el('crewact');
+  const s = el('sheet crewsheet', ''), top = el('crewtop', '<h1>Who answers the bell?</h1>'), purse = el('', '', 'button'), flow = el('crewflow'), g = el('crews'), about = el('crewbox about'), ws = el('crewbox ws'), pg = pager(scr, flow, [g, about, ws]), act = el('crewact');
   purse.className = 'purse'; purse.title = 'Objectives'; purse.onclick = () => { snd('ui'); objectives(); }; top.append(purse);
   const st = el('storm'), dn = el('', '−', 'button'), up = el('', '+', 'button'), tx = el('');
   const show = () => { tx.innerHTML = `<b>Storm level ${stormPick}</b>${UT.STORM[stormPick]}`; dn.disabled = !stormPick; up.disabled = stormPick >= Math.min(5, meta.storm); };
@@ -706,26 +707,29 @@ function crewSelect() {
       const own = UT.hasCrew(meta, c.id), e = el('crewc' + (c.id === crewPick ? ' sel' : '') + (own ? '' : ' shut'), `<div class="pic" style="background:${flag(c)}"></div><h2>${c.n.replace('The ', '')}</h2>${own ? '' : `<span class="tag${meta.coins < c.price ? '' : ' can'}"><img src="${img('m', 'lock')}" alt="Locked">${c.price}<img src="${img('m', 'coin')}" alt="coins"></span>`}`, 'button');
       e.setAttribute('aria-pressed', c.id === crewPick);
       for (const w of c.w) e.querySelector('.pic').append(A.portrait(w, 80, 92, .78, -1));
-      e.onclick = () => { if (crewPick === c.id) return; crewPick = c.id; snd('pick'); draw(); };
+      e.onclick = () => { if (crewPick === c.id) { if (!pg.hidden) { snd('ui'); pg.go(1); } return; } crewPick = c.id; snd('pick'); draw(); };
       g.append(e);
     }
     const c = UT.CREWS.find(q => q.id === crewPick), own = UT.hasCrew(meta, c.id), n = {};
     for (const id of c.deck) n[id] = (n[id] || 0) + 1;
-    box.innerHTML = `<div class="about"><h2>${c.n}</h2><p>${c.d} <b>${c.lv}.</b></p><div class="rl"><img src="${img('r', c.relic)}" alt=""><span><b>${RELICS[c.relic].n}.</b> ${RELICS[c.relic].d}</span></div></div><div class="ws"></div>`;
+    about.innerHTML = `<h2>${c.n}</h2><p>${c.d} <b>${c.lv}.</b></p><div class="rl"><img src="${img('r', c.relic)}" alt=""><span><b>${RELICS[c.relic].n}.</b> ${RELICS[c.relic].d}</span></div>`; ws.innerHTML = '';
     const dk = el('dk', `Starts with ${Object.keys(n).map(id => `${n[id]} ${CARDS[id].n}`).join(', ')}. <u>See the cards</u>`, 'button');
-    dk.onclick = () => { snd('ui'); showCards(`${c.n}: starting deck`, order(Object.keys(n).map(id => ({ id, up: 0 }))), dk.firstChild.textContent); }; box.firstChild.append(dk);
-    for (const w of c.w) { const W = UT.W[w], r = el('wr', `<span><b>${W.n}</b><i>${W.hp} health, moves ${W.mv}${W.fly ? ', flies' : ''}</i>${W.d}</span>`); r.prepend(A.portrait(w, 70, 76, .68, -1)); box.lastChild.append(r); }
+    dk.onclick = () => { snd('ui'); showCards(`${c.n}: starting deck`, order(Object.keys(n).map(id => ({ id, up: 0 }))), dk.firstChild.textContent); }; about.append(dk);
+    for (const w of c.w) { const W = UT.W[w], r = el('wr', `<span><b>${W.n}</b><i>${W.hp} health, moves ${W.mv}${W.fly ? ', flies' : ''}</i>${W.d}</span>`); r.prepend(A.portrait(w, 70, 76, .68, -1)); ws.append(r); }
     const short = own ? 0 : c.price - meta.coins;
-    go.textContent = own ? 'Set out' : short > 0 ? `${plural(short, 'more coin')} to unlock` : `Unlock for ${c.price} coins`; go.disabled = short > 0; go.className = 'btn ' + (own ? 'red' : 'gold');
+    go.textContent = own ? 'Set out' : short > 0 ? `${plural(short, 'more coin')} to unlock` : `Unlock for ${c.price} coins`; go.disabled = short > 0; go.className = 'btn ' + (own ? 'red' : 'gold'); if (s.isConnected) pg.fit();
   }
-  draw(); act.append(bk); if (meta.storm) act.append(st); act.append(go); s.append(top, g, box, act); scr.append(s);
+  draw(); act.append(bk); if (meta.storm) act.append(st); act.append(go); s.append(top, flow, pg, act); scr.append(s); pg.fit();
 }
 
 // ---------- pages
 // Splits items over as many pages as it takes for host (the screen they are on) not to scroll. Returns the
-// row of page buttons to add to the sheet; call .fit() on it once everything is on screen. Swiping turns pages too.
-let pages = null;
+// row of page buttons to add to the sheet; call .fit(at) on it once everything is on screen (at: the item to
+// open on, from .at()). Swiping turns pages too. An item with data-page starts a new page when there are pages.
+let pages = [];
+const brk = () => el('brk');   // ends a line in a wrapping box
 function pager(host, box, items) {
+  box.classList.add('paged');
   const r = el('pager'), bk = el('btn small', '‹', 'button'), tx = el(''), nx = el('btn small', '›', 'button');
   let starts = [0], p = 0, x0 = null;
   bk.setAttribute('aria-label', 'Previous page'); nx.setAttribute('aria-label', 'Next page');
@@ -735,21 +739,23 @@ function pager(host, box, items) {
   box.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
   box.addEventListener('touchend', e => { const d = x0 === null ? 0 : e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 50) turn(d > 0 ? -1 : 1); });
   const over = () => host.scrollHeight > host.clientHeight + 1;
-  r.fit = () => {
-    const keep = starts[p]; let tall = 0;
+  r.at = () => starts[p];
+  r.go = i => { p = starts.findLastIndex(s => s <= i); show(); };
+  r.fit = at => {
+    const keep = at === undefined ? starts[p] : at; let tall = 0;
     box.style.minHeight = ''; box.replaceChildren(...items); r.hidden = true; starts = [0];
     if (over()) {
-      r.hidden = false; const cols = getComputedStyle(box).gridTemplateColumns.split(' ').length;
+      r.hidden = false; const cols = box.matches('.objs,.how') ? getComputedStyle(box).gridTemplateColumns.split(' ').length : 1;
       for (let i = 0; i < items.length;) {
         box.replaceChildren(); let j = i;
-        while (j < items.length) { box.append(...items.slice(j, j + cols)); if (over() && j > i) { items.slice(j, j + cols).forEach(q => q.remove()); break; } j += cols; }
+        while (j < items.length && !(j > i && items[j].dataset.page)) { box.append(...items.slice(j, j + cols)); if (over() && j > i) { items.slice(j, j + cols).forEach(q => q.remove()); break; } j += cols; }
         tall = Math.max(tall, box.offsetHeight); i = j; if (i < items.length) starts.push(i);
       }
       box.style.minHeight = tall + 'px';   // the buttons stay put on a short last page
     }
-    p = 0; while (starts[p + 1] <= keep) p++; show();
+    r.go(keep);
   };
-  pages = r; return r;
+  pages = pages.filter(q => q.isConnected); pages.push(r); return r;
 }
 
 // ---------- objectives
@@ -826,13 +832,13 @@ function enter(n) {
 // ---------- spoils
 // One row for each thing you won. Tapping a row takes it, and it stays in the list with a tick. A relic
 // choice and the card reward open their own screens over the list; Back there leaves them for later.
-function reward() {
+function reward(at) {
   const rw = R.scr.rw, boss = rw.kind === 'boss'; openScreen('dim'); C = null; B.clear();
-  const s = el('sheet', `<h1>${boss ? 'The coast is quiet' : 'Salvage'}</h1><ul class="notes">${rw.notes.map(n => `<li>${n}</li>`).join('')}${rw.missed ? `<li>Bounty missed: ${rw.missed}.</li>` : ''}${rw.earn && rw.earn.coins ? `<li><b>+${rw.earn.coins} coins</b> for the bounty.</li>` : ''}</ul>${rw.earn && rw.earn.done.length ? `<div class="objs got">${doneList(rw.earn.done)}</div>` : ''}`);
+  const s = el('sheet', `<h1>${boss ? 'The coast is quiet' : 'Salvage'}</h1><ul class="notes">${rw.notes.map(n => `<li>${n}</li>`).join('')}${rw.missed ? `<li>Bounty missed: ${rw.missed}.</li>` : ''}${rw.earn && rw.earn.coins ? `<li><b>+${rw.earn.coins} coins</b> for the bounty.</li>` : ''}</ul>`), items = [];
   const list = el('spoils'), tick = `<img class="tick" src="${img('m', 'tick')}" alt="Taken">`;
   // f takes it; without f it has already been taken
-  const row = (icon, name, text, f) => { const b = el('loot' + (f ? '' : ' got'), `<img src="${icon}" alt=""><div><b>${name}</b><span>${text}</span></div>${f ? '' : tick}`, f ? 'button' : 'div'); if (f) b.onclick = f; list.append(b); };
-  const took = fx => { over.hidden = true; hideTip(); snd(fx); save(); reward(); };
+  const row = (icon, name, text, f) => { const b = el('loot' + (f ? '' : ' got'), `<img src="${icon}" alt=""><div><b>${name}</b><span>${text}</span></div>${f ? '' : tick}`, f ? 'button' : 'div'); if (f) b.onclick = f; items.push(b); };
+  const took = fx => { over.hidden = true; hideTip(); snd(fx); save(); reward(pg.at()); };
   const takeRelic = () => { rw.relicOpen = false; UT.addRelic(R, rw.relic); };
   row(img('m', 'pearl'), `${rw.pearls} pearls`, 'Already in your purse.');
   if (rw.relic) row(img('r', rw.relic), RELICS[rw.relic].n, RELICS[rw.relic].d, rw.relicOpen && (() => { takeRelic(); took('power'); }));
@@ -858,31 +864,33 @@ function reward() {
   const left = !rw.cardDone || (rw.bottle && rw.bottleOpen), must = rw.choose && !rw.chosen;
   const next = el('btn ' + (left || must ? 'ghost' : 'red'), must ? 'Choose a relic first' : left ? 'Skip the rest' : boss ? 'Sail on' : 'Back to the chart', 'button'); next.disabled = !!must;
   next.onclick = () => { snd('ui'); if (rw.relicOpen) takeRelic(); if (boss) { UT.nextAct(R); B.act = R.act; } map(); if (boss) B.banner(UT.ACTS[R.act].n, 'good'); };
-  s.append(list, next); scr.append(s); if (!rw.rung) { rw.rung = 1; snd('pearl'); }
+  if (rw.earn) items.push(...el('', doneList(rw.earn.done)).children);
+  const pg = pager(scr, list, items); s.append(list, pg, next); scr.append(s); pg.fit(at); if (!rw.rung) { rw.rung = 1; snd('pearl'); }
 }
 // A choice laid over the current screen, with a way back.
 function pickOver(title, sub, body) {
   snd('ui'); hideTip(); over.hidden = false; over.innerHTML = ''; over.scrollTop = 0;
   const s = el('sheet', `<h1>${title}</h1><p class="sub">${sub}</p>`), b = el('btn ghost', 'Back', 'button'); b.onclick = () => { over.hidden = true; hideTip(); snd('ui'); };
-  s.append(body, b); over.append(s);
+  const pg = pager(over, body, [...body.children]); s.append(body, pg, b); over.append(s); pg.fit();
 }
 
 // ---------- chandler
-function shop() {
+function shop(at) {
   const s = R.scr.s; openScreen('dim'); B.clear();
   const sh = el('sheet shop', '<h1>The Chandler</h1><p class="sub">“No refunds, no credit, and don\'t lean on the eel.”</p>');
-  const buy = (w, f) => { if (R.pearls < w.p) { snd('no'); return; } if (f() === false) { snd('no'); return; } R.pearls -= w.p; w.gone = 1; snd('coin'); save(); shop(); };
+  const buy = (w, f) => { if (R.pearls < w.p) { snd('no'); return; } if (f() === false) { snd('no'); return; } R.pearls -= w.p; w.gone = 1; snd('coin'); save(); shop(pg.at()); };
   const tag = w => `<div class="price${R.pearls < w.p ? ' no' : w.sale ? ' sale' : ''}"><img src="${img('m', 'pearl')}" alt="">${w.p}${w.sale ? ' Sale!' : ''}</div>`;
-  const g = el('cards'); for (const w of s.cards) { const q = el('ware' + (w.gone ? ' gone' : '')); const e = cardEl(w); e.onclick = () => buy(w, () => { UT.addCard(R, w.id, w.up); }); q.append(e); q.insertAdjacentHTML('beforeend', tag(w)); g.append(q); }
-  const r = el('row'), b = el('row');
+  const g = el('cards'), items = []; for (const w of s.cards) { const q = el('ware' + (w.gone ? ' gone' : '')); const e = cardEl(w); e.onclick = () => buy(w, () => { UT.addCard(R, w.id, w.up); }); q.append(e); q.insertAdjacentHTML('beforeend', tag(w)); items.push(q); }
+  items.push(brk());
   const item = (w, kind, d, f) => { const e = el('loot', `<img src="${img(kind, w.id)}" alt=""><div><b>${d.n}</b><span>${fmt(d.d)}</span></div>${tag(w)}`, 'button'); e.disabled = !!w.gone; if (w.gone) e.style.visibility = 'hidden'; e.onclick = () => buy(w, f); return e; };
-  for (const w of s.relics) r.append(item(w, 'r', RELICS[w.id], () => { UT.addRelic(R, w.id); }));
-  for (const w of s.bottles) b.append(item(w, 'b', BOTTLES[w.id], () => UT.giveBottle(R, R, w.id) ? true : (nudge('Your rack is full'), false)));
+  for (const w of s.relics) items.push(item(w, 'r', RELICS[w.id], () => { UT.addRelic(R, w.id); }));
+  items.push(brk());
+  for (const w of s.bottles) items.push(item(w, 'b', BOTTLES[w.id], () => UT.giveBottle(R, R, w.id) ? true : (nudge('Your rack is full'), false)));
   const p = UT.removePrice(R), x = el('row'), rm = el('btn', s.removed ? 'Card removed' : `Remove a card: ${p} pearls`, 'button'); rm.disabled = !!s.removed || R.pearls < p;
-  rm.onclick = () => chooseCard('remove', () => { R.pearls -= p; R.removals++; s.removed = 1; save(); shop(); });
-  const fx = el('btn', s.fixed ? 'Lamp mended' : `Mend 2 Beacon: ${s.repair} pearls`, 'button'); fx.disabled = !!s.fixed || R.pearls < s.repair || R.beacon >= R.maxBeacon; fx.onclick = () => { R.pearls -= s.repair; UT.heal(R, 2); s.fixed = 1; snd('heal'); save(); shop(); };
+  rm.onclick = () => chooseCard('remove', () => { R.pearls -= p; R.removals++; s.removed = 1; save(); shop(pg.at()); });
+  const fx = el('btn', s.fixed ? 'Lamp mended' : `Mend 2 Beacon: ${s.repair} pearls`, 'button'); fx.disabled = !!s.fixed || R.pearls < s.repair || R.beacon >= R.maxBeacon; fx.onclick = () => { R.pearls -= s.repair; UT.heal(R, 2); s.fixed = 1; snd('heal'); save(); shop(pg.at()); };
   const go = el('btn red', 'Leave', 'button'); go.onclick = () => { snd('ui'); map(); }; x.append(rm, fx, go);
-  sh.append(g, r, b, x); scr.append(sh);
+  const pg = pager(scr, g, items); sh.append(g, pg, x); scr.append(sh); pg.fit(at);
 }
 
 // ---------- drydock, salvage, events
@@ -891,7 +899,14 @@ function scene(title, text, sprites, opts) {
   const s = el('scene', `<div class="pic"></div><div class="bd"><h1>${title}</h1><p>${text}</p><div class="opts"></div></div>`), o = s.querySelector('.opts'), p = s.querySelector('.pic');
   for (const t of sprites) p.append(typeof t === 'string' ? A.portrait(t, 150, 178, 1.3, -14) : t);
   for (const [l, h, f, off] of opts) { const b = el('opt', `<b>${l}</b>${h ? `<span>${h}</span>` : ''}`, 'button'); b.disabled = !!off; b.onclick = () => { snd('ui'); f(); }; o.append(b); }
-  scr.append(s);
+  scr.append(s); fitScene();
+}
+// The picture gives up its height, as far as it takes, so that a scene fits the screen.
+function fitScene() {
+  const p = scr.querySelector('.scene .pic'); if (!p) return;
+  p.style.height = ''; p.hidden = false;
+  const h = p.offsetHeight - (scr.scrollHeight - scr.clientHeight);
+  if (h < p.offsetHeight) { p.style.height = h + 'px'; p.hidden = h < 56; }
 }
 const pic = (kind, id) => { const i = new Image(); i.src = img(kind, id); i.style.cssText = 'width:132px;height:132px;margin-bottom:14px'; i.alt = ''; return i; };
 function rest() {
@@ -910,16 +925,15 @@ function chest() {
 const EPIC = { diver: ['lineman'], tollgirl: ['fry', 'buoy'], wreck: ['barrel', 'buoy', 'barrel'], bellbuoy: ['buoy'], kiln: ['stoker'], gulls: [], twin: ['keeper', 'keeper'], widow: ['harpooner'], bargain: ['conch'], smugglers: ['barrel', 'barrel', 'barrel'] };
 // Cards before and after, side by side.
 function swaps(l) {
-  const w = el('swaps');
-  for (const [a, b] of l) { const r = el('swap cards'); r.append(cardEl(a), el('arrowup', '→'), cardEl(b)); w.append(r); }
-  return w;
+  return l.map(([a, b]) => { const r = el('swap cards'); r.append(cardEl(a), el('arrowup', '→'), cardEl(b)); return r; });
 }
 function event() {
   const S = R.scr, e = UT.EVENTS[S.id], sp = EPIC[S.id].length ? EPIC[S.id] : [pic('b', 'rum'), pic('m', 'gale')];
   if (S.res) {
     scene(e.n, S.res, sp, [['Continue', '', () => map()]]);
-    if (S.swap && S.swap.length) scr.querySelector('.opts').before(swaps(S.swap));
-    if (S.got && S.got.length) { const g = el('cards gained'); for (const c of S.got) g.append(cardEl(c)); scr.querySelector('.opts').before(g); }
+    const put = (g, l) => { const pg = pager(scr, g, l), o = scr.querySelector('.opts'); o.before(g, pg); fitScene(); pg.fit(); };
+    if (S.swap && S.swap.length) put(el('swaps'), swaps(S.swap));
+    if (S.got && S.got.length) { put(el('cards gained'), S.got.map(c => cardEl(c))); }
     return;
   }
   scene(e.n, e.t, sp, e.o.map(o => {
@@ -940,7 +954,7 @@ function event() {
 
 // ---------- the end
 function endRun() {
-  const won = R.scr.won, sc = UT.score(R, won); openScreen('dim'); hud.hidden = true; B.clear(); B.lit = won ? 1 : 0;
+  const won = R.scr.won, sc = UT.score(R, won); openScreen('dim endscr'); hud.hidden = true; B.clear(); B.lit = won ? 1 : 0;
   if (!R.dev && !R.scr.counted) { R.scr.counted = 1; meta.best = Math.max(meta.best, sc); if (won) { meta.wins++; if (R.storm >= meta.storm && meta.storm < 5) { meta.storm++; R.scr.unlocked = meta.storm; } UT.metaRun(meta, R); } saveMeta(); }
   if (!R.dev) store.set('run', null);
   const mins = Math.max(1, Math.round((Date.now() - R.st.t0) / 60000));
@@ -949,14 +963,14 @@ function endRun() {
   const E = R.earn || { win: 0, bounty: 0, done: [] }, ob = E.done.reduce((a, id) => a + UT.OBJBY[id].coins, 0), all = E.win + E.bounty + ob;
   if (R.dev) s.append(el('sub', 'Dev mode: nothing from this run is saved.'));
   else s.append(el('earnrow', `${coinChip('+' + all)}<span>${all ? [E.win && `${E.win} for finishing`, E.bounty && `${E.bounty} from bounties`, ob && `${ob} from objectives`].filter(Boolean).join(', ') + '.' : 'No coins this time. Bounties and objectives pay even when a run goes under.'} You have ${meta.coins}.</span>`));
-  if (E.done.length) s.append(el('objs got', doneList(E.done)));
+  const ob2 = el('objs'), pg = pager(scr, ob2, [...el('', doneList(E.done)).children]); if (E.done.length) s.append(ob2, pg);
   const buy = UT.CREWS.find(q => !UT.hasCrew(meta, q.id) && q.price <= meta.coins);
   if (buy && !R.dev) s.append(el('sub', `You can afford a new crew: ${buy.n}.`));
   if (R.scr.unlocked) s.append(el('sub', `Storm level ${R.scr.unlocked} unlocked: ${UT.STORM[R.scr.unlocked].toLowerCase()}.`));
-  const rl = el('row', R.relics.map(r => `<img src="${img('r', r)}" width="44" height="44" alt="${RELICS[r].n}" data-relic="${r}">`).join('')); rl.style.gap = '4px';
+  const rl = el('row', R.relics.map(r => `<img src="${img('r', r)}" width="44" height="44" alt="${RELICS[r].n}" data-relic="${r}">`).join('')); rl.style.gap = '4px'; rl.className = 'row got';
   const r = el('row'), a = el('btn red', R.dev ? 'Dev mode' : 'New run', 'button'), d = el('btn', 'See the deck', 'button'), t = el('btn ghost', 'Title', 'button'), keep = R;
   a.onclick = () => { snd('ui'); R = null; if (keep.dev) devMode(); else crewSelect(); }; d.onclick = () => showCards('Final deck', order(keep.deck), plural(keep.deck.length, 'card')); t.onclick = () => { snd('ui'); title(); };
-  r.append(a, d, t); s.append(rl, r); scr.append(s);
+  r.append(a, d, t); s.append(rl, r); scr.append(s); if (E.done.length) pg.fit();
 }
 
 // ---------- keys
