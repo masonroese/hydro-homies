@@ -323,6 +323,7 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 .swap.cards{flex-wrap:nowrap;align-items:center;gap:12px}
 .swap.cards .card{--w:124px}
 .swap .arrowup{font-size:34px}
+.gained.cards .card{--w:124px}
 
 /* stacked layout */
 @media(max-width:999px){

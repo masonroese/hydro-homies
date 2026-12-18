@@ -861,6 +861,7 @@ function event() {
   if (S.res) {
     scene(e.n, S.res, sp, [['Continue', '', () => map()]]);
     if (S.swap && S.swap.length) scr.querySelector('.opts').before(swaps(S.swap));
+    if (S.got && S.got.length) { const g = el('cards gained'); for (const c of S.got) g.append(cardEl(c)); scr.querySelector('.opts').before(g); }
     return;
   }
   scene(e.n, e.t, sp, e.o.map(o => {
@@ -871,6 +872,8 @@ function event() {
         S.res = o.run(R, R);
         // every card this changed, as [before, after]: upgrades keep their cid, a changed card is a new one
         S.swap = was.map(a => [a, R.deck.find(c => c.cid === a.cid) || (o.pickCard === 'transform' && x)]).filter(([a, b]) => b && (a.id !== b.id || a.up !== b.up)).map(q => q.map(c => ({ id: c.id, up: c.up })));
+        // and every card it added, shown only now that the choice is made
+        S.got = R.deck.filter(c => !was.some(a => a.cid === c.cid) && !(o.pickCard === 'transform' && c === x)).map(c => ({ id: c.id, up: c.up }));
         topbar(); snd('turn'); save(); event(); };
       if (o.pickCard) chooseCard(o.pickCard, done); else done();
     }, off];

@@ -294,9 +294,9 @@ UT.EVENTS = {
   wreck: { n: 'Fresh Wreck', t: 'A cutter on the rocks, broken clean in two. The bow half is out of reach. The stern half is sinking while you look at it.',
     o: [{ l: 'Grab the strongbox', h: 'Gain 70 pearls. Lose 1 Beacon.', run: R => { R.pearls += 70; R.beacon -= 1; return 'While you prise at the lock, something gets past you and in among the houses.'; }, need: R => R.beacon > 1 },
       { l: 'Grab the sea chest', h: 'Gain 2 bottles.', run: (R, S) => { UT.giveBottle(R, S); UT.giveBottle(R, S); return 'Straw, glass, and a smell of cloves.'; } },
-      { l: 'Grab the sailor', h: 'Restore 1 Beacon. Gain a card.', run: (R, S) => { UT.heal(R, 1); const c = UT.randomCard(R, S, 'u'); UT.addCard(R, c); return `Half drowned and extremely grateful, the sailor teaches you ${UT.CARDS[c].n}.`; } }] },
+      { l: 'Grab the sailor', h: 'Restore 1 Beacon. Gain a random card.', run: (R, S) => { UT.heal(R, 1); const c = UT.randomCard(R, S, 'u'); UT.addCard(R, c); return `Half drowned and extremely grateful, the sailor teaches you ${UT.CARDS[c].n}.`; } }] },
   bellbuoy: { n: 'A Bell Out of Time', t: 'A bell buoy rings off the point. You count the strokes: thirteen, then a pause, then your name.',
-    o: [{ l: 'Answer it', h: 'Gain a rare card. Add a Dented Hull to your deck.', run: (R, S) => { const c = UT.randomCard(R, S, 'r'); UT.addCard(R, c); UT.addCard(R, 'dent'); return `Now you know ${UT.CARDS[c].n}. You also have a dent in your helmet, from the inside.`; } },
+    o: [{ l: 'Answer it', h: 'Lose 2 Beacon. Gain a random rare card. Add a Dented Hull to your deck.', need: R => R.beacon > 2, run: (R, S) => { R.beacon -= 2; const c = UT.randomCard(R, S, 'r'); UT.addCard(R, c); UT.addCard(R, 'dent'); return `Now you know ${UT.CARDS[c].n}. You also have a dent in your helmet, from the inside.`; } },
       { l: 'Cut its chain', h: 'Gain 35 pearls.', run: R => { R.pearls += 35; return 'It drifts off, still ringing. There were pearls in the anchor mud.'; } }] },
   kiln: { n: 'The Lime Kiln', t: 'The old kiln is hot, though nobody has fired it in years. Tools hang around its mouth, glowing a little.',
     o: [{ l: 'Temper a card', h: 'Upgrade a card.', pickCard: 'upgrade', run: () => 'It comes out singing.' },
@@ -316,7 +316,7 @@ UT.EVENTS = {
     o: [{ l: 'Hear it out', h: 'Beacon maximum −2. Gain a relic.', need: R => R.beacon > 2, run: (R, S) => { R.maxBeacon -= 2; R.beacon = Math.min(R.beacon, R.maxBeacon); const r = UT.giveRelic(R, S); return `“Pleasure,” says the tube. ${UT.RELICS[r].n} slides out of it, wet.`; } },
       { l: 'Stuff a rag in it', h: 'Beacon maximum +1.', run: R => { R.maxBeacon++; R.beacon++; return 'A muffled laugh. Then nothing, which is better.'; } }] },
   smugglers: { n: 'Smugglers\' Cave', t: 'Crates to the ceiling, a lamp still warm, and voices coming back up the tunnel.',
-    o: [{ l: 'Take the small crate', h: 'Gain 2 common cards.', run: (R, S) => { const a = UT.randomCard(R, S, 'c'), b = UT.randomCard(R, S, 'c'); UT.addCard(R, a); UT.addCard(R, b); return `Technical drawings: ${UT.CARDS[a].n} and ${UT.CARDS[b].n}.`; } },
+    o: [{ l: 'Take the small crate', h: 'Gain 2 random common cards.', run: (R, S) => { const a = UT.randomCard(R, S, 'c'), b = UT.randomCard(R, S, 'c'); UT.addCard(R, a); UT.addCard(R, b); return `Technical drawings: ${UT.CARDS[a].n} and ${UT.CARDS[b].n}.`; } },
       { l: 'Take the heavy crate', h: 'Gain 60 pearls. Add a Slow Leak to your deck.', run: R => { R.pearls += 60; UT.addCard(R, 'leak'); return 'You get it out, along with a bullet hole.'; } },
       { l: 'Leave by the other tunnel', h: 'Nothing happens.', run: () => 'The voices stop exactly when you do.' }] }
 };
