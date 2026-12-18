@@ -13,6 +13,9 @@ bat() { local f="$1"; shift; if [ -f "$f.bat" ]; then "$f.bat" "$@"; else "$f" "
 OUT="$HERE/build"; rm -rf "$OUT"; mkdir -p "$OUT/assets/src" "$OUT/classes" "$OUT/dex"
 
 cp "$GAME/index.html" "$OUT/assets/"; cp "$GAME"/src/*.js "$GAME"/src/*.css "$GAME"/src/*.webp "$OUT/assets/src/"; cp -r "$GAME/src/sprites" "$OUT/assets/src/"; cp -r "$GAME/src/music" "$GAME/src/sfx" "$OUT/assets/src/"
+# The app's page may not fetch files, so the sound effects travel inside a script (see loadRec in src/audio.js).
+{ echo 'UT.SFX = {'; for f in "$GAME"/src/sfx/*.wav; do printf '"%s":"%s",\n' "$(basename "$f" .wav)" "$(base64 < "$f" | tr -d '\r\n')"; done; echo '};'; } > "$OUT/assets/src/sfx/pack.js"
+rm "$OUT"/assets/src/sfx/*.wav
 # The app carries its own fonts, so it never needs the internet.
 cp -r "$HERE/fonts" "$OUT/assets/fonts"
 sed -i -e '/fonts\.gstatic\.com/d' -e '/rel="preconnect"/d' -e 's#https://fonts\.googleapis\.com/css2[^"]*#fonts/fonts.css#' "$OUT/assets/index.html"
@@ -29,7 +32,7 @@ jar tf "$(w "$OUT/raw.apk")" | grep -qx 'assets/src/ui.js'
 jar tf "$(w "$OUT/raw.apk")" | grep -qx 'assets/src/sprites/roster-1.png'
 jar tf "$(w "$OUT/raw.apk")" | grep -qx 'assets/src/sprites/cards/shove.webp'
 jar tf "$(w "$OUT/raw.apk")" | grep -qx 'assets/src/music/battle.m4a'
-jar tf "$(w "$OUT/raw.apk")" | grep -qx 'assets/src/sfx/storm.wav'
+jar tf "$(w "$OUT/raw.apk")" | grep -qx 'assets/src/sfx/pack.js'
 "$BT/zipalign" -f 4 "$(w "$OUT/raw.apk")" "$(w "$OUT/aligned.apk")"
 
 KEY="$DEV/undertow-key.jks"; PASS="$DEV/undertow-key.pass"

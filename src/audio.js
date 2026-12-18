@@ -122,7 +122,12 @@ const REC = {
 const buf = {};
 function loadRec() {
   const names = new Set(['storm']); for (const k in REC) REC[k][0].forEach(n => names.add(n));
-  for (const n of names) fetch('src/sfx/' + n + '.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(a => ac.decodeAudioData(a)).then(b => { buf[n] = b; if (n === 'storm') storm(); }).catch(() => {});
+  // The Android app opens the game from file://, where fetch is refused, so its build packs the
+  // recordings as base64 into src/sfx/pack.js and they come in through a script tag instead.
+  const pack = G.location && G.location.protocol === 'file:' && new Promise((yes, no) => { const t = document.createElement('script'); t.src = 'src/sfx/pack.js'; t.onload = yes; t.onerror = no; document.head.append(t); });
+  const load = n => pack ? pack.then(() => { const a = Uint8Array.from(atob(UT.SFX[n]), c => c.charCodeAt(0)).buffer; delete UT.SFX[n]; return a; })
+    : fetch('src/sfx/' + n + '.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject());
+  for (const n of names) load(n).then(a => ac.decodeAudioData(a)).then(b => { buf[n] = b; if (n === 'storm') storm(); }).catch(() => {});
 }
 // the recorded storm loops in place of the synthesised surf
 function storm() {
