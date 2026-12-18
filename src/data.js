@@ -105,7 +105,7 @@ UT.E = {
   dredger: { n: 'The Dredger', hp: 13, mv: 2, boss: 1, heavy: 1,
     atks: [{ k: 'tee', d: 2 }, { k: 'burst8', d: 1, push: 1 }, { k: 'call', n: 2, type: 'nipper', d: 0 }],
     d: 'Heavy: can\'t be moved, but pushing things into it hurts it. Sweeps, stamps, then calls its young.' },
-  bell: { n: 'The Drowned Bell', hp: 17, mv: 3, boss: 1, heavy: 1, fly: 1,
+  bell: { n: 'The Bellyfish', hp: 17, mv: 3, boss: 1, heavy: 1, fly: 1,
     d: 'Heavy and floating. Tolls on marked tiles, then four tiles out in every direction, then calls jellies.',
     plan(C, u) {
       const m = C.turn % 3;
