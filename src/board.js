@@ -27,6 +27,7 @@ B.init = canvas => {
   setInterval(() => { const t = performance.now(); if (t - last > 220) frame(t, true); }, 110);
 };
 let area = null;
+const ROOM = 1.05;
 B.setArea = a => { area = a; fit(); };
 B.resize = () => {
   dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -36,8 +37,11 @@ B.resize = () => {
 };
 function fit() {
   const a = area || { x: 0, y: 60, w: W, h: H - 240 };
-  hw = Math.max(14, Math.min(a.w / 16.3, a.h / 9.5)); hh = hw / 2; k = hw / 46;
-  ox = a.x + a.w / 2; oy = a.y + (a.h - 9.5 * hw) / 2 + 1.45 * hw + hh;
+  // k sizes whatever stands on the board; tiles are ROOM bigger than that, so their outlines show around it.
+  // Where the width is the limit (phones) the tiles fill it and the rest gives way instead.
+  const fits = Math.max(14, Math.min(a.w / 16.3, a.h / 9.5));
+  hw = Math.min(fits * ROOM, Math.max(14, a.w / 16.1)); hh = hw / 2; k = hw / (46 * ROOM);
+  ox = a.x + a.w / 2; oy = a.y + (a.h - 9.5 * fits) / 2 + 1.45 * fits - 4 * (hw - fits) + hh;
   groundKey = '';
 }
 const px = (x, y) => ox + (x - y) * hw, py = (x, y) => oy + (x + y) * hh;
@@ -356,7 +360,7 @@ function paintGround() {
         g.fillStyle = A.shade(P.top[(x+y)%2], .19);
         g.fillRect(X+dx+7*k, Y+dy-2.5*k, 5*k, 2.5*k);
       }
-      dia(g, X, Y, .985); g.strokeStyle = 'rgba(12,27,31,.2)'; g.lineWidth = 1.2; g.stroke();
+      dia(g, X, Y, .985); g.strokeStyle = 'rgba(12,27,31,.42)'; g.lineWidth = Math.max(1.2, 1.5 * k); g.stroke();
       g.strokeStyle = 'rgba(255,255,240,.2)'; g.beginPath(); g.moveTo(X - hw * .96, Y); g.lineTo(X, Y - hh * .96); g.lineTo(X + hw * .96, Y); g.stroke();
     }
     // the outer cliff
@@ -517,7 +521,7 @@ function landmark(id) {
   let m = bldIm[id];
   if (!m) { m = bldIm[id] = new Image(); m.src = 'src/sprites/buildings/' + id + '.png'; }
   if (!m.complete || !m.naturalWidth) return false;
-  const f = BLDS[id], s = 92 / f[2], dy = UT.BLD[id] && UT.BLD[id].big ? -23 : 0; c.drawImage(m, -f[0] * s, dy - f[1] * s, m.naturalWidth * s, m.naturalHeight * s);
+  const f = BLDS[id], s = 92 / f[2], dy = UT.BLD[id] && UT.BLD[id].big ? -23 * ROOM : 0; c.drawImage(m, -f[0] * s, dy - f[1] * s, m.naturalWidth * s, m.naturalHeight * s);
   return true;
 }
 for (const id in BLDS) (bldIm[id] = new Image()).src = 'src/sprites/buildings/' + id + '.png';   // ready before the first battle
