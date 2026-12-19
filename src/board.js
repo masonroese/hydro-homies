@@ -216,9 +216,11 @@ const dust = ([a, b]) => { const [x, y] = at(a, b); add(x, y, 4, { c: 'rgba(240,
 function ringFx(x, y, r, col, a) { c.save(); c.globalAlpha = Math.max(0, a); c.beginPath(); c.ellipse(x, y, r * k, r * .5 * k, 0, 0, TAU); c.lineWidth = 8 * k; c.strokeStyle = INK; c.stroke(); c.lineWidth = 4 * k; c.strokeStyle = col; c.stroke(); c.restore(); }
 
 let playing = null;
+const ENEMY_GAP = 1000;   // ms between one enemy's attack and the next, at normal animation speed
 B.playing = () => !!playing;
 B.play = log => {
-  const run = async () => { for (const e of log) { if (!V) return; const f = ANIM[e.t]; if (f) await f(e); if (!V) return; applySnap(e.snap); for (const v of V.units.values()) { v.z = 0; v.sx = v.sy = v.a = 1; v.rot = 0; v.clip = 0; } } };
+  let acted = 0;   // enemies that have attacked so far in this log: each one after the first waits a beat, so you can follow them
+  const run = async () => { for (const e of log) { if (!V) return; if (e.t === 'act' && acted++) { await wait(ENEMY_GAP); if (!V) return; } const f = ANIM[e.t]; if (f) await f(e); if (!V) return; applySnap(e.snap); for (const v of V.units.values()) { v.z = 0; v.sx = v.sy = v.a = 1; v.rot = 0; v.clip = 0; } } };
   const p = (playing || Promise.resolve()).then(run).finally(() => { if (playing === p) playing = null; });
   playing = p;
   return p;
