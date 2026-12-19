@@ -208,6 +208,7 @@ const ANIM = {
       && !e.snap.spawns.some(p => p.x === e.x && p.y === e.y);
     applySnap(e.snap, true); const v = V.units.get(e.id); if (!v) return; const [x, y] = at(e.x, e.y); if (v.s.side === 'o') { snd('bump'); await tween(160, t => { v.z = (1 - t) * 60 * k; }); dust([e.x, e.y]); return; } snd('spawn'); if (fromBurrow) fx(720, t => drawBurrowSpray(c, px(e.x, e.y), py(e.x, e.y), k, t));
     add(x, y, 14, { up: 1, c: ['#5f4a34', '#8a6b4a'], v: 170, w: 30 }); await tween(230, t => { v.z = (1 - ease(t)) * -50 * k; v.clip = 1; }); v.clip = 0; v.z = 0; },
+  async dive(e) { const v = V.units.get(e.id), [x, y] = at(e.x, e.y); snd('spawn'); float(x, y - 66 * k, 'Goes under', '#ffe27a'); add(x, y, 12, { up: 1, c: V.T[ix(e.x, e.y)] === WATER ? ['#e6fbff', '#8fd6d8'] : ['#5f4a34', '#8a6b4a'], v: 150, w: 30 }); if (v) await tween(260, t => { v.z = -t * t * 62 * k; v.clip = 1; }); },
   async blocked(e) { const [x, y] = at(e.x, e.y); snd('bump'); bang(3); add(x, y, 10, { c: ['#5f4a34', '#8a6b4a'], v: 130 }); float(x, y - 66 * k, 'Burrow blocked', '#ffe27a'); await wait(170); },
   async intent() { await wait(30); },
   async text(e) { const [x, y] = at(e.x, e.y); float(x, y - 74 * k, e.s, e.c === 'good' ? '#ffe27a' : e.c === 'bad' ? '#ff9a8a' : '#fffbe0'); await wait(120); },

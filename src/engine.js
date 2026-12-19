@@ -99,7 +99,26 @@ function hurt(C, u, n, src, by) {
   if (u.side === 'e' && src === 'enemy') C.st.ff++;
   ev(C, 'hit', { x: u.x, y: u.y, id: u.id, n, src });
   if (u.hp <= 0) die(C, u, src);
+  else if ((UT.E[u.type] || {}).dives) { u.dive = 1; u.intent = null; }   // it goes under once this card or attack is over (see duck)
   return n;
+}
+// Damaged divers-under (dives in data.js: tentacles) drop into a burrow where they stand, losing their attack, and come
+// back up with the rest of the burrows, same health. Runs after a whole card or attack, so a hit that also pushes still pushes.
+function duck(C) {
+  for (const u of C.units.slice()) if (u.dive) {
+    u.dive = 0;
+    if (u.dead || C.over) continue;
+    // one burrow to a tile: if it stands on somebody else's, it digs the nearest free one
+    let best = null, bd = 99;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const q = at(C, x, y), d = Math.abs(x - u.x) + Math.abs(y - u.y);
+      if (d < bd && !solid(C, x, y) && (!q || q === u) && !C.spawns.some(s => s.x === x && s.y === y)) { bd = d; best = [x, y]; }
+    }
+    if (!best) continue;
+    C.units = C.units.filter(q => q !== u);
+    C.spawns = C.spawns.concat({ x: best[0], y: best[1], type: u.type, u: Object.assign({}, u, { x: best[0], y: best[1], burn: 0, stun: 0, shield: 0, intent: null }) });
+    ev(C, 'dive', { x: u.x, y: u.y, id: u.id });
+  }
 }
 function barbs(C, by) {
   if (C.pw.barbs && by && !by.dead && by.side === 'e') hurt(C, by, C.pw.barbs, 'barb');
@@ -326,6 +345,7 @@ UT.moveWarden = (C, id, x, y) => {
   if (u.type === 'wick' && !C.fl.wick) { C.fl.wick = 1; ignite(C, ox, oy); }
   enter(C, u);
   if (u.type === 'drifter' && !u.dead && C.T[ix(x, y)] === WATER) shieldUnit(C, u);
+  duck(C);
   checkWin(C);
   return true;
 };
@@ -632,7 +652,7 @@ function doEnv(C) {
     }
     ev(C, 'flood', { tiles: e.tiles });
     for (const [x, y] of e.tiles) { const u = at(C, x, y); if (u && !u.boss) enter(C, u); }
-    C.spawns = C.spawns.filter(s => C.T[ix(s.x, s.y)] !== WATER);
+    C.spawns = C.spawns.filter(s => C.T[ix(s.x, s.y)] !== WATER || (UT.E[s.type] || {}).amph);
   }
   C.env = null;
 }
@@ -645,13 +665,14 @@ function resolve(C) {
     hurt(C, u, w ? 1 : 1 + (C.pw.stoke || 0), 'burn');
     if (w && !u.dead) u.burn = 0;
   }
+  duck(C);
   if (C.over) return;
-  doEnv(C);
+  doEnv(C); duck(C);
   if (C.over) return;
   for (const u of monsters(C).sort((a, b) => a.n - b.n)) {
     if (u.dead) continue;
     if (u.stun) { ev(C, 'text', { x: u.x, y: u.y, s: 'Stunned' }); u.intent = null; u.stun = 0; continue; }
-    if (u.intent) { ev(C, 'act', { id: u.id }); attack(C, u); u.intent = null; }
+    if (u.intent) { ev(C, 'act', { id: u.id }); attack(C, u); u.intent = null; duck(C); }
     if (C.over) return;
   }
   C.stood = monsters(C).length;
@@ -665,11 +686,13 @@ function resolve(C) {
       if (lim) C.spawns = C.spawns.filter(z => z !== s);
     } else {
       C.spawns = C.spawns.filter(z => z !== s);
-      const u = addUnit(C, s.type, s.x, s.y);
+      const u = s.u ? Object.assign({}, s.u) : addUnit(C, s.type, s.x, s.y);
+      if (s.u) { C.units.push(u); ev(C, 'spawn', { x: u.x, y: u.y, id: u.id, type: u.type }); }   // a ducked unit, as it was
       if (has(C, 'coal') && !C.fl.coal) { C.fl.coal = 1; burnUnit(C, u); }
     }
     if (C.over) return;
   }
+  duck(C);
 }
 UT.forecast = C => {
   const D = UT.clone(C);
@@ -701,6 +724,7 @@ UT.endTurn = C => {
   for (const u of monsters(C).sort((a, b) => a.n - b.n)) if (!u.dead) plan(C, u);
   if (n && monsters(C).length < (C.boss ? 5 : 7)) markSpawns(C, n);
   startTurn(C, left, leak);
+  duck(C);
   checkWin(C);
 };
 function startTurn(C, left, leak) {
@@ -850,6 +874,7 @@ UT.play = (C, uid, userId, t) => {
   else if (echo) C.hand.push(c);
   else if (UT.exhausts(c)) C.exhaust.push(c);
   else C.discard.push(c);
+  duck(C);
   checkWin(C);
   return true;
 };
@@ -860,6 +885,7 @@ UT.useBottle = (C, id, userId, t) => {
   if (!tt) return false;
   ev(C, 'play', { id: u.id, card: id, ty: 'B', tx: tt.x, ty2: tt.y });
   d.f({ C, u, t: tt, v: [], card: null, d });
+  duck(C);
   checkWin(C);
   return true;
 };
