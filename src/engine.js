@@ -38,7 +38,7 @@ UT.clone = C => {
   const D = Object.assign({}, C);
   D.T = C.T.slice(); D.H = C.H.slice(); D.F = C.F.slice(); D.SH = C.SH.slice(); D.K = C.K.slice();
   D.units = C.units.map(u => Object.assign({}, u));
-  D.spawns = C.spawns.slice();
+  D.spawns = C.spawns.slice(); D.under = (C.under || []).map(u => Object.assign({}, u));
   D.hand = C.hand.slice(); D.draw = C.draw.slice(); D.discard = C.discard.slice(); D.exhaust = C.exhaust.slice();
   D.pw = Object.assign({}, C.pw); D.fl = Object.assign({}, C.fl); D.st = Object.assign({}, C.st);
   D.fallen = C.fallen.slice();
@@ -102,22 +102,39 @@ function hurt(C, u, n, src, by) {
   else if ((UT.E[u.type] || {}).dives) { u.dive = 1; u.intent = null; }   // it goes under once this card or attack is over (see duck)
   return n;
 }
-// Damaged divers-under (dives in data.js: tentacles) drop into a burrow where they stand, losing their attack, and come
-// back up with the rest of the burrows, same health. Runs after a whole card or attack, so a hit that also pushes still pushes.
+// Tentacles (dives in data.js) vanish underground when damaged and lose their attack. They wait in C.under, off the board, until
+// surface() brings them back. Runs after a whole card or attack, so a hit that also pushes still pushes.
 function duck(C) {
   for (const u of C.units.slice()) if (u.dive) {
     u.dive = 0;
     if (u.dead || C.over) continue;
-    // one burrow to a tile: if it stands on somebody else's, it digs the nearest free one
-    let best = null, bd = 99;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const q = at(C, x, y), d = Math.abs(x - u.x) + Math.abs(y - u.y);
-      if (d < bd && !solid(C, x, y) && (!q || q === u) && !C.spawns.some(s => s.x === x && s.y === y)) { bd = d; best = [x, y]; }
-    }
-    if (!best) continue;
     C.units = C.units.filter(q => q !== u);
-    C.spawns = C.spawns.concat({ x: best[0], y: best[1], type: u.type, u: Object.assign({}, u, { x: best[0], y: best[1], burn: 0, stun: 0, shield: 0, intent: null }) });
+    C.under = (C.under || []).concat(Object.assign({}, u, { burn: 0, stun: 0, shield: 0, intent: null }));
     ev(C, 'dive', { x: u.x, y: u.y, id: u.id });
+  }
+}
+// How many divers and houses an attack from x, y would strike.
+const strikes = (C, u, it, x, y) => tilesOf(C, u, it, x, y).filter(([a, b]) => { const q = at(C, a, b); return q ? q.side === 'w' : C.T[ix(a, b)] === HOUSE; }).length;
+// At the end of the enemy turn each one comes up, same health, on the tile where its next attack strikes the most divers and
+// houses. Ties go to the better hit, then to the tile furthest from the divers. Nothing random, so no luck is spent here.
+function surface(C) {
+  const list = C.under || [];
+  C.under = [];
+  for (const d of list) {
+    const u = Object.assign({}, d), ts = templates(C, u), claim = claimed(C);
+    let best = null, bs = -1e9;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (blocked(C, x, y) || C.F[ix(x, y)] || C.spawns.some(s => s.x === x && s.y === y)) continue;
+      let near = 14; for (const w of wardens(C)) near = Math.min(near, Math.abs(w.x - x) + Math.abs(w.y - y));
+      for (const it of ts) {
+        const s = strikes(C, u, it, x, y) * 1000 + scoreAttack(C, u, it, x, y, claim) + near * 0.01;
+        if (s > bs) { bs = s; best = [x, y]; }
+      }
+    }
+    if (!best) { C.under.push(d); continue; }
+    u.x = best[0]; u.y = best[1]; u.sly = 1;   // sly: it takes that best shot when it plans
+    C.units.push(u);
+    ev(C, 'spawn', { x: u.x, y: u.y, id: u.id, type: u.type });
   }
 }
 function barbs(C, by) {
@@ -572,10 +589,11 @@ function plan(C, u) {
     // Standing next to the sea is dangerous; monsters have learned that a little.
     if (!u.fly && !amph(u)) for (const [p, q] of DIRS) if (on(x + p, y + q) && C.T[ix(x + p, y + q)] === WATER) base -= 0.1;
     for (const it of ts) {
-      const s = base + scoreAttack(C, u, it, x, y, claim) + UT.rnd(C) * 5;
+      const s = base + scoreAttack(C, u, it, x, y, claim) + (u.sly ? strikes(C, u, it, x, y) * 1000 : UT.rnd(C) * 5);
       if (s > bs) { bs = s; best = [x, y, it]; }
     }
   }
+  u.sly = 0;
   if (!best) return;
   const [x, y, it] = best;
   if (x !== u.x || y !== u.y) {
@@ -652,7 +670,7 @@ function doEnv(C) {
     }
     ev(C, 'flood', { tiles: e.tiles });
     for (const [x, y] of e.tiles) { const u = at(C, x, y); if (u && !u.boss) enter(C, u); }
-    C.spawns = C.spawns.filter(s => C.T[ix(s.x, s.y)] !== WATER || (UT.E[s.type] || {}).amph);
+    C.spawns = C.spawns.filter(s => C.T[ix(s.x, s.y)] !== WATER);
   }
   C.env = null;
 }
@@ -686,13 +704,12 @@ function resolve(C) {
       if (lim) C.spawns = C.spawns.filter(z => z !== s);
     } else {
       C.spawns = C.spawns.filter(z => z !== s);
-      const u = s.u ? Object.assign({}, s.u) : addUnit(C, s.type, s.x, s.y);
-      if (s.u) { C.units.push(u); ev(C, 'spawn', { x: u.x, y: u.y, id: u.id, type: u.type }); }   // a ducked unit, as it was
+      const u = addUnit(C, s.type, s.x, s.y);
       if (has(C, 'coal') && !C.fl.coal) { C.fl.coal = 1; burnUnit(C, u); }
     }
     if (C.over) return;
   }
-  duck(C);
+  duck(C); surface(C);
 }
 UT.forecast = C => {
   const D = UT.clone(C);
@@ -989,7 +1006,7 @@ UT.newCombat = o => {
   const e = o.enc;
   const C = {
     rng: o.seed | 0, nid: 1, turn: 1, limit: e.limit || 5, boss: e.boss ? 1 : 0, floodFrom: e.floodFrom || 5,
-    units: [], spawns: [], hand: [], draw: [], discard: [], exhaust: [], pw: {}, fl: {},
+    units: [], spawns: [], under: [], hand: [], draw: [], discard: [], exhaust: [], pw: {}, fl: {},
     st: { kills: 0, swept: 0, bumpKills: 0, ff: 0, blocked: 0, house: 0, wardHurt: 0, cards: 0, most: 0, pearls: 0, tar: 0 },
     fallen: [], relics: o.relics.slice(), beacon: o.beacon, maxBeacon: o.maxBeacon,
     maxEnergy: 3 + ['flag', 'compass', 'idol', 'crate'].filter(r => o.relics.includes(r)).length,

@@ -570,6 +570,8 @@ function unit(v, live, F) {
 }
 // Health: solid pips are what is left after the forecast, blinking ones are about to go.
 // Height of a unit's health bar above its tile point (as unit() places it), for previews drawn without the unit.
+// a unit as the previewed card would leave it, on the board or underground
+const after = (D, id) => D.units.find(q => q.id === id) || (D.under || []).find(q => q.id === id);
 const v0lift = u => (A.TOP[u.type] || 60) * k * SPR + (u.fly ? 8 * k * SPR : 0) + (u.stun ? 15 * k : 5 * k);
 // Which monster acts when: unit id -> 1, 2, 3... Worked out between actions and left alone while they play,
 // so the numbers don't shuffle down as monsters take their turns.
@@ -597,7 +599,7 @@ function crackBadge(cx, cy) {
 function pips(v, X, Y, F, can) {
   const u = v.s, U = B.ui, pre = U.pre && !U.busy;
   let now1 = u.hp, end = u.hp;
-  if (pre) { const d = U.pre.D.units.find(q => q.id === u.id); now1 = d ? d.hp : 0; end = now1; }
+  if (pre) { const d = after(U.pre.D, u.id); now1 = d ? d.hp : 0; end = now1; }
   if (F) { const f = F.units.find(q => q.id === u.id); end = f ? Math.min(now1, f.hp) : 0; }
   const bl = Math.sin(now * 9) > 0, good = u.side === 'w' ? '#8ff0a0' : u.side === 'o' ? '#e8dcc0' : '#ff6a55', n = u.max;
   if (n > 8) {
@@ -643,11 +645,12 @@ function overlays(U, C, base, F) {
     const D = U.pre.D;
     if (U.pre.user !== undefined) { const a = C.units.find(q => q.id === U.pre.user); if (a && (a.x !== U.pre.t.x || a.y !== U.pre.t.y)) arrowTo(px(a.x, a.y), py(a.x, a.y) - 26 * k, px(U.pre.t.x, U.pre.t.y), py(U.pre.t.x, U.pre.t.y) - 22 * k, '#ffe25a', 4 * k, true, U.pre.lob ? 50 * k : 0); }
     for (const u of C.units) {
-      const d = D.units.find(q => q.id === u.id), gone = U.pre.dead[u.id], p = d || gone; if (!p) continue;
+      const d = after(D, u.id), gone = U.pre.dead[u.id], p = d || gone; if (!p) continue;
       const X = px(p.x, p.y), Y = py(p.x, p.y), moved = p.x !== u.x || p.y !== u.y;
       if (moved) { arrowTo(px(u.x, u.y), py(u.x, u.y) - 4 * k, X, Y - 4 * k, '#fff', 5 * k); c.globalAlpha = .62; A.draw(c, u.type, X, Y + 6 * k, k * SPR, dpr, { flip: u.side !== 'w' }); c.globalAlpha = 1; }
       if (gone) { c.save(); c.translate(X, Y - 24 * k); c.scale(k, k); if (gone.how === 'swept') fxProps(q => q.splash(0, 22, .8)); for (const [w, f] of [[11, INK], [6, u.side === 'w' ? '#ff6a50' : '#fff']]) { c.strokeStyle = f; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(-12, -12); c.lineTo(12, 12); c.moveTo(12, -12); c.lineTo(-12, 12); c.stroke(); } c.restore(); }
       else if (d.hp < u.hp) label(X + 22 * k, Y - 46 * k, '−' + (u.hp - d.hp), 22 * k, '#fff');
+      if (d && D.under && D.under.includes(d)) label(X, Y + 4 * k, 'Goes under', 15 * k, '#ffe27a');
       if (d && d.stun && !u.stun) { c.save(); c.translate(X, Y - 66 * k); c.scale(k, k); fxProps(q => q.stars(0, 0)); c.restore(); }
       if (d && d.shield && !u.shield) { c.save(); c.globalAlpha = .7; shieldAround(u.type, X, Y + 6 * k, k * SPR); c.restore(); }
       if (d && d.burn && !u.burn) { c.save(); c.translate(X - 14 * k, Y); c.scale(k, k); fxProps(q => q.flame(0, 0, .8)); c.restore(); }

@@ -122,7 +122,7 @@ UT.E = {
       else if (m === 2) u.intent = { k: 'call', n: 2, type: 'tentacle', dx: 0, dy: 0, d: 0 };
       else u.intent = { k: 'burst8', dx: 0, dy: 0, d: 2, push: 2 };
     } },
-  tentacle: { n: 'Tentacle', hp: 3, mv: 0, amph: 1, dives: 1, small: 1, atk: { k: 'beam', n: 4, d: 1 }, d: 'Amphibious. Comes down across four tiles in a line. Any damage sends it underground: it loses its attack, then comes back up when you end your turn.' }
+  tentacle: { n: 'Tentacle', hp: 3, mv: 0, amph: 1, dives: 1, small: 1, atk: { k: 'beam', n: 4, d: 1 }, d: 'Amphibious. Comes down across four tiles in a line. Any damage sends it underground and cancels its attack. At the end of the enemy turn it comes up wherever it can strike the most divers and houses.' }
 };
 // Marks a set of tiles, favouring houses and divers that are there right now.
 function marks(C, u, n, d) {

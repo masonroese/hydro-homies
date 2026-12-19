@@ -489,6 +489,7 @@ function turnList() {
   if (e) step(e.rise ? 'Rising tide' : UT.WEATHER[e.k][0], e.k === 'lightning' ? 'Strikes the marked tiles for 3.' : e.k === 'gale' ? 'Wind pushes everything 1 tile.' : 'The marked tiles fall into the sea.');
   step('Enemies act', acts.length && acts.map((m, i) => `<i>${i + 1}</i> ${name(m)}`).join('<br>'), 'No enemy has an action.');
   step('Enemies emerge', C.spawns.length && `From the burrows: ${C.spawns.map(q => UT.E[q.type].n).join(', ')}. Anything standing on one blocks it and takes 1.`, 'No burrows on the shore.');
+  if (C.under && C.under.length) step('Back from underground', `${C.under.map(name).join(', ')}: comes up where it can strike the most divers and houses.`);
   if (last) step('The battle ends', 'You held out. The shore is safe.');
   else {
     if (eggs) step('Eggs hatch', `${eggs === 1 ? 'The egg becomes a Fry' : 'Eggs become Fry'}.`);
@@ -510,7 +511,6 @@ function inspectAt(p) {
   if (b) return b.id === foeId ? inspect(null) : inspectUnit(b);
   if (!t) return inspect(null);
   const i = ix(t[0], t[1]), T = C.T[i], s = C.spawns.find(q => q.x === t[0] && q.y === t[1]);
-  if (s && s.u) return inspect(`<h3>Burrow</h3><p>The <em>${UT.E[s.type].n}</em> you hurt is down there with ${s.u.hp} health. It comes back up when you end your turn. Stand something on it to keep it under, for 1 damage.</p>`);
   if (s) return inspect(`<h3>Burrow</h3><p>${/^[AEIOU]/.test(UT.E[s.type].n) ? 'An' : 'A'} <em>${UT.E[s.type].n}</em> comes up when you end your turn. Stand something on it to stop it, for 1 damage.</p>`);
   if (T === UT.HOUSE) { const lm = C.bld && (C.bld.tiles || [C.bld.i]).includes(i) && UT.BLD[C.bld.id]; return inspect(`<span class="hp w">${C.H[i]}</span><h3>${lm ? lm.n : C.H[i] > 1 ? 'Boarding house' : 'Cottage'}</h3><p>Every point of damage dims the Beacon by ${UT.bldPer(C, i)}.${lm ? ' Keep it standing for the bounty.' : ''}${C.SH[i] ? ' <em>Shielded.</em>' : ''}</p>`); }
   if (C.F[i]) return inspect('<h3>Fire</h3><p>Anything that stops here starts to burn.</p>');
