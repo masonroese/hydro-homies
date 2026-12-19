@@ -48,11 +48,11 @@
       1
     ],
     "anchor_px": [
-      34,
-      47
+      35,
+      50
     ],
     "anchor_target": "footprint center",
-    "tile_width_px": 72,
+    "tile_width_px": 75,
     "tile_height_px": 36
   },
   "boarding": {
@@ -62,11 +62,11 @@
       1
     ],
     "anchor_px": [
-      34,
-      61
+      35,
+      67
     ],
     "anchor_target": "footprint center",
-    "tile_width_px": 72,
+    "tile_width_px": 75,
     "tile_height_px": 36
   }
 }
