@@ -14,6 +14,7 @@ UT.KEY = {
   stun: ['Stun', 'A stunned monster loses the attack it is about to make. Bosses can only be stunned once.'],
   crack: ['Crack', 'A cracked monster takes 1 more from every single hit, for the rest of the battle.'],
   swept: ['Swept away', 'A land creature in deep water is gone, whatever its health. Your divers can stand in water but can\'t use Attacks there.'],
+  amphibious: ['Amphibious', 'At home in deep water: can\'t be swept away, and can attack from there.'],
   spent: ['Spent', 'Leaves your deck until the battle is over.'],
   lob: ['Lob', 'Hits a tile at least 2 away in a straight line, over anything in between.'],
   beacon: ['Beacon', 'Your life. Every point of damage to a house dims it by 1. At 0 the coast goes dark and the run ends.'],
@@ -32,7 +33,7 @@ UT.W = {
   stoker: { n: 'Stoker', hp: 4, mv: 3, t: 'Asbestos', d: 'Can\'t Burn. Attacks Stoker plays deal +1 to burning targets.' },
   bellows: { n: 'Bellows', hp: 3, mv: 3, t: 'Big Lungs', d: 'Cards Bellows plays push 1 tile further.' },
   wick: { n: 'Wick', hp: 3, mv: 4, t: 'Dripping Oil', d: 'The first time Wick walks each turn, the tile left behind catches fire.' },
-  selkie: { n: 'Selkie', hp: 3, mv: 4, t: 'Sea Blood', d: 'Can use Attacks while standing in water, and they deal +1 from there.' },
+  selkie: { n: 'Selkie', hp: 3, mv: 4, amph: 1, t: 'Sea Blood', d: 'Amphibious: can use Attacks while standing in water. They deal +1 from there.' },
   drifter: { n: 'Drifter', hp: 3, mv: 4, t: 'Goes Under', d: 'Gains a Shield after walking into water.' },
   sluice: { n: 'Sluice', hp: 4, mv: 3, t: 'Finders Keepers', d: 'The first time each turn a card Sluice plays sweeps a monster away, draw 2.' },
   sapper: { n: 'Sapper', hp: 4, mv: 3, t: 'Blast Suit', d: 'Blasts can\'t hurt Sapper.' },
@@ -121,7 +122,7 @@ UT.E = {
       else if (m === 2) u.intent = { k: 'call', n: 2, type: 'tentacle', dx: 0, dy: 0, d: 0 };
       else u.intent = { k: 'burst8', dx: 0, dy: 0, d: 2, push: 2 };
     } },
-  tentacle: { n: 'Tentacle', hp: 3, mv: 0, heavy: 1, small: 1, atk: { k: 'beam', n: 4, d: 1 }, d: 'Heavy. Comes down across four tiles in a line.' }
+  tentacle: { n: 'Tentacle', hp: 3, mv: 0, amph: 1, small: 1, atk: { k: 'beam', n: 4, d: 1 }, d: 'Amphibious. Comes down across four tiles in a line.' }
 };
 // Marks a set of tiles, favouring houses and divers that are there right now.
 function marks(C, u, n, d) {
@@ -172,7 +173,7 @@ UT.RELICS = {
   flint: { n: 'Flint and Steel', r: 'c', d: 'A random monster starts every battle burning.' },
   limpet: { n: 'Limpet Boots', r: 'c', d: 'Divers who block a burrow take no damage, and seal it for good.' },
   hammock: { n: 'Good Hammock', r: 'c', d: 'Resting restores 2 more Beacon.' },
-  cork: { n: 'Cork Vests', r: 'c', d: 'Divers can use Attacks while standing in water.' },
+  cork: { n: 'Cork Vests', r: 'c', d: 'Your divers are Amphibious: they can use Attacks while standing in water.' },
   boots: { n: 'Rubber Boots', r: 'c', d: 'Your divers are immune to Shock.' },
   asbestos: { n: 'Asbestos Gloves', r: 'c', d: 'Your divers can\'t Burn.' },
   // uncommon

@@ -13,7 +13,7 @@ function check(C, size) {
     const i = UT.ix(u.x, u.y);
     if (pos.has(i)) fail('two units on one tile', C); pos.add(i);
     if (UT.solid(C, u.x, u.y)) fail('inside a wall', C);
-    if (u.side === 'e' && !u.boss && !u.fly && C.T[i] === UT.WATER) fail('monster standing in the sea', C);
+    if (u.side === 'e' && !u.boss && !u.fly && !UT.amph(u) && C.T[i] === UT.WATER) fail('monster standing in the sea', C);
     if (Number.isNaN(u.hp) || u.hp > u.max) fail('bad health', C);
   }
   for (let i = 0; i < 64; i++) if (C.T[i] === UT.HOUSE && C.H[i] <= 0) fail('empty house', C);

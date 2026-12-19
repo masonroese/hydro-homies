@@ -14,7 +14,7 @@ function value(C) {
     else if (u.side === 'e') {
       const d = UT.E[u.type];
       s -= (u.boss ? 4 : d.elite ? 7 : u.type === 'egg' ? 3 : 5) + u.hp * (u.boss ? 3.4 : 1.6) - u.burn * 1.4 - u.crack * 1.2 + u.shield * 1.2;
-      if (!u.fly && !u.heavy) for (const [a, b] of UT.DIRS) if (UT.on(u.x + a, u.y + b) && D.T[UT.ix(u.x + a, u.y + b)] === 1) { s += 0.4; break; }
+      if (!u.fly && !u.heavy && !UT.amph(u)) for (const [a, b] of UT.DIRS) if (UT.on(u.x + a, u.y + b) && D.T[UT.ix(u.x + a, u.y + b)] === 1) { s += 0.4; break; }
     }
   }
   for (let i = 0; i < 64; i++) if (D.SH[i]) s += 1;

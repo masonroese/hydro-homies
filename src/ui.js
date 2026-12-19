@@ -430,7 +430,7 @@ function clickBottle(i) {
 const inspect = h => { $('#inspect').innerHTML = h || ''; };
 function inspectUnit(u, d0) {
   const d = d0 || UT.W[u.type] || UT.E[u.type] || UT.O[u.type], foe = u && u.side === 'e', st = [];
-  if (u) { if (u.shield) st.push('Shielded'); if (u.burn) st.push('Burning'); if (u.crack) st.push('Cracked'); if (u.stun) st.push('Stunned'); if (u.heavy && foe) st.push('Heavy'); if (u.fly && foe) st.push('Floats'); if (u.armor) st.push('Armoured'); }
+  if (u) { if (u.shield) st.push('Shielded'); if (u.burn) st.push('Burning'); if (u.crack) st.push('Cracked'); if (u.stun) st.push('Stunned'); if (u.heavy && foe) st.push('Heavy'); if (u.fly && foe) st.push('Floats'); if (UT.amph(u) && foe) st.push('Amphibious'); if (u.armor) st.push('Armoured'); }
   let h = `${u ? `<span class="hp${foe ? '' : ' w'}">${u.hp}/${u.max}</span>` : ''}<h3>${d.n}</h3>`;
   if (d.t) h += `<p><em>${d.t}.</em> ${d.d}</p><p>Walks ${u && C ? UT.moveOf(C, u) : d.mv}.${u && UT.sunk(C, u) ? ' Standing in water: no Attacks from here.' : ''}</p>`;
   else h += `<p>${d.d}</p>`;
@@ -460,9 +460,10 @@ function foeCard(u) {
     if (!d.atk) h += row('This turn', `${ATK[it.k](it)}${dmg ? ` for ${dmg}` : ''}.`);
     else if (dmg) h += row('This turn', `${dmg}.`);
   }
-  h += row('Moves', d.mv ? `${tiles(d.mv)}${d.leap ? ', over anything' : ''}.` : 'never.');
+  h += row('Moves', d.mv ? `${tiles(d.mv)}${d.leap ? ', over anything' : ''}.` : 'never on its own.');
   if (u.heavy) h += row('Heavy', UT.KEY.heavy[1]);
   if (u.fly) h += row('Floats', 'can\'t be swept away by water.');
+  if (UT.amph(u)) h += row('Amphibious', UT.KEY.amphibious[1]);
   if (u.armor) h += row('Armour', `attacks do ${u.armor} less. Collisions and fire get through.`);
   for (const [k, l] of [['shield', 'Shielded'], ['burn', 'Burning'], ['crack', 'Cracked']]) if (u[k]) h += row(l, UT.KEY[k][1]);
   return h;
@@ -512,7 +513,7 @@ function inspectAt(p) {
   if (s) return inspect(`<h3>Burrow</h3><p>${/^[AEIOU]/.test(UT.E[s.type].n) ? 'An' : 'A'} <em>${UT.E[s.type].n}</em> comes up when you end your turn. Stand something on it to stop it, for 1 damage.</p>`);
   if (T === UT.HOUSE) { const lm = C.bld && (C.bld.tiles || [C.bld.i]).includes(i) && UT.BLD[C.bld.id]; return inspect(`<span class="hp w">${C.H[i]}</span><h3>${lm ? lm.n : C.H[i] > 1 ? 'Boarding house' : 'Cottage'}</h3><p>Every point of damage dims the Beacon by ${UT.bldPer(C, i)}.${lm ? ' Keep it standing for the bounty.' : ''}${C.SH[i] ? ' <em>Shielded.</em>' : ''}</p>`); }
   if (C.F[i]) return inspect('<h3>Fire</h3><p>Anything that stops here starts to burn.</p>');
-  if (T === UT.WATER) return inspect('<h3>Deep water</h3><p>Monsters pushed in are <em>swept away</em>. Divers can stand here but not attack.</p>');
+  if (T === UT.WATER) return inspect('<h3>Deep water</h3><p>Monsters pushed in are <em>swept away</em>. Divers can stand here but not attack. <em>Amphibious</em> units are safe here and can attack.</p>');
   if (T === UT.ROCK) return inspect(`<span class="hp w">${C.H[i]}</span><h3>Rock</h3><p>Blocks the way. Good for running monsters into.</p>`);
   if (T === UT.REEDS) return inspect('<h3>Dry reeds</h3><p>Catch fire when anything here is hit.</p>');
   inspect(null);

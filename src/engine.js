@@ -221,11 +221,14 @@ function crack(C, u) { if (u && !u.dead && !u.crack) { u.crack = 1; ev(C, 'crack
 Object.assign(UT, { burnUnit, ignite, shieldUnit, shieldHouse, shieldTile, stun, crack });
 
 // ---------- movement
+// Amphibious units (amph in data.js, divers or monsters) are never swept away and can attack from deep water.
+const amph = u => !!(UT.E[u.type] || UT.W[u.type] || UT.O[u.type] || {}).amph;
+UT.amph = amph;
 function enter(C, u) {
   const i = ix(u.x, u.y);
   if (C.T[i] === WATER && !u.fly) {
     u.burn = 0;
-    if (u.side !== 'w') { die(C, u, 'swept'); return false; }
+    if (u.side !== 'w' && !amph(u)) { die(C, u, 'swept'); return false; }
   }
   if (C.F[i]) burnUnit(C, u);
   return !u.dead;
@@ -290,7 +293,7 @@ function reach(C, u, mv) {
       if (prev.has(i)) continue;
       if (!air) {
         if (solid(C, a, b)) continue;
-        if (u.side === 'e' && C.T[i] === WATER) continue;
+        if (u.side === 'e' && C.T[i] === WATER && !amph(u)) continue;
         const o = at(C, a, b);
         if (o && o.side !== u.side && u.type !== 'shade') continue;
       }
@@ -303,7 +306,7 @@ function reach(C, u, mv) {
     const x = i % N, y = (i / N) | 0;
     if (x === u.x && y === u.y) continue;
     if (blocked(C, x, y)) continue;
-    if (u.side === 'e' && C.T[i] === WATER && !u.fly) continue;
+    if (u.side === 'e' && C.T[i] === WATER && !u.fly && !amph(u)) continue;
     out.set(i, p);
   }
   out.prev = prev;
@@ -521,7 +524,7 @@ function scoreAttack(C, u, it, x, y, claim) {
       a = p; b = q;
     }
     // ending in the sea is fatal: an ordinary monster may trade itself for a good hit, an elite won't
-    if (C.T[ix(a, b)] === WATER) s -= s > 0 && !UT.E[u.type].elite ? 3 : 30;
+    if (C.T[ix(a, b)] === WATER && !amph(u)) s -= s > 0 && !UT.E[u.type].elite ? 3 : 30;
   }
   return s;
 }
@@ -547,7 +550,7 @@ function plan(C, u) {
     for (const [a, b] of houses) nh = Math.min(nh, Math.abs(a - x) + Math.abs(b - y));
     base -= nh * 0.15;
     // Standing next to the sea is dangerous; monsters have learned that a little.
-    if (!u.fly) for (const [p, q] of DIRS) if (on(x + p, y + q) && C.T[ix(x + p, y + q)] === WATER) base -= 0.1;
+    if (!u.fly && !amph(u)) for (const [p, q] of DIRS) if (on(x + p, y + q) && C.T[ix(x + p, y + q)] === WATER) base -= 0.1;
     for (const it of ts) {
       const s = base + scoreAttack(C, u, it, x, y, claim) + UT.rnd(C) * 5;
       if (s > bs) { bs = s; best = [x, y, it]; }
@@ -773,7 +776,7 @@ UT.canPlay = (C, c, u) => {
   if (d.ty === 'A' && UT.sunk(C, u)) return false;
   return true;
 };
-UT.sunk = (C, u) => C.T[ix(u.x, u.y)] === WATER && !u.fly && u.type !== 'selkie' && !has(C, 'cork');
+UT.sunk = (C, u) => C.T[ix(u.x, u.y)] === WATER && !u.fly && !amph(u) && !has(C, 'cork');
 // Every legal target of a card or bottle for a given diver: {x, y, dx, dy}
 UT.targets = (C, u, tg) => {
   const out = [];
