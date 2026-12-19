@@ -119,7 +119,7 @@ function layout() {
     return;
   }
   if (w >= 1000) B.setArea({ x: 150, y: 60, w: w - 300, h: h - 60 - (h < 640 ? 104 : 142) });
-  else { const s = $('#side').getBoundingClientRect(), top = Math.max(120, s.top + Math.max(...['#turnbox', '#goal'].map(q => $(q).offsetHeight)) + 4); B.setArea({ x: 4, y: top, w: w - 8, h: h - top - 262 - ($('#coach').hidden ? 0 : $('#coach').offsetHeight + 2) }); }
+  else { const s = $('#side').getBoundingClientRect(), top = Math.max(120, s.top + Math.max(...['#turnbox', '#goal'].map(q => $(q).offsetHeight)) + 4); B.setArea({ x: 4, y: top, w: w - 8, h: h - top - 262 - ($('#coach').hidden || $('#coach').classList.contains('brew') ? 0 : $('#coach').offsetHeight + 2) }); }
 }
 addEventListener('resize', () => { B.resize(); layout(); fitScene(); for (const p of pages) if (p.isConnected) p.fit(); if (R && R.scr.k === 'map') map(); if (C && !busy) drawHand(); });
 
@@ -317,9 +317,9 @@ function preview(r) {
 }
 const syncHover = () => { if (lastHover && !busy) hover(lastHover); };
 function hover(pt) {
-  const U = B.ui; U.walkTo = null; U.focus = null; U.hover = null; pre = null; hov = null;
+  const U = B.ui; U.walkTo = null; U.focus = null; U.hover = null; U.house = null; pre = null; hov = null;
   if (pt && C && !busy && R.scr.k === 'fight') {
-    const p = B.pick(pt[0], pt[1]);
+    const p = B.pick(pt[0], pt[1]); U.house = p.house;
     if (sel || selBottle >= 0) {
       const r = resolve(pt[0], pt[1]);
       if (r) { hov = r; pre = preview(r); U.hover = isGlob() ? null : [r.t.x, r.t.y]; }
@@ -379,7 +379,7 @@ async function act(f, move) {
   if (!UT.byId(C, active)) active = (UT.wardens(C)[0] || {}).id;
   pre = null; hov = null; busy = true; touchAt = ''; closeFoe();
   hand.className = ''; update(); drawHand(); if (C.hand.length >= n && C.revealed !== rev) { const l = $$('#hand .card').slice(-(C.revealed - rev)); l.forEach((e, i) => { e.classList.add('in'); e.style.animationDelay = i * 60 + 'ms'; }); snd('deal'); setTimeout(() => l.forEach(e => e.classList.remove('in')), 700); }
-  B.ui.walkTo = null; B.ui.focus = null; B.ui.hover = null;
+  B.ui.walkTo = null; B.ui.focus = null; B.ui.hover = null; B.ui.house = null;
   await B.play(log);
   // two or more monsters downed by one move, card or bottle: the crew cheers
   if (log.filter(e => (e.t === 'die' || e.t === 'swept') && e.side === 'e').length >= 2) snd('yarr');
@@ -442,7 +442,7 @@ function inspectUnit(u, d0) {
 let foeId = null, foeWas = null;
 const tiles = n => `${n} tile${n === 1 ? '' : 's'}`;
 const ATK = {
-  melee: () => 'hits the tile in front of it', tee: () => 'hits three tiles side by side in front of it',
+  melee: a => `${a.slam ? 'slams' : 'hits'} the tile in front of it`, tee: () => 'hits three tiles side by side in front of it',
   shot: () => 'shoots in a straight line and hits the first thing in the way', charge: () => 'charges in a straight line, even across water, then hits the first thing in the way and pushes it 1. It sinks if it stops in the sea',
   pull: () => 'hooks the first thing in a straight line and drags it in', beam: a => `hits everything in the next ${tiles(a.n)} in a line`,
   lob: a => `lobs over anything in the way${a.splash ? ' and hits the tiles around the target too' : ''}`,
@@ -614,7 +614,7 @@ function chooseCard(kind, done) {
 // ---------- title
 function title() {
   R = null; C = null; openScreen('full'); hud.hidden = true; B.clear(); B.act = 0; B.lit = 1;
-  Object.assign(B.ui, { busy: true, C: null, active: null, targets: null, moves: null, pre: null, fc: null, hover: null, focus: null, walkTo: null });
+  Object.assign(B.ui, { busy: true, C: null, active: null, targets: null, moves: null, pre: null, fc: null, hover: null, house: null, focus: null, walkTo: null });
   const sv = store.get('run'), t = el('', '<div class="lock"><h1><img src="src/title.webp" width="1280" height="497" alt="Hydro Homies"></h1><div class="menu"></div></div>'); t.id = 'title';
   const m = t.querySelector('.menu'), add = (l, f, cls) => { const b = el('btn ' + (cls || ''), l, 'button'); b.onclick = () => { SND.wake(); snd('ui'); f(); }; m.append(b); };
   if (sv && sv.R && sv.R.v === 1) { add('Continue', () => resume(sv), 'red'); add('New run', () => ask('Start over?', 'Your run in progress will be lost.', [['Start a new run', crewSelect], ['Keep it', null, 'ghost']])); } else add('New run', crewSelect, 'red');

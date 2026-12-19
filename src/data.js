@@ -102,47 +102,26 @@ UT.E = {
   gulper: { n: 'Gulper', hp: 9, mv: 3, elite: 1, atks: [{ k: 'pull', d: 3 }, { k: 'tee', d: 2 }], d: 'Drags in its dinner, or sweeps the plate.' },
   ironsaw: { n: 'Ironsaw', hp: 10, mv: 3, elite: 1, armor: 1, atk: { k: 'charge', d: 3 }, d: 'Plated. Charges whatever is in the way.' },
   choir: { n: 'The Choir', hp: 8, mv: 2, elite: 1, atks: [{ k: 'ward', n: 5, d: 0 }, { k: 'lob', d: 2, splash: 1, max: 5 }], d: 'Shields everything one turn. Screams at a whole block the next.' },
-  // bosses
-  dredger: { n: 'The Dredger', hp: 13, mv: 2, boss: 1, heavy: 1,
+  // bosses: plan picks this turn's attack, then they walk to where it lands best, like any other monster
+  dredger: { n: 'The Dredger', hp: 9, mv: 2, boss: 1, heavy: 1,
     atks: [{ k: 'tee', d: 2 }, { k: 'burst8', d: 1, push: 1 }, { k: 'call', n: 2, type: 'nipper', d: 0 }],
     d: 'Heavy: can\'t be moved, but pushing things into it hurts it. Sweeps, stamps, then calls its young.' },
-  bell: { n: 'The Bellyfish', hp: 17, mv: 3, boss: 1, heavy: 1, fly: 1,
+  bell: { n: 'The Bellyfish', hp: 11, mv: 3, boss: 1, heavy: 1, fly: 1,
     d: 'Heavy and floating. Tolls on marked tiles, then four tiles out in every direction, then calls jellies.',
-    plan(C, u) {
-      const m = C.turn % 3;
-      if (m === 1) marks(C, u, 4, 1);
-      else if (m === 2) { drift(C, u); u.intent = { k: 'cross', n: 4, dx: 0, dy: 0, d: 1 + (C.mean || 0) }; }
-      else u.intent = { k: 'call', n: 2, type: 'jelly', dx: 0, dy: 0, d: 0 };
-    } },
-  mother: { n: 'Old Mother Low', hp: 24, mv: 0, boss: 1, heavy: 1,
-    d: 'Heavy. Slams marked tiles, raises tentacles, and floods the shore column by column. Kill her and it all goes out with the tide.',
-    plan(C, u) {
-      const m = C.turn % 3;
-      if (m === 1) marks(C, u, 5, 2);
-      else if (m === 2) u.intent = { k: 'call', n: 2, type: 'tentacle', dx: 0, dy: 0, d: 0 };
-      else u.intent = { k: 'burst8', dx: 0, dy: 0, d: 2, push: 2 };
-    } },
+    plan: C => [{ k: 'call', n: 2, type: 'jelly', d: 0 }, marks(C, 4, 1), { k: 'cross', n: 4, d: 1 }][C.turn % 3] },
+  mother: { n: 'Old Mother Low', hp: 16, mv: 2, boss: 1, heavy: 1, amph: 1, hunts: 1,
+    d: 'Heavy and Amphibious. Raises two more tentacles on turn 2, and never replaces the ones you kill. Slams marked tiles, then one tile beside her, then lashes out all round. Floods the shore column by column.',
+    // tentacles are raised once, so a dead one stays dead
+    plan: C => C.turn === 2 ? { k: 'call', n: 2, type: 'tentacle', d: 0 } : C.turn === 1 ? marks(C, 5, 2) : [{ k: 'melee', d: 4, slam: 1 }, { k: 'burst8', d: 2, push: 2 }, marks(C, 5, 2)][C.turn % 3] },
   tentacle: { n: 'Tentacle', hp: 3, mv: 0, amph: 1, dives: 1, small: 1, atk: { k: 'beam', n: 4, d: 1 }, d: 'Amphibious. Comes down across four tiles in a line. Any damage sends it underground and cancels its attack. At the end of the enemy turn it comes up wherever it can strike the most divers and houses.' }
 };
 // Marks a set of tiles, favouring houses and divers that are there right now.
-function marks(C, u, n, d) {
+function marks(C, n, d) {
   const h = [], w = UT.wardens(C).map(q => [q.x, q.y]), c = UT.claimed(C);
   for (let i = 0; i < 64; i++) if (C.T[i] === UT.HOUSE && !c[i]) h.push([i % 8, (i / 8) | 0]);
   UT.shuffle(C, h); UT.shuffle(C, w);
   const at = h.slice(0, Math.ceil(n / 2)).concat(w.slice(0, Math.floor(n / 2)));
-  u.intent = { k: 'marks', dx: 0, dy: 0, at, d: d + (C.mean || 0) };
-}
-function drift(C, u) {
-  const r = UT.reach(C, u, u.move), o = [];
-  for (const i of [UT.ix(u.x, u.y), ...r.keys()]) {
-    const x = i % 8, y = (i / 8) | 0;
-    let s = UT.rnd(C) * 3;
-    for (const [a, b] of UT.tilesOf(C, u, { k: 'cross', n: 4, dx: 0, dy: 0 }, x, y)) { const q = UT.at(C, a, b); if (q && q.side === 'w') s += 3; if (C.T[UT.ix(a, b)] === UT.HOUSE) s += 3; }
-    o.push([s, x, y, i]);
-  }
-  o.sort((a, b) => b[0] - a[0]);
-  const [, x, y, i] = o[0];
-  if (x !== u.x || y !== u.y) { const path = UT.path(r, i); u.x = x; u.y = y; UT.ev(C, 'walk', { id: u.id, path }); }
+  return { k: 'marks', at, d };
 }
 
 UT.O = {

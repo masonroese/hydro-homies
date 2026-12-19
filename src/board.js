@@ -55,7 +55,13 @@ B.pick = (mx, my) => {
     const X = px(u.x, u.y), Y = py(u.x, u.y), wide = (A.WIDE[u.s.type] || 1);
     if (Math.abs(mx - X) < 19 * k * SPR * wide && my < Y + 4 * k && my > Y - (A.TOP[u.s.type] || 60) * .82 * k * SPR && u.x + u.y > bd) { body = [Math.round(u.x), Math.round(u.y)]; bd = u.x + u.y; }
   }
-  return { tile: on(x, y) ? [x, y] : null, body };
+  // the nearest house whose walls or roof are under the pointer: roofs stand in front of the tiles behind them
+  let house = null, hd = -1; const bld = (B.ui.C && B.ui.C.bld) || {}, big = bld.tiles && bld.tiles.length > 1 ? bld.tiles : [];
+  if (V) for (let i = 0; i < 64; i++) if (V.T[i] === HOUSE && (i >> 3) + i % 8 > hd) {
+    const X = px(i % 8, i >> 3), Y = py(i % 8, i >> 3), tall = i === big[3] ? 150 : V.H[i] > 1 ? 70 : 52;
+    if ((on(x, y) && ix(x, y) === i) || (Math.abs(mx - X) < 30 * k && my < Y && my > Y - tall * k)) { house = i; hd = (i >> 3) + i % 8; }
+  }
+  return { tile: on(x, y) ? [x, y] : null, body, house };
 };
 
 // ---------- view state
@@ -566,7 +572,7 @@ function unit(v, live, F) {
   if (u.stun) { c.save(); c.translate(X, y - ((A.TOP[u.type] || 60) - 2) * s); c.scale(k, k); c.rotate(Math.sin(now * 3) * .12); fxProps(p => p.stars(0, 0)); c.restore(); }
   if (u.burn) { c.save(); c.translate(X + 13 * s * big, y - 2 * k); c.scale(k, k * (1 + Math.sin(now * 12 + v.ph) * .14)); fxProps(p => p.flame(0, 0, .8)); c.restore(); }
   if (u.shield) shieldAround(u.type, X, y, s);
-  if (v.a > .5 && !v.clip) pips(v, X, y - (A.TOP[u.type] || 60) * s - (u.stun ? 15 * k : 5 * k), F, can);
+  if (v.a > .5 && !v.clip) faded(pips, v, X, y - (A.TOP[u.type] || 60) * s - (u.stun ? 15 * k : 5 * k), F, can);
 }
 // Health: solid pips are what is left after the forecast, blinking ones are about to go.
 // Height of a unit's health bar above its tile point (as unit() places it), for previews drawn without the unit.
@@ -595,6 +601,21 @@ function crackBadge(cx, cy) {
   c.strokeStyle = INK; c.lineWidth = 1.5; c.lineCap = 'round'; c.lineJoin = 'round';
   for (const l of [[[0, 0], [1.5, -2.5], [.5, -4.5]], [[0, 0], [-3, -1.5], [-4.5, -3.5]], [[0, 0], [3.5, 1.5]], [[0, 0], [-1.5, 3], [-3.5, 4]], [[0, 0], [1.5, 4.5]]]) { c.beginPath(); c.moveTo(l[0][0], l[0][1]); for (const [a, b] of l.slice(1)) c.lineTo(a, b); c.stroke(); }
   c.restore();
+}
+// Health bars and their badges are drawn on a small side canvas, then laid down in one go slightly see-through, so the board
+// shows behind them evenly. The unit being pointed at keeps a solid one.
+let barCv = null;
+function faded(draw, v, X, Y, F, can) {
+  const U = B.ui, u = v.s;
+  if (U.focus === u.id || (U.hover && U.hover[0] === u.x && U.hover[1] === u.y)) return draw(v, X, Y, F, can);
+  const w = 132 * k, up = 46 * Math.max(.8, k), h = up + 10 * k, m = c;
+  barCv = barCv || document.createElement('canvas');
+  const cw = Math.ceil(w * dpr), ch = Math.ceil(h * dpr), L = Math.round((X - w / 2) * dpr) / dpr, T = Math.round((Y - up) * dpr) / dpr;
+  if (barCv.width !== cw || barCv.height !== ch) { barCv.width = cw; barCv.height = ch; }
+  c = barCv.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch); c.setTransform(dpr, 0, 0, dpr, -L * dpr, -T * dpr);
+  try { draw(v, X, Y, F, can); } finally { c = m; }
+  c.save(); c.globalAlpha = .68; c.drawImage(barCv, L, T, cw / dpr, ch / dpr); c.restore();
 }
 function pips(v, X, Y, F, can) {
   const u = v.s, U = B.ui, pre = U.pre && !U.busy;
@@ -634,8 +655,9 @@ function overlays(U, C, base, F) {
     }
     if (it.k === 'ward' && foc) for (const q of UT.monsters(st)) if (q !== u) arrowTo(X, Y - 20 * k, px(q.x, q.y), py(q.x, q.y) - 20 * k, '#9fe4f6', 3 * k, true);
   }
-  // houses about to be hit
-  if (F && st) for (let i = 0; i < 64; i++) if (st.T[i] === HOUSE && F.H[i] < st.H[i]) { const x = i % 8, y = i >> 3, X = px(x, y), Y = py(x, y) - (st.H[i] > 1 ? 80 : 62) * k + Math.sin(now * 5) * 2.5 * k; c.save(); c.translate(X, Y); c.scale(k, k); fxProps(p => p.boom(0, 0, 20, '#d8392b')); c.restore(); label(X, Y + k, '−' + (st.H[i] - F.H[i]), 19 * k, '#fff'); }
+  // what a house is about to lose, only while it is pointed at or tapped (it trembles either way)
+  const i = U.house == null ? -1 : UT.grpOf(C, U.house).slice(-1)[0];
+  if (F && st && i >= 0 && st.T[i] === HOUSE && F.H[i] < st.H[i]) { const x = i % 8, y = i >> 3, X = px(x, y), Y = py(x, y) - (st.H[i] > 1 ? 80 : 62) * k + Math.sin(now * 5) * 2.5 * k; c.save(); c.translate(X, Y); c.scale(k, k); fxProps(p => p.boom(0, 0, 20, '#d8392b')); c.restore(); label(X, Y + k, '−' + (st.H[i] - F.H[i]), 19 * k, '#fff'); }
   const e = V.env;
   if (e && e.tiles) for (const [x, y] of e.tiles) { c.save(); c.translate(px(x, y), py(x, y) - 2 * k + Math.sin(now * 4 + x) * 2 * k); c.scale(k, k); if (e.k === 'lightning') fxProps(p => p.zap(0, 10, 26)); else { c.beginPath(); c.moveTo(-11, 0); c.quadraticCurveTo(-5.5, -8, 0, 0); c.quadraticCurveTo(5.5, 8, 11, 0); c.strokeStyle = INK; c.lineWidth = 7; c.stroke(); c.strokeStyle = '#bff4ff'; c.lineWidth = 3.4; c.stroke(); } c.restore(); }
   if (e && e.k === 'gale') for (const [a, b] of [[1.5, 1.5], [5.5, 1.5], [1.5, 5.5], [5.5, 5.5]]) { const q = (now * .8 + a * .1) % 1, x = a + e.dx * (q - .5) * 1.4, y = b + e.dy * (q - .5) * 1.4; c.globalAlpha = Math.sin(q * Math.PI) * .85; arrowTo(px(x - e.dx * .7, y - e.dy * .7), py(x - e.dx * .7, y - e.dy * .7), px(x + e.dx * .7, y + e.dy * .7), py(x + e.dx * .7, y + e.dy * .7), '#e6fbff', 8 * k); c.globalAlpha = 1; }

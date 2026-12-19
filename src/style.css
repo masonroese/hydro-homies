@@ -364,7 +364,8 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
   #hand .card{bottom:-26px}
   #hand .card.sel{transform:translate(var(--x),-30px) scale(1.12)}
   #hand .card:hover{transform:translate(var(--x),-34px) scale(1.2)!important}
-  #coach.brew{width:min(560px,calc(100vw - 18px))}
+  /* a picked bottle's text lies over the hand, so the whole board stays in view to aim at */
+  #coach.brew{width:min(560px,calc(100vw - 18px));bottom:6px}
   #coach{top:auto;bottom:266px;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 18px));flex-wrap:nowrap}
   .how{grid-template-columns:1fr}
   .crewc .pic canvas{margin:0 -14px}

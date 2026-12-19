@@ -469,6 +469,7 @@ function attack(C, u) {
   else if (it.k === 'marks') ev(C, 'slam', { id: u.id, tiles: ts });
   else if (it.k === 'burst' || it.k === 'burst8') ev(C, 'sting', { id: u.id, tiles: ts });
   else ev(C, 'swing', { id: u.id, x: u.x + it.dx, y: u.y + it.dy });
+  if (it.slam) ev(C, 'slam', { id: u.id, tiles: ts });
   const hits = ts.map(([a, b]) => at(C, a, b));
   for (const [a, b] of ts) hitTile(C, a, b, d, 'enemy', u);
   if (it.push) for (const q of hits) if (q && !q.dead) {
@@ -524,10 +525,10 @@ const envTiles = C => {
 };
 function templates(C, u) {
   const d = UT.E[u.type];
-  const a = d.atks ? d.atks[(C.turn + u.n) % d.atks.length] : d.atk;
+  const a = d.plan ? d.plan(C) : d.atks ? d.atks[(C.turn + u.n) % d.atks.length] : d.atk;
   const out = [];
   if (!a) return out;
-  if (['burst', 'burst8', 'cross', 'ward', 'call'].includes(a.k)) out.push(Object.assign({ dx: 0, dy: 0 }, a));
+  if (['burst', 'burst8', 'cross', 'ward', 'call', 'marks'].includes(a.k)) out.push(Object.assign({ dx: 0, dy: 0 }, a));
   else for (const [dx, dy] of DIRS) {
     if (a.k === 'lob' || a.k === 'egg') for (let i = 2; i <= (a.max || 5); i++) out.push(Object.assign({ dx, dy, dist: i }, a));
     else out.push(Object.assign({ dx, dy }, a));
@@ -537,6 +538,7 @@ function templates(C, u) {
 function scoreAttack(C, u, it, x, y, claim) {
   let s = 0;
   if (it.k === 'ward' || it.k === 'call') {
+    if (UT.E[u.type].hunts) return 0;
     // keep out of reach of the divers
     let near = 99; for (const w of wardens(C)) near = Math.min(near, Math.abs(w.x - x) + Math.abs(w.y - y));
     return 3 + Math.min(near, 6);
@@ -568,8 +570,7 @@ function scoreAttack(C, u, it, x, y, claim) {
 function plan(C, u) {
   const d = UT.E[u.type];
   u.intent = null;
-  if (d.plan) { d.plan(C, u); if (u.intent) ev(C, 'intent', { id: u.id }); return; }
-  if (!d.atk && !d.atks) return;
+  if (!d.atk && !d.atks && !d.plan) return;
   const r = reach(C, u, u.move), claim = claimed(C), env = envTiles(C);
   const spots = [[u.x, u.y]];
   for (const i of r.keys()) spots.push([i % N, (i / N) | 0]);
@@ -586,6 +587,8 @@ function plan(C, u) {
     let nh = 12;
     for (const [a, b] of houses) nh = Math.min(nh, Math.abs(a - x) + Math.abs(b - y));
     base -= nh * 0.15;
+    // a hunter closes in on the nearest diver or house, whatever it is about to do
+    if (d.hunts) { let t = nh; for (const w of wardens(C)) t = Math.min(t, Math.abs(w.x - x) + Math.abs(w.y - y)); base -= t * 3; }
     // Standing next to the sea is dangerous; monsters have learned that a little.
     if (!u.fly && !amph(u)) for (const [p, q] of DIRS) if (on(x + p, y + q) && C.T[ix(x + p, y + q)] === WATER) base -= 0.1;
     for (const it of ts) {
