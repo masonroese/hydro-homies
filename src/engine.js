@@ -198,6 +198,7 @@ function die(C, u, how) {
     if (how === 'bump') C.st.bumpKills++;
     if (how === 'swept') {
       C.st.swept++;
+      if (C.pw.flotsam) { const w = wardens(C).filter(q => !q.shield).sort((a, b) => a.hp - b.hp || a.slot - b.slot)[0]; if (w) shieldUnit(C, w); }
       if (has(C, 'net')) C.st.pearls += 3;
       if (C.pw.undertow && !C.sim) { C.energy += C.pw.undertow; draw(C, C.pw.undertow); }
     }
@@ -212,7 +213,8 @@ function die(C, u, how) {
     ev(C, 'boom', { x: u.x, y: u.y, n: u.boom });
     if (!C.fl.fuse && alive(C, 'fuse')) { C.fl.fuse = 1; C.energy++; ev(C, 'text', { x: u.x, y: u.y, s: '+1 energy', c: 'good' }); }
     for (const [dx, dy] of DIRS) {
-      hitTile(C, u.x + dx, u.y + dy, u.boom, 'boom', null);
+      const more = u.type === 'barrel' && on(u.x + dx, u.y + dy) && C.T[ix(u.x + dx, u.y + dy)] !== HOUSE ? C.pw.bigger || 0 : 0;
+      hitTile(C, u.x + dx, u.y + dy, u.boom + more, 'boom', null);
       if (u.type === 'barrel') ignite(C, u.x + dx, u.y + dy);
     }
     if (u.type === 'barrel') ignite(C, u.x, u.y);
@@ -279,6 +281,7 @@ function collide(C, u, x, y, opt) {
   const a = bumpDmg(C, u, opt), b = q ? bumpDmg(C, q, opt) : 1;
   hurt(C, u, a, 'bump');
   if (q) hurt(C, q, b, 'bump'); else hitTile(C, x, y, 1, 'bump', null);
+  if (C.pw.longshore && !C.fl.long && !C.sim) { C.fl.long = 1; draw(C, C.pw.longshore); }
   return q;
 }
 // Push a unit n tiles. Returns tiles travelled.
@@ -362,6 +365,7 @@ UT.moveWarden = (C, id, x, y) => {
   if (u.type === 'wick' && !C.fl.wick) { C.fl.wick = 1; ignite(C, ox, oy); }
   enter(C, u);
   if (u.type === 'drifter' && !u.dead && C.T[ix(x, y)] === WATER) shieldUnit(C, u);
+  if (u.type === 'otter' && !u.dead && C.T[ix(x, y)] === WATER && !C.fl.otter) { C.fl.otter = 1; draw(C, 1); }
   duck(C);
   checkWin(C);
   return true;
@@ -410,7 +414,8 @@ UT.tilesOf = tilesOf;
 function attack(C, u) {
   const it = u.intent;
   if (!it || u.dead) return;
-  const d = it.d || 0;
+  const d = Math.max(0, (it.d || 0) - (u.burn ? C.pw.smoke || 0 : 0));
+  if (it.d && !d) { ev(C, 'text', { x: u.x, y: u.y, s: 'Choking' }); return; }
   switch (it.k) {
     case 'charge': {
       // it skims over water, lands its hit, and only then sinks if it came to rest in the sea
@@ -726,6 +731,7 @@ UT.endTurn = C => {
   let leak = 0;
   for (const c of C.hand) { if (UT.CARDS[c.id].leak) leak++; C.discard.push(c); }
   C.hand = [];
+  C.fl.long = 1;   // Longshoremen only watch your own turn
   const left = C.energy;
   ev(C, 'enemyphase', {});
   resolve(C);
@@ -752,11 +758,15 @@ function startTurn(C, left, leak) {
   const first = C.turn === 1;
   C.energy = Math.max(0, C.maxEnergy + (C.pw.capacitor ? left : 0) + (C.pw.steam || 0) - leak
     + (first && has(C, 'lantern') ? 1 : 0) + (first && has(C, 'jar') ? 1 : 0));
-  for (const u of wardens(C)) u.moved = 0;
+  for (const u of wardens(C)) {
+    u.moved = 0;
+    if (u.type === 'walrus' && u.hp < u.max && C.T[ix(u.x, u.y)] === WATER) { u.hp++; ev(C, 'heal', { x: u.x, y: u.y, id: u.id, n: 1 }); }
+  }
   ev(C, 'turn', { n: C.turn });
   let n = 4 + (has(C, 'goldglass') ? 1 : 0) - (has(C, 'crate') ? 1 : 0) + (first && has(C, 'tobacco') ? 2 : 0) + (first && has(C, 'jar') ? 1 : 0);
   if (!first && has(C, 'battery') && left === 0) n++;
   if (has(C, 'mirror') && C.st.ff > (C.ffSeen || 0)) { n++; C.energy++; }
+  if (C.pw.applause && C.st.ff > (C.ffSeen || 0)) n += C.pw.applause;
   C.ffSeen = C.st.ff;
   draw(C, n);
   if (has(C, 'boiler')) { const w = wardens(C).filter(u => !u.shield).sort((a, b) => a.hp - b.hp || a.slot - b.slot)[0]; if (w && C.turn % 2) shieldUnit(C, w); }
@@ -838,6 +848,8 @@ UT.targets = (C, u, tg) => {
       case 'guard': return q ? q.side === 'w' && !q.shield : t === HOUSE && !C.SH[ix(x, y)];
       case 'empty': return !q && !solid(C, x, y) && t !== WATER;
       case 'dig': return !q && !solid(C, x, y) && t !== WATER && !C.spawns.some(s => s.x === x && s.y === y);
+      case 'water': return !q && t === WATER;
+      case 'barrel': return !!q && q.type === 'barrel';
       case 'land': return !q && !solid(C, x, y);
       case 'hole': return C.spawns.some(s => s.x === x && s.y === y);
       case 'tile': return t !== HOUSE && t !== ROCK;
@@ -889,6 +901,7 @@ UT.play = (C, uid, userId, t) => {
   }
   if (C.fl.cards === 3 && alive(C, 'drummer')) { C.energy++; ev(C, 'text', { x: u.x, y: u.y, s: '+1 energy', c: 'good' }); }
   if (C.fl.cards === 4 && has(C, 'metronome')) draw(C, 2);
+  if (C.fl.cards === 5 && C.pw.setlist) { C.energy += C.pw.setlist; draw(C, C.pw.setlist); }
   if (has(C, 'tally') && C.st.cards % 6 === 0) C.energy++;
   if (d.ty === 'P') C.exhaust.push(c);
   else if (echo) C.hand.push(c);
@@ -919,7 +932,10 @@ const H = UT.H = {
       if (has(C, 'whet') && !C.fl.atk) n++;
       if (u.type === 'stoker' && q && q.burn) n++;
       if (u.type === 'mortar' && K.card && UT.tgOf(K.card).k === 'lob') n++;
-      if (u.type === 'selkie' && C.T[ix(u.x, u.y)] === WATER) n++;
+      if (u.type === 'frogman' && C.T[ix(u.x, u.y)] === WATER) n++;
+      if (C.pw.pressure && C.T[ix(u.x, u.y)] === WATER) n += C.pw.pressure;
+      if (C.pw.fists && u.shield) n += C.pw.fists;
+      n += C.fl.loud || 0;
     }
     return hitTile(C, x, y, n, src || 'atk', null, { house: false });
   },
@@ -928,13 +944,15 @@ const H = UT.H = {
     if (!q || q.dead || n <= 0) return 0;
     const opt = Object.assign({}, o);
     if (u.type === 'bellows') n++;
+    if (u.type === 'selkie' && DIRS.some(([a, b]) => on(q.x + a, q.y + b) && C.T[ix(q.x + a, q.y + b)] === WATER)) n++;
     if (u.type === 'bosun') opt.bump = (opt.bump || 0) + 1;
     return push(C, q, dx, dy, n, opt);
   },
-  // Hits a unit and everything chained to it edge to edge, except the diver using it.
+  // Hits a unit and everything chained to it edge to edge, except the diver using it. Returns how many monsters it reached.
   shock(K, x, y, n) {
     const { C, u } = K, s = at(C, x, y);
-    if (!s) { H.atk(K, x, y, n, 'shock'); return; }
+    n += C.fl.prime || 0; C.fl.prime = 0;
+    if (!s) { H.atk(K, x, y, n, 'shock'); return 0; }
     const seen = [s], q = [s];
     while (q.length) {
       const a = q.shift();
@@ -945,6 +963,8 @@ const H = UT.H = {
     n += C.pw.tempest || 0;
     for (const a of seen) if (!a.dead) H.atk(K, a.x, a.y, n, 'shock');
     if (has(C, 'wire') && foes >= 3 && !C.fl.wire) { C.fl.wire = 1; C.energy++; }
+    if (C.pw.grid && foes >= 2) draw(C, C.pw.grid);
+    return foes;
   }
 };
 
@@ -1039,6 +1059,7 @@ UT.newCombat = o => {
     if (has(C, 'plates')) u.hp = ++u.max;
     if (has(C, 'oilskin')) u.shield = 1;
     u.slot = k;
+    if (has(C, 'leaky')) { const i = ix(u.x, u.y); C.T[i] = WATER; C.H[i] = C.K[i] = 0; }
   });
   const put = type => {
     const d = UT.E[type], c = [];

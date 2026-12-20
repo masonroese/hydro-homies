@@ -33,7 +33,7 @@ UT.W = {
   stoker: { n: 'Stoker', hp: 4, mv: 3, t: 'Asbestos', d: 'Can\'t Burn. Attacks Stoker plays deal +1 to burning targets.' },
   bellows: { n: 'Bellows', hp: 3, mv: 3, t: 'Big Lungs', d: 'Cards Bellows plays push 1 tile further.' },
   wick: { n: 'Wick', hp: 3, mv: 4, t: 'Dripping Oil', d: 'The first time Wick walks each turn, the tile left behind catches fire.' },
-  selkie: { n: 'Selkie', hp: 3, mv: 4, amph: 1, t: 'Sea Blood', d: 'Amphibious: can use Attacks while standing in water. They deal +1 from there.' },
+  selkie: { n: 'Selkie', hp: 3, mv: 4, amph: 1, t: 'Strong Current', d: 'Amphibious. Cards Selkie plays push or pull 1 tile further when the target is beside water.' },
   drifter: { n: 'Drifter', hp: 3, mv: 4, t: 'Goes Under', d: 'Gains a Shield after walking into water.' },
   sluice: { n: 'Sluice', hp: 4, mv: 3, t: 'Finders Keepers', d: 'The first time each turn a card Sluice plays sweeps a monster away, draw 2.' },
   sapper: { n: 'Sapper', hp: 4, mv: 3, t: 'Blast Suit', d: 'Blasts can\'t hurt Sapper.' },
@@ -47,34 +47,52 @@ UT.W = {
   piper: { n: 'Piper', hp: 3, mv: 3, t: 'Second Verse', d: 'The first Skill Piper plays each turn draws 1.' },
   bulkhead: { n: 'Bulkhead', hp: 6, mv: 2, t: 'Stands in the Door', d: 'When a house beside Bulkhead would be damaged, Bulkhead takes it instead.' },
   rivet: { n: 'Rivet', hp: 4, mv: 3, t: 'Running Repairs', d: 'The first Skill Rivet plays each turn repairs 1 on your most damaged diver.' },
-  anchor: { n: 'Anchor', hp: 5, mv: 2, t: 'Spiked Hull', d: 'Monsters that hit Anchor take 2.' }
+  anchor: { n: 'Anchor', hp: 5, mv: 2, t: 'Spiked Hull', d: 'Monsters that hit Anchor take 2.' },
+  frogman: { n: 'Frogman', hp: 3, mv: 4, amph: 1, t: 'Ambush', d: 'Amphibious. Attacks Frogman plays from water deal +1.' },
+  walrus: { n: 'Walrus', hp: 5, mv: 3, amph: 1, t: 'Blubber', d: 'Amphibious. Repairs 1 at the start of your turn while in water.' },
+  otter: { n: 'Otter', hp: 3, mv: 4, amph: 1, t: 'Slippery', d: 'Amphibious. The first time Otter walks into water each turn, draw 1.' }
 };
+// deck: the 8 starting cards, two of them the crew's own. pool: ordinary cards that suit the crew and turn up only for crews
+// that list them. With the crew's own cards (`by` in cards.js) they are its half of the rewards; the other half is every
+// card no crew has claimed (UT.pools in run.js).
 UT.CREWS = [
   { id: 'breakwater', n: 'The Breakwater', w: ['bosun', 'harpooner', 'keeper'], relic: 'bell', fam: ['force', 'tide'], lv: 'Good first crew',
     d: 'Dock hands in diving brass. They move monsters like cargo, preferably into each other.',
-    deck: ['shove', 'shove', 'harpoon', 'harpoon', 'charge', 'charge', 'sandbag', 'bulwark'] },
+    deck: ['cargo', 'gaff', 'shove', 'shove', 'harpoon', 'charge', 'charge', 'sandbag'],
+    pool: ['haymaker', 'bullrush', 'gust', 'reel', 'toss', 'keelhaul', 'bulwark', 'billiards', 'magnet', 'momentum', 'fullsail', 'broadside', 'maelstrom'] },
   { id: 'stormwatch', n: 'The Stormwatch', w: ['kite', 'dynamo', 'lineman'], relic: 'jar', fam: ['storm', 'force'], lv: 'For planners',
     d: 'Telegraph crew. Herd the monsters together, then complete the circuit.',
-    deck: ['jolt', 'jolt', 'jolt', 'arc', 'shove', 'charge', 'sandbag', 'shoulder'] },
+    deck: ['tether', 'telegraph', 'jolt', 'jolt', 'jolt', 'shove', 'charge', 'sandbag'],
+    pool: ['arc', 'overcharge', 'snare', 'reel', 'gust', 'rod', 'thunder', 'static', 'capacitor', 'magnet', 'tempest', 'century', 'maelstrom'] },
   { id: 'furnace', n: 'The Furnace', w: ['stoker', 'bellows', 'wick'], relic: 'coal', fam: ['ember', 'tide'], lv: 'For arsonists',
     d: 'Boiler room hands. Everything is flammable if you are patient.',
-    deck: ['flare', 'flare', 'flare', 'shove', 'shove', 'harpoon', 'sandbag', 'torch'] },
+    deck: ['poker', 'draft', 'flare', 'flare', 'shove', 'shove', 'harpoon', 'sandbag'],
+    pool: ['torch', 'molotov', 'kindle', 'brand', 'gust', 'ringfire', 'detonate', 'furnace', 'stoke', 'wildfire', 'firebreak', 'phoenix', 'steam'] },
   // unlocked with coins
-  { id: 'sluicegate', n: 'The Sluicegate', w: ['selkie', 'drifter', 'sluice'], relic: 'pump', fam: ['tide', 'force'], lv: 'For swimmers', price: 60,
+  { id: 'sluicegate', n: 'The Sluicegate', w: ['selkie', 'drifter', 'sluice'], relic: 'pump', fam: ['tide', 'force'], lv: 'For dredgers', price: 60,
     d: 'Canal workers gone feral. If there isn\'t any sea nearby, they dig some.',
-    deck: ['channel', 'channel', 'shove', 'shove', 'harpoon', 'harpoon', 'charge', 'sandbag'] },
+    deck: ['channel', 'flush', 'shove', 'shove', 'harpoon', 'harpoon', 'charge', 'sandbag'],
+    pool: ['bullrush', 'gust', 'reel', 'toss', 'buoy', 'leap', 'fullsail', 'momentum', 'billiards', 'bait', 'swell', 'undertow', 'maelstrom'] },
+  { id: 'riptide', n: 'The Riptide', w: ['frogman', 'walrus', 'otter'], relic: 'leaky', fam: ['tide', 'tide'], lv: 'For ambushers', price: 80,
+    d: 'Salvage divers who stopped coming up for air. They do their best work from the water.',
+    deck: ['surge', 'sinkin', 'shove', 'shove', 'harpoon', 'jolt', 'charge', 'sandbag'],
+    pool: ['gust', 'reel', 'toss', 'keelhaul', 'bullrush', 'leap', 'magnet', 'fullsail', 'undertow', 'swell', 'maelstrom'] },
   { id: 'powder', n: 'The Powder Room', w: ['sapper', 'fuse', 'mortar'], relic: 'buckets', fam: ['ember', 'force'], lv: 'For the loud', price: 100,
     d: 'Quarry blasters. They have nine fingers between them and would do it all again.',
-    deck: ['roll', 'roll', 'roll', 'charge', 'charge', 'flare', 'shove', 'sandbag'] },
+    deck: ['roll', 'dynamite', 'charge', 'charge', 'flare', 'flare', 'shove', 'sandbag'],
+    pool: ['barrel', 'torch', 'kindle', 'molotov', 'haymaker', 'firebreak', 'detonate', 'billiards', 'leap', 'furnace', 'ringfire', 'powderkeg', 'broadside'] },
   { id: 'masquerade', n: 'The Masquerade', w: ['mimic', 'jester', 'shade'], relic: 'mirror', fam: ['tide', 'storm'], lv: 'For schemers', price: 150,
     d: 'A travelling theatre, stranded by the weather. They would rather the monsters did the fighting.',
-    deck: ['twist', 'twist', 'twist', 'shove', 'harpoon', 'charge', 'sandbag', 'bait'] },
+    deck: ['twist', 'feint', 'shove', 'shove', 'harpoon', 'charge', 'sandbag', 'sandbag'],
+    pool: ['toss', 'buoy', 'keelhaul', 'snare', 'bait', 'provoke', 'pincer', 'static', 'barbs', 'magnet', 'swell', 'night', 'maelstrom'] },
   { id: 'band', n: 'The Brass Band', w: ['drummer', 'bugler', 'piper'], relic: 'metronome', fam: ['storm', 'tide'], lv: 'For fast hands', price: 200,
     d: 'The harbour band, mid-parade when the sea came in. Nobody has told them to stop.',
-    deck: ['staccato', 'staccato', 'staccato', 'shoulder', 'shove', 'jolt', 'charge', 'spyglass'] },
+    deck: ['staccato', 'crescendo', 'spark', 'shoulder', 'shove', 'jolt', 'charge', 'spyglass'],
+    pool: ['arc', 'overcharge', 'snare', 'gust', 'bullrush', 'capacitor', 'static', 'thunder', 'pincer', 'momentum', 'steam', 'tempest', 'century'] },
   { id: 'ironworks', n: 'The Ironworks', w: ['bulkhead', 'rivet', 'anchor'], relic: 'boiler', fam: ['tide', 'ember'], lv: 'For the stubborn', price: 250,
     d: 'Shipyard plate with people somewhere inside. They don\'t dodge.',
-    deck: ['bash', 'bash', 'bash', 'shove', 'harpoon', 'charge', 'bulwark', 'sandbag'] }
+    deck: ['bash', 'plate', 'shove', 'shove', 'harpoon', 'charge', 'sandbag', 'sandbag'],
+    pool: ['haymaker', 'bulwark', 'buoy', 'brand', 'keelhaul', 'bullrush', 'barbs', 'provoke', 'stoke', 'pincer', 'night', 'steam', 'broadside'] }
 ];
 
 // ---------- monsters. atk.k is the shape; d the damage.
@@ -140,6 +158,7 @@ UT.RELICS = {
   buckets: { n: 'Sand Buckets', r: 's', d: 'Blasts don\'t hurt houses.' },
   mirror: { n: 'Cracked Mirror', r: 's', d: 'If monsters have hit each other since your last turn, start with 1 extra energy and card.' },
   metronome: { n: 'Metronome', r: 's', d: 'The fourth card you play each turn draws 2.' },
+  leaky: { n: 'Leaky Boots', r: 's', d: 'Your divers start every battle standing in deep water.' },
   boiler: { n: 'Boiler Plate', r: 's', d: 'On odd turns, your diver with the least health gains a Shield.' },
   // common
   oilskin: { n: 'Oilskin Coats', r: 'c', d: 'Divers start every battle with a Shield.' },

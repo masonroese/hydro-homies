@@ -72,6 +72,60 @@ const lamp = (x, y, s) => { c.save(); c.translate(x, y); c.scale(s, s); glow(c, 
 
 // ---------- the scenes (150 wide, 84 tall)
 const S = {
+  // --- team cards
+  cargo: () => { ground(74); u('bosun', 34, 75, .7); wind(58, 50, 20); u('hermit', 112, 74, .64, 1, { rot: .15 }); arrow(92, 18, 142, 18, 0, 8); },
+  gaff: () => { ground(74); u('harpooner', 34, 74, .64); u('nipper', 116, 74, .6, 1); arrow(48, 20, 102, 20); arrow(102, 36, 48, 36); },
+  pileup: () => { ground(76); rock(126, 72, .9); house(22, 74, .62, 1, 0); u('spitter', 75, 74, .62, 1); hit(48, 46, 13); hit(102, 46, 13); boom(75, 22, 14); },
+  crates: () => { ground(76); u('buoy', 106, 76, .95); u('keeper', 38, 76, .66); arrow(60, 24, 92, 24); },
+  longshore: () => { ground(76); u('bosun', 30, 76, .6); u('harpooner', 66, 76, .56); cardp(106, 34, -.2); cardp(124, 40, .2); hit(104, 66, 11); },
+  crane: () => { ground(78); line(c, [[18, 82], [18, 12], [96, 12]], INK, 9); line(c, [[18, 82], [18, 12], [96, 12]], '#d99a2b', 4.6); line(c, [[18, 38], [44, 12]], INK, 4); rope(94, 12, 94, 34); u('puffer', 94, 64, .58, 1, { rot: .2 }); arrow(126, 24, 126, 62); },
+  tether: () => { ground(74); u('dynamo', 30, 74, .68); bolt([[54, 46], [70, 38], [84, 52], [102, 46]], 4); u('spitter', 118, 74, .6, 1); arrow(112, 18, 78, 18); },
+  telegraph: () => { ground(76); u('lineman', 30, 76, .66); u('nipper', 94, 74, .48, 1); u('nipper', 126, 74, .48, 1); bolt([[50, 22], [78, 16], [102, 26], [130, 18]], 3); },
+  busbar: () => { shape(c, '#b5651d', p => p.rect(-6, 34, 162, 14), { s: 4 }); u('nipper', 44, 80, .5); u('spitter', 104, 80, .5, 1); zap(44, 36, 30); zap(104, 36, 30); zap(75, 40, 34); },
+  prime: () => { glow(c, 75, 42, 60, 'rgba(255,225,90,.55)'); for (let i = 0; i < 6; i++) ell(c, 75, 70 - i * 9, 25 - i * 1.6, 8, i % 2 ? '#b5651d' : '#e28a3a', { s: 2, lw: 2.4 }); zap(75, 26, 24); zap(34, 62, 30); zap(118, 62, 30); },
+  grid: () => { for (const x of [24, 75, 126]) { line(c, [[x, 84], [x, 14]], INK, 7); line(c, [[x, 84], [x, 14]], '#7a5a3c', 3.6); line(c, [[x - 14, 22], [x + 14, 22]], INK, 6); line(c, [[x - 13, 22], [x + 13, 22]], '#7a5a3c', 3); } bolt([[24, 20], [50, 34], [75, 20]], 3); bolt([[75, 20], [100, 34], [126, 20]], 3); },
+  ballight: () => { ground(76); glow(c, 88, 36, 46, 'rgba(120,220,255,.8)'); dot(c, 88, 36, 19, INK); dot(c, 88, 36, 16, '#bff1ff'); zap(88, 50, 28); u('kite', 30, 76, .6); bolt([[104, 44], [116, 54], [124, 50], [134, 64]], 3); },
+  poker: () => { ground(74); u('stoker', 30, 75, .66); line(c, [[56, 46], [100, 44]], INK, 8); line(c, [[56, 46], [84, 45]], '#8f9a9c', 4); line(c, [[82, 45], [100, 44]], '#ff7a2a', 4.4); flame(104, 50, .9); u('hermit', 128, 74, .54, 1); },
+  draft: () => { ground(74); u('bellows', 28, 74, .68); wind(58, 46, 22); flame(106, 70, 1.1); u('nipper', 126, 72, .5, 1, { rot: .25 }); },
+  spit: () => { ground(76); u('wick', 28, 76, .6); for (const [x, y, s] of [[66, 34, .5], [88, 24, .6], [112, 34, .7], [128, 66, 1]]) flame(x, y, s); },
+  shovel: () => { poly(c, [[70, 84], [84, 58], [102, 46], [122, 52], [146, 84]], '#34302f', { s: 5 }); flame(104, 52, 1); u('stoker', 38, 78, .72); },
+  smoke: () => { for (const [x, y, r] of [[30, 26, 20], [62, 16, 22], [98, 20, 22], [128, 30, 18]]) ell(c, x, y, r, r * .8, '#66696b', { s: 3, lw: 2 }); u('spitter', 75, 78, .68, 1); flame(50, 80, .8); flame(102, 80, .8); },
+  meltdown: () => { boom(75, 46, 38, '#f0652a'); flame(75, 74, 2.3); flame(36, 80, 1); flame(116, 80, 1); },
+  flush: () => { ground(66); u('sluice', 34, 68, .64); arrow(60, 24, 92, 24); sea(62, '#1f7f86'); u('nipper', 112, 62, .52, 1, { rot: .5 }); splash(112, 70, .8); },
+  trench: () => { c.fillStyle = '#7fb069'; c.fillRect(0, 26, 150, 58); line(c, [[-4, 26], [154, 26]], INK, 2.4); poly(c, [[44, 46], [154, 46], [154, 72], [32, 72]], '#1f7f86', { s: 0 }); line(c, [[66, 58], [78, 53, 90, 58], [102, 63, 114, 58]], '#8fd6d8', 2.6); u('sluice', 26, 70, .6); },
+  scour: () => { sea(58, '#1f7f86'); u('selkie', 28, 72, .62); splash(84, 56, .9); u('hermit', 118, 62, .54, 1, { rot: .3 }); arrow(74, 18, 136, 18); },
+  flotsam: () => { sea(50, '#2b98a0'); poly(c, [[16, 48], [54, 42], [58, 54], [20, 60]], '#a8753f', { s: 3 }); u('nipper', 104, 56, .46, 1, { rot: 2.8 }); bubble(60, 30, 20); sea(66, '#1f7f86'); },
+  breach: () => { for (const x of [18, 44, 106, 132]) shape(c, '#8f9a9c', p => p.rect(x - 13, 20, 26, 50), { s: 4 }); splash(75, 62, 1.5); sea(66, '#1f7f86'); u('nipper', 75, 74, .44, 0, { rot: .7 }); },
+  dynamite: () => { c.save(); c.translate(64, 50); c.rotate(-.5); for (const x of [-14, 0, 14]) shape(c, '#d8392b', p => p.rect(x - 6, -22, 12, 44), { s: 3 }); line(c, [[-20, 0], [20, 0]], INK, 5); line(c, [[0, -22], [6, -32, 14, -34]], INK, 3); c.restore(); flame(70, 20, .6); boom(122, 56, 18); },
+  plunger: () => { ground(76); shape(c, '#d8392b', p => p.rect(38, 44, 40, 32), { s: 4 }); line(c, [[58, 44], [58, 18]], INK, 8); line(c, [[58, 44], [58, 18]], '#8f9a9c', 4); line(c, [[42, 18], [74, 18]], INK, 9); line(c, [[42, 18], [74, 18]], '#8f9a9c', 4.6); line(c, [[78, 66], [96, 78, 106, 62]], INK, 3); boom(124, 46, 20); },
+  stack: () => { ground(78); u('barrel', 96, 78, .8); u('barrel', 128, 78, .8); u('sapper', 34, 78, .68); },
+  bigger: () => { ground(78); u('barrel', 34, 78, .72); arrow(56, 52, 78, 52); u('barrel', 112, 80, 1.25); },
+  bigone: () => { boom(75, 44, 44, '#d8392b'); boom(75, 44, 28, '#f0a02a'); ball(75, 44, 17); flame(88, 26, .7); },
+  feint: () => { ground(74); u('jester', 32, 75, .64); u('skipper', 112, 74, .62); ell(c, 108, 44, 15, 13, '#fffbe8', { s: 3 }); dot(c, 108, 33, 4, '#d8392b'); hit(86, 40, 9); },
+  costume: () => { ground(76); u('mimic', 34, 76, .64); u('nipper', 116, 76, .58, 1); bubble(34, 50, 32); arrow(62, 26, 98, 26); arrow(98, 42, 62, 42); },
+  overact: () => { ground(76); u('puffer', 75, 74, .68, 1); hit(118, 34, 14); c.beginPath(); c.arc(75, 46, 38, -1.5, .2); c.strokeStyle = INK; c.lineWidth = 9; c.stroke(); c.strokeStyle = '#ffd35a'; c.lineWidth = 4.4; c.stroke(); },
+  applause: () => { ground(78); for (const [x, t] of [[26, 'jester'], [60, 'mimic']]) u(t, x, 78, .56); stars(106, 26); cardp(98, 58, -.2); cardp(122, 58, .2); },
+  finale: () => { poly(c, [[-4, -4], [44, -4], [16, 88], [-4, 88]], '#b3262e', { s: 4 }); poly(c, [[154, -4], [106, -4], [134, 88], [154, 88]], '#b3262e', { s: 4 }); u('jester', 75, 78, .74); stars(75, 14); },
+  crescendo: () => { ground(78); for (let i = 0; i < 6; i++) shape(c, i > 3 ? '#d8392b' : '#f2c14a', p => p.rect(16 + i * 14, 66 - i * 9, 10, 12 + i * 9), { s: 2, lw: 2 }); hit(122, 34, 20); },
+  riff: () => { u('piper', 40, 78, .72); for (const [x, y] of [[84, 46], [104, 32], [126, 44]]) { line(c, [[x + 5, y], [x + 5, y - 22]], INK, 5); ell(c, x, y, 7, 5.4, '#fffbe0', { s: 0, r: -.4 }); } cardp(110, 66, .15); },
+  cymbals: () => { ring(75, 54, 60); u('drummer', 75, 78, .62); ell(c, 34, 40, 9, 22, '#f2c14a', { s: 3 }); ell(c, 116, 40, 9, 22, '#f2c14a', { s: 3 }); hit(18, 22, 9); hit(134, 22, 9); },
+  setlist: () => { c.save(); c.translate(54, 42); c.rotate(-.08); shape(c, '#f7f3e4', p => p.rect(-28, -34, 56, 70), { s: 3 }); for (let i = 0; i < 5; i++) line(c, [[-18, -22 + i * 12], [i % 2 ? 12 : 18, -22 + i * 12]], i === 4 ? '#d8392b' : INK, 4); c.restore(); u('bugler', 116, 80, .62, 1); },
+  bravura: () => { u('bugler', 36, 78, .74); for (const r of [16, 30, 44]) { c.beginPath(); c.arc(74, 42, r, -.7, .7); c.strokeStyle = INK; c.lineWidth = 9; c.stroke(); c.strokeStyle = '#ffd35a'; c.lineWidth = 4.6; c.stroke(); } hit(132, 42, 13); },
+  plate: () => { u('rivet', 34, 78, .7); shape(c, '#8f9a9c', p => p.rect(74, 18, 58, 48), { s: 5 }); for (const x of [81, 125]) for (const y of [25, 59]) dot(c, x, y, 3, INK); plus(103, 42, 12); },
+  plough: () => { ground(76); u('bulkhead', 48, 77, .66); poly(c, [[80, 36], [102, 54], [106, 76], [78, 76]], '#8f9a9c', { s: 4 }); u('nipper', 126, 72, .5, 1, { rot: .4 }); hit(108, 42, 10); wind(0, 46, 12); },
+  weld: () => { shape(c, '#77858a', p => p.rect(60, 30, 100, 46), { s: 4 }); line(c, [[104, 30], [104, 76]], INK, 3); u('rivet', 36, 80, .7); glow(c, 102, 46, 34, 'rgba(160,230,255,.9)'); hit(102, 46, 13); },
+  fists: () => { for (const [x, f] of [[46, 1], [104, -1]]) { shape(c, '#8f9a9c', p => p.rect(x - 20, 28, 40, 34), { s: 5 }); for (let i = 0; i < 3; i++) line(c, [[x - 8 + i * 9, 30], [x - 8 + i * 9, 46]], INK, 2.6); dot(c, x - 13 * f, 55, 3, '#f2c14a'); } hit(75, 44, 16); },
+  dreadnought: () => { ground(80); u('anchor', 30, 80, .58); u('rivet', 120, 80, .58, 1); u('bulkhead', 75, 80, .72); bubble(75, 46, 42); },
+  surge: () => { sea(56, '#1f7f86'); u('frogman', 30, 70, .64); splash(82, 60, .9); splash(106, 58, 1.1); u('spitter', 130, 64, .46, 1, { rot: .2 }); },
+  sinkin: () => { u('walrus', 75, 72, .74); sea(52, '#2b98a0'); for (const [x, y] of [[42, 40], [108, 36], [114, 22]]) bubble(x, y, 6); arrow(130, 24, 130, 56); },
+  torpedo: () => { c.fillStyle = '#1f7f86'; c.fillRect(0, 0, 150, 84); wind(2, 42, 22); shape(c, '#8f9a9c', p => { p.moveTo(40, 30); p.lineTo(96, 30); p.quadraticCurveTo(118, 42, 96, 54); p.lineTo(40, 54); p.closePath(); }, { s: 5 }); shape(c, '#d8392b', p => { p.moveTo(94, 30); p.quadraticCurveTo(118, 42, 94, 54); p.closePath(); }, { s: 0 }); poly(c, [[42, 32], [28, 20], [28, 64], [42, 52]], '#66736f', { s: 2 }); hit(132, 42, 14); },
+  wake: () => { sea(44, '#2b98a0'); ring(75, 58, 58, '#bfe8ee'); ring(75, 58, 38, '#bfe8ee'); u('otter', 75, 74, .6); arrow(34, 30, 10, 30, 0, 5); arrow(116, 30, 140, 30, 0, 5); },
+  dive: () => { u('frogman', 62, 46, .6, 0, { rot: 1.9 }); sea(58, '#1f7f86'); splash(100, 64, 1.1); arrow(74, 10, 102, 34, 0, 5); },
+  dragunder: () => { u('nipper', 92, 46, .6, 1, { rot: -.3 }); sea(48, '#2b98a0'); u('otter', 50, 80, .6); arrow(122, 34, 122, 74); sea(74, '#0f4c58'); },
+  geyser: () => { ground(78); shape(c, '#8fd6d8', p => { p.moveTo(62, 82); p.quadraticCurveTo(70, 50, 58, 30); p.lineTo(98, 30); p.quadraticCurveTo(86, 50, 94, 82); p.closePath(); }, { s: 4 }); splash(78, 36, 1.1); u('skipper', 78, 24, .46, 1, { rot: .6 }); },
+  pressure: () => { c.fillStyle = '#0f4c58'; c.fillRect(0, 0, 150, 84); u('walrus', 75, 78, .72); arrow(10, 42, 40, 42); arrow(140, 42, 110, 42); for (const [x, y] of [[50, 16], [98, 12], [108, 22]]) bubble(x, y, 5); },
+  tsunami: () => { shape(c, '#2b98a0', p => { p.moveTo(-4, 88); p.lineTo(-4, 34); p.quadraticCurveTo(38, -10, 92, 12); p.quadraticCurveTo(116, 24, 104, 44); p.quadraticCurveTo(88, 24, 70, 40); p.quadraticCurveTo(58, 62, 92, 88); p.closePath(); }, { s: 6 }); line(c, [[8, 40], [44, 8, 88, 18]], '#bfe8ee', 5); u('nipper', 124, 80, .5, 1); },
+  springtide: () => { sea(50, '#2b98a0'); u('frogman', 30, 70, .5); u('walrus', 75, 72, .54); u('otter', 120, 70, .5); dot(c, 126, 14, 9, '#fffbe0'); sea(66, '#1f7f86'); },
   shove: () => { ground(74); u('bosun', 42, 74, .72); u('nipper', 106, 74, .62, 1, { rot: .18 }); hit(74, 48, 13); arrow(112, 22, 140, 22); },
   harpoon: () => { ground(74); u('harpooner', 32, 74, .7); rope(58, 48, 104, 50, 3); u('spitter', 116, 74, .62, 1); arrow(106, 18, 76, 18); },
   charge: () => { ground(74); ball(75, 26, 9); boom(75, 60, 20); u('nipper', 26, 74, .48, 1, { rot: -.2 }); u('nipper', 124, 74, .48, 0, { rot: .2 }); arrow(52, 46, 36, 30, 0, 4); arrow(98, 46, 114, 30, 0, 4); },
@@ -182,8 +236,10 @@ A.cardArt = id => {
   }
   return shots.get(id);
 };
+// Cards with no painting yet. Once src/sprites/cards/<id>.webp exists, take its id out of here.
+const UNPAINTED = new Set('cargo gaff pileup crates longshore crane tether telegraph busbar prime grid ballight poker draft spit shovel smoke meltdown flush trench scour flotsam breach dynamite plunger stack bigger bigone feint costume overact applause finale crescendo riff cymbals setlist bravura plate plough weld fists dreadnought surge sinkin torpedo wake dive dragunder geyser pressure tsunami springtide'.split(' '));
 // Painted art (src/sprites/cards/<id>.webp) goes on top; the drawn scene underneath shows if a painting fails to load.
-A.cardBg = id => `url(src/sprites/cards/${id}.webp), url(${A.cardArt(id)})`;
+A.cardBg = id => UNPAINTED.has(id) ? `url(${A.cardArt(id)})` : `url(src/sprites/cards/${id}.webp), url(${A.cardArt(id)})`;
 A.SCENES = S;
 
 // ---------- small drawings on a 48 by 48 box
@@ -196,6 +252,7 @@ const R = {
   buckets: () => { c.beginPath(); c.arc(24, 17, 14, Math.PI, 0); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); poly(c, [[7, 17], [41, 17], [36, 44], [12, 44]], '#d8392b', { s: 4 }); ell(c, 24, 17, 17, 6, '#e8cf98', { s: 1.5 }); dot(c, 20, 15, 1.4, '#a8875a'); dot(c, 29, 17, 1.4, '#a8875a'); line(c, [[10, 31], [38, 31]], '#f7f3e4', 3); },
   mirror: () => { line(c, [[24, 30], [24, 45]], INK, 8); line(c, [[24, 30], [24, 44]], '#f2c14a', 4); ell(c, 24, 19, 15, 16, '#f2c14a', { s: 3 }); ell(c, 24, 19, 11, 12, '#cdeff2', { s: 2, lw: 2 }); line(c, [[18, 9], [24, 17], [20, 22], [30, 30]], INK, 2.2); line(c, [[24, 17], [33, 14]], INK, 1.8); },
   metronome: () => { poly(c, [[18, 4], [30, 4], [40, 44], [8, 44]], '#a8753f', { s: 4 }); poly(c, [[20, 10], [28, 10], [33, 34], [15, 34]], '#f7f3e4', { s: 0, lw: 2 }); line(c, [[24, 36], [36, 8]], INK, 4.4); line(c, [[24, 36], [36, 8]], '#d8392b', 2); ell(c, 32, 17, 4, 4, '#f2c14a', { s: 1, lw: 2 }); },
+  leaky: () => { for (const x of [0, 19]) { shape(c, '#4fae4a', p => { p.moveTo(6 + x, 8); p.lineTo(18 + x, 8); p.lineTo(18 + x, 27); p.quadraticCurveTo(27 + x, 29, 26 + x, 37); p.lineTo(6 + x, 37); p.closePath(); }, { s: 3 }); line(c, [[6 + x, 14], [18 + x, 14]], '#f7f3e4', 3); } line(c, [[3, 43], [12, 39, 22, 43], [32, 47, 45, 42]], INK, 6); line(c, [[3, 43], [12, 39, 22, 43], [32, 47, 45, 42]], '#8fd6d8', 3); },
   boiler: () => { shape(c, '#77858a', p => { p.moveTo(24, 3); p.lineTo(42, 10); p.quadraticCurveTo(42, 36, 24, 46); p.quadraticCurveTo(6, 36, 6, 10); p.closePath(); }, { s: 5 }); for (const [x, y] of [[12, 14], [36, 14], [24, 9], [14, 28], [34, 28], [24, 39]]) dot(c, x, y, 1.9, INK); ell(c, 24, 23, 7, 7, '#e0b23a', { s: 2, lw: 2 }); },
   oilskin: () => { shape(c, '#f0c23a', p => { p.moveTo(16, 6); p.quadraticCurveTo(24, 12, 32, 6); p.lineTo(44, 18); p.lineTo(38, 25); p.lineTo(35, 22); p.lineTo(37, 44); p.lineTo(11, 44); p.lineTo(13, 22); p.lineTo(10, 25); p.lineTo(4, 18); p.closePath(); }, { s: 4 }); line(c, [[24, 11], [24, 43]], INK, 2); for (const y of [20, 28, 36]) dot(c, 28, y, 1.6, INK); },
   lantern: () => { glow(c, 24, 26, 22, 'rgba(255,215,100,.8)'); c.beginPath(); c.arc(24, 12, 8, Math.PI, 0); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); poly(c, [[13, 15], [35, 15], [31, 10], [17, 10]], '#4b5a60', { s: 1.5 }); shape(c, '#ffe9a0', p => p.rect(15, 15, 18, 21), { s: 0 }); flame(24, 35, .55); shape(c, '#4b5a60', p => p.rect(12, 36, 24, 7), { s: 1.5 }); },
@@ -260,7 +317,7 @@ const M = {
 };
 const ic = new Map();
 A.icon = (kind, id) => {
-  if ((kind === 'r' && Object.hasOwn(R, id)) || (kind === 'b' && Object.hasOwn(B, id))) {
+  if (id !== 'leaky' && (kind === 'r' && Object.hasOwn(R, id)) || (kind === 'b' && Object.hasOwn(B, id))) {
     return `src/sprites/items/${kind}-${id}.webp`;
   }
   const key = kind + id;

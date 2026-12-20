@@ -78,8 +78,11 @@ p{margin:0}
 #inspect h3{font-size:22px;font-weight:400;color:var(--enamel)}
 #inspect .hp{float:right;font:400 19px/1.1 var(--head);color:#ff9a85}
 #inspect .hp.w{color:#a5f0a8}
+#inspect .hp:before,#foe .hp:before{content:'';display:inline-block;width:18px;height:18px;margin-right:5px;vertical-align:-3px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'><rect x='1' y='0' width='1' height='1' fill='%2307191d'/><rect x='2' y='0' width='1' height='1' fill='%2307191d'/><rect x='6' y='0' width='1' height='1' fill='%2307191d'/><rect x='7' y='0' width='1' height='1' fill='%2307191d'/><rect x='0' y='1' width='1' height='1' fill='%2307191d'/><rect x='1' y='1' width='1' height='1' fill='%23ee3b3b'/><rect x='2' y='1' width='1' height='1' fill='%23ee3b3b'/><rect x='3' y='1' width='1' height='1' fill='%2307191d'/><rect x='5' y='1' width='1' height='1' fill='%2307191d'/><rect x='6' y='1' width='1' height='1' fill='%23ee3b3b'/><rect x='7' y='1' width='1' height='1' fill='%23ee3b3b'/><rect x='8' y='1' width='1' height='1' fill='%2307191d'/><rect x='0' y='2' width='1' height='1' fill='%2307191d'/><rect x='1' y='2' width='1' height='1' fill='%23ee3b3b'/><rect x='2' y='2' width='1' height='1' fill='%23ffd9d0'/><rect x='3' y='2' width='1' height='1' fill='%23ee3b3b'/><rect x='4' y='2' width='1' height='1' fill='%2307191d'/><rect x='5' y='2' width='1' height='1' fill='%23ee3b3b'/><rect x='6' y='2' width='1' height='1' fill='%23ee3b3b'/><rect x='7' y='2' width='1' height='1' fill='%23ee3b3b'/><rect x='8' y='2' width='1' height='1' fill='%2307191d'/><rect x='0' y='3' width='1' height='1' fill='%2307191d'/><rect x='1' y='3' width='1' height='1' fill='%23ee3b3b'/><rect x='2' y='3' width='1' height='1' fill='%23ee3b3b'/><rect x='3' y='3' width='1' height='1' fill='%23ee3b3b'/><rect x='4' y='3' width='1' height='1' fill='%23ee3b3b'/><rect x='5' y='3' width='1' height='1' fill='%23ee3b3b'/><rect x='6' y='3' width='1' height='1' fill='%23ee3b3b'/><rect x='7' y='3' width='1' height='1' fill='%23ee3b3b'/><rect x='8' y='3' width='1' height='1' fill='%2307191d'/><rect x='0' y='4' width='1' height='1' fill='%2307191d'/><rect x='1' y='4' width='1' height='1' fill='%23ee3b3b'/><rect x='2' y='4' width='1' height='1' fill='%23ee3b3b'/><rect x='3' y='4' width='1' height='1' fill='%23ee3b3b'/><rect x='4' y='4' width='1' height='1' fill='%23ee3b3b'/><rect x='5' y='4' width='1' height='1' fill='%23ee3b3b'/><rect x='6' y='4' width='1' height='1' fill='%23ee3b3b'/><rect x='7' y='4' width='1' height='1' fill='%23ee3b3b'/><rect x='8' y='4' width='1' height='1' fill='%2307191d'/><rect x='1' y='5' width='1' height='1' fill='%2307191d'/><rect x='2' y='5' width='1' height='1' fill='%23ee3b3b'/><rect x='3' y='5' width='1' height='1' fill='%23ee3b3b'/><rect x='4' y='5' width='1' height='1' fill='%23ee3b3b'/><rect x='5' y='5' width='1' height='1' fill='%23ee3b3b'/><rect x='6' y='5' width='1' height='1' fill='%23ee3b3b'/><rect x='7' y='5' width='1' height='1' fill='%2307191d'/><rect x='2' y='6' width='1' height='1' fill='%2307191d'/><rect x='3' y='6' width='1' height='1' fill='%23ee3b3b'/><rect x='4' y='6' width='1' height='1' fill='%23ee3b3b'/><rect x='5' y='6' width='1' height='1' fill='%23ee3b3b'/><rect x='6' y='6' width='1' height='1' fill='%2307191d'/><rect x='3' y='7' width='1' height='1' fill='%2307191d'/><rect x='4' y='7' width='1' height='1' fill='%23ee3b3b'/><rect x='5' y='7' width='1' height='1' fill='%2307191d'/><rect x='4' y='8' width='1' height='1' fill='%2307191d'/></svg>") center/contain no-repeat}
 #inspect p+p{margin-top:5px}
 #inspect em{font-style:normal;color:var(--gold)}
+.kw{font-weight:700;color:var(--gold);text-decoration:underline dotted;text-underline-offset:3px;touch-action:manipulation}
+.kw:hover{color:#fffbe0}
 #crew{position:fixed;left:14px;bottom:176px;display:grid;gap:7px;z-index:9}
 .war{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;width:172px;height:60px;background:rgba(10,36,42,.9);border:2.5px solid var(--ink);border-radius:9px;text-align:left;padding:0 8px 0 2px;overflow:hidden;transition:transform .12s,background .12s}
 .war:hover{background:var(--panel2)}
@@ -229,12 +232,12 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 .purse:hover{background:var(--panel2)}
 .btn .coins{font-size:21px;margin-left:7px;vertical-align:-5px}.btn .coins img{width:23px;height:23px}
 .btn.gold{background:var(--gold);color:var(--ink)}.btn.gold:hover{background:#ffe28a}
-.crews{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;width:100%}
+.crews{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px;width:100%}
 .crewc{position:relative;text-align:left;background:var(--panel);border:3px solid var(--ink);border-radius:11px;overflow:hidden;transition:transform .13s}
 .crewc:hover{transform:translateY(-3px)}
 .crewc.sel{box-shadow:0 0 0 4px var(--gold)}
 .crewc .pic{height:92px;display:flex;justify-content:center;align-items:end;border-bottom:3px solid var(--ink);overflow:hidden}
-.crewc .pic canvas{margin:0 -5px;flex:none}
+.crewc .pic canvas{margin:0 -10px;flex:none}
 .crewc.shut .pic canvas{filter:brightness(.16)}
 .crewc.shut .pic{filter:saturate(.55) brightness(.8)}
 .crewc h2{font-size:23px;padding:6px 11px 5px}
@@ -421,7 +424,7 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 @media(max-width:620px),(max-height:720px){.set{grid-template-columns:1fr 1fr;gap:9px}.set .btn{font-size:17px;padding-left:8px;padding-right:8px}}
 #screen.endscr{padding-top:26px}
 @media(max-width:620px) and (max-height:720px){
-  #screen:has(.crewsheet){padding-top:10px;padding-bottom:12px}.crewsheet{gap:8px}.crewflow{gap:8px}.crewc .pic{height:62px}.crewc h2{font-size:18px;padding:3px 9px 2px}.crews{gap:7px}
+  #screen:has(.crewsheet){padding-top:10px;padding-bottom:12px}.crewsheet{gap:8px}.crewflow{gap:8px}.crewc .pic{height:50px}.crewc .pic canvas{width:53px!important;height:61px!important;margin:0 -4px}.crewc h2{font-size:17px;padding:2px 9px 1px}.crews{gap:6px}
   #screen{padding-top:68px;padding-bottom:14px}
   .scene h1{font-size:28px}.scene p{font-size:16.5px;line-height:1.32}.scene .bd{padding:10px 14px 14px;gap:9px}.swap.cards .card,.gained.cards .card{--w:104px}.scene .cards{padding:2px}
   .spoils{gap:7px}.spoils .loot{min-height:0;padding:5px 12px 5px 8px}.spoils .loot img:first-child{width:42px;height:42px}.spoils .loot div>b{font-size:19px}

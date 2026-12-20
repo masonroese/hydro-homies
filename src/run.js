@@ -95,17 +95,32 @@ UT.giveRelic = (R, S) => { const id = UT.rollRelic(R, S); UT.addRelic(R, id); re
 UT.rollBottle = S => UT.weighted(S, Object.keys(UT.BOTTLES), k => UT.BOTTLES[k].rare ? 1 : 2);
 UT.giveBottle = (R, S, id) => { if (R.bottles.length >= R.slots) return null; id = id || UT.rollBottle(S); R.bottles.push(id); return id; };
 UT.randomCard = (R, S, rar, skip) => {
-  const fam = UT.crewOf(R).fam;
-  const l = Object.keys(UT.CARDS).filter(k => UT.CARDS[k].r === rar && !(skip || []).includes(k));
-  return UT.weighted(S, l, k => fam.includes(UT.CARDS[k].a) ? 3 : 1);
+  return UT.pickCard(R, S, k => UT.CARDS[k].r === rar && !(skip || []).includes(k), UT.rnd(S) < .5);
 };
+// The cards a run can offer, in two halves: the crew's own (its exclusive cards and the ones in its pool) and the common
+// stock, which is every reward card no crew has claimed. Other crews' cards never turn up.
+const pools = {};
+UT.pools = R => {
+  if (!pools[R.crew]) {
+    const all = Object.keys(UT.CARDS).filter(k => 'cur'.includes(UT.CARDS[k].r)), crew = UT.crewOf(R), claimed = new Set(UT.CREWS.flatMap(c => c.pool));
+    pools[R.crew] = { own: all.filter(k => UT.CARDS[k].by === crew.id || crew.pool.includes(k)), stock: all.filter(k => !UT.CARDS[k].by && !claimed.has(k)) };
+  }
+  return pools[R.crew];
+};
+// A random card that passes ok from one half, or from the other if that half has none.
+UT.pickCard = (R, S, ok, own) => {
+  const p = UT.pools(R), a = p[own ? 'own' : 'stock'].filter(ok), l = a.length ? a : p[own ? 'stock' : 'own'].filter(ok);
+  return l.length ? UT.pick(S, l) : null;
+};
+// Which of n offers come from the crew's half: exactly half of them, an odd one going either way.
+const halves = (S, n) => { const k = Math.floor(n / 2) + (n % 2 && UT.rnd(S) < .5 ? 1 : 0); return UT.shuffle(S, Array.from({ length: n }, (_, i) => i < k)); };
 UT.rollCards = (R, S, n, kind) => {
-  const out = [];
+  const out = [], own = halves(S, n);
   while (out.length < n) {
     const rare = kind === 'boss' ? 1 : (kind === 'elite' ? 0.12 : 0.04) + R.rarePity;
     const x = UT.rnd(S), rar = x < rare ? 'r' : x < rare + 0.36 ? 'u' : 'c';
     if (rar === 'r') R.rarePity = -0.02; else R.rarePity += 0.008;
-    const id = UT.randomCard(R, S, rar, out.map(c => c.id));
+    const id = UT.pickCard(R, S, k => UT.CARDS[k].r === rar && !out.some(c => c.id === k), own[out.length]);
     const chance = [0, 0.15, 0.3][R.act];
     out.push({ id, up: UT.rnd(S) < chance ? 1 : 0 });
   }
@@ -163,13 +178,11 @@ UT.nextAct = R => {
 UT.restAmount = R => Math.ceil(R.maxBeacon * 0.3) + (R.relics.includes('hammock') ? 2 : 0);
 UT.makeShop = R => {
   const S = R, price = { c: 38, u: 56, r: 100 }, cards = [];
-  const fam = UT.crewOf(R).fam;
-  const want = [['A', 'c'], ['A', 'u'], ['S', 'c'], ['S', 'u'], ['P', 'u']];
+  const want = [['A', 'c'], ['A', 'u'], ['S', 'c'], ['S', 'u'], ['P', 'u']], own = halves(S, want.length);
   for (const [ty, rar] of want) {
     const rr = UT.rnd(S) < 0.12 ? 'r' : rar;
-    let l = Object.keys(UT.CARDS).filter(k => UT.CARDS[k].ty === ty && UT.CARDS[k].r === rr && !cards.some(c => c.id === k));
-    if (!l.length) l = Object.keys(UT.CARDS).filter(k => UT.CARDS[k].ty === ty && UT.CARDS[k].r === rar && !cards.some(c => c.id === k));
-    const id = UT.weighted(S, l, k => fam.includes(UT.CARDS[k].a) ? 3 : 1);
+    const ok = r => k => UT.CARDS[k].ty === ty && UT.CARDS[k].r === r && !cards.some(c => c.id === k), o = own[cards.length];
+    const id = UT.pickCard(R, S, ok(rr), o) || UT.pickCard(R, S, ok(rar), o);
     cards.push({ id, up: 0, p: Math.round(price[UT.CARDS[id].r] * (0.9 + UT.rnd(S) * 0.2)) });
   }
   const sale = UT.pick(S, cards); sale.p = Math.round(sale.p / 2); sale.sale = 1;

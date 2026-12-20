@@ -34,6 +34,12 @@ function keysIn(s) {
   return out;
 }
 const keyTip = ks => ks.map(k => `<div><h4>${UT.KEY[k][0]}</h4>${UT.KEY[k][1]}</div>`).join('');
+// Keywords in plain text about a unit become buttons: hover or tap one to read what it means.
+const UKEY = { floats: ['Floats', 'Flies over everything and can\'t be swept away by water.'], armoured: ['Armoured', 'Attacks do less damage to it. Collisions and fire get through.'], stunned: ['Stunned', 'Skips its attack this turn.'] };
+const keyOf = w => { w = w.toLowerCase(); const k = UT.KEYALIAS[w] || w; return NOTIP.has(k) ? null : UT.KEY[k] ? k : UKEY[w] ? w : null; };
+const kw = s => { const seen = {}; return s.replace(/[A-Za-z]+/g, w => { const k = keyOf(w); if (!k || seen[k]) return w; seen[k] = 1; return `<button class="kw" data-key="${k}">${w}</button>`; }); };
+const showKey = e => { const [t, d] = UKEY[e.dataset.key] || UT.KEY[e.dataset.key]; showTip(`<div><h4>${t}</h4>${d}</div>`, e.getBoundingClientRect()); };
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-key]'); if (b) showKey(b); });
 const cardText = c => CARDS[c.id].d(UT.val(c), c.up);
 
 function cardEl(c, o) {
@@ -65,8 +71,9 @@ function showTip(html, r, side) {
 }
 const hideTip = () => { tip.hidden = true; };
 document.addEventListener('pointerover', e => {
-  const t = e.target.closest && e.target.closest('[data-tip],[data-relic],[data-bottle],[data-card]');
+  const t = e.target.closest && e.target.closest('[data-tip],[data-relic],[data-bottle],[data-card],[data-key]');
   if (!t) return hideTip();
+  if (t.dataset.key) return showKey(t);
   if (t.dataset.relic) return showTip(`<div><h4>${RELICS[t.dataset.relic].n}</h4>${RELICS[t.dataset.relic].d}</div>`, t.getBoundingClientRect());
   if (t.dataset.bottle) { const b = BOTTLES[t.dataset.bottle]; return showTip(`<div><h4>${b.n}</h4>${fmt(b.d)}</div>${keyTip(keysIn(b.d))}`, t.getBoundingClientRect()); }
   if (t.dataset.card) {
@@ -78,7 +85,8 @@ document.addEventListener('pointerover', e => {
 });
 document.addEventListener('pointerdown', ev => {
   SND.wake(); if (!tip.hidden) hideTip();
-  foeWas = foeId; closeFoe();   // any press closes the enemy card; pressing the same enemy again leaves it closed
+  // any press outside the enemy card closes it; pressing the same enemy again leaves it closed
+  if (!(ev.target.closest && ev.target.closest('#foe'))) { foeWas = foeId; closeFoe(); }
   if (ev.pointerType === 'touch' && !drag && C && R && R.scr.k === 'fight' && !busy) hover(null);
 }, true);
 
@@ -137,7 +145,7 @@ function openFight(fresh) {
   SND.act = R.act; SND.mood = node.k === 'boss' ? 'boss' : 'fight';
   undo = []; if (fresh || !turnStart) turnStart = pack();
   sel = null; selBottle = -1; busy = false;
-  active = (UT.wardens(C)[0] || {}).id;
+  active = (UT.wardens(C)[0] || {}).id; pin = null;
   B.ui.busy = false; B.ui.C = C;
   topbar(); update(); layout(); drawHand(true);
   if (fresh) { B.banner(node.k === 'boss' ? UT.E[node.enc.start[0]].n : node.k === 'elite' ? UT.E[node.enc.start[0]].n : C.limit < 99 ? `Hold for ${C.limit} turns` : 'Fight', node.k === 'fight' ? 'good' : 'bad'); if (node.k === 'boss') snd('bell'); }
@@ -159,7 +167,7 @@ function pushUI() {
   }
 }
 function update() {
-  refreshForecast(); pushUI(); sidebar(); crewbar();
+  refreshForecast(); pushUI(); sidebar(); crewbar(); if (!passing) inspect(null);
   const u = UT.byId(C, active);
   $('#orb b').textContent = C.energy; $('#orb').classList.toggle('none', !C.energy);
   $('#pDraw b').textContent = C.draw.length; $('#pDisc b').textContent = C.discard.length;
@@ -207,7 +215,9 @@ function crewbar() {
   });
 }
 function pickWarden(id) {
-  if (busy) return; active = id; snd('ui');
+  if (busy) return;
+  pin = pin === id ? null : id;   // their info stays up until they are pressed again, or an empty tile is
+  active = id; snd('ui');
   // a card the new diver can't play lets go; one it can stays picked
   if (sel && !casterFor(sel)) { sel = null; pre = null; hand.className = ''; for (const e of $$('#hand .card')) e.classList.toggle('sel', false); }
   hover(null); update();
@@ -233,7 +243,7 @@ function drawHand(deal) {
   if (deal) setTimeout(() => $$('#hand .in').forEach(e => e.classList.remove('in')), 450 + n * 45); // even if the page wasn't being drawn
 }
 // Cards that don't care who plays them can be dropped anywhere.
-const GLOB = new Set(['spyglass', 'eye', 'furnace', 'phoenix', 'rekindle', 'echo', 'rally', 'century', 'detonate', 'kelp']);
+const GLOB = new Set(['spyglass', 'eye', 'furnace', 'phoenix', 'rekindle', 'echo', 'rally', 'century', 'detonate', 'kelp', 'telegraph', 'prime', 'shovel', 'finale', 'riff', 'bravura']);
 const isGlob = () => selBottle >= 0 ? curTg().k === 'self' : !!sel && (CARDS[sel.id].ty === 'P' || GLOB.has(sel.id));
 const curTg = () => selBottle >= 0 ? BOTTLES[R.bottles[selBottle]].tg : UT.tgOf(sel);
 // Who could play the selected thing, the chosen diver first.
@@ -357,6 +367,7 @@ cv.addEventListener('pointerup', ev => {
   if (t && u && !u.moved && UT.reach(C, u, UT.moveOf(C, u)).has(ix(t[0], t[1]))) return act(() => UT.moveWarden(C, u.id, t[0], t[1]), true);
   const b = p.body && UT.at(C, p.body[0], p.body[1]);
   if (b && b.side === 'w') return pickWarden(b.id);
+  if (t && !w && !b) pin = null;
   hover(pt);
   const foe = w && w.side === 'e' ? w : b && b.side === 'e' ? b : null;
   if (foe && foe.id !== foeWas) openFoe(foe);
@@ -427,16 +438,25 @@ function clickBottle(i) {
 }
 
 // ---------- the inspector
-const inspect = h => { $('#inspect').innerHTML = h || ''; };
-function inspectUnit(u, d0) {
+// pin: the diver whose info stays in the box whenever nothing else is being pointed at.
+let pin = null, shown = '', passing = false;
+function inspect(h) {
+  passing = !!h;
+  const u = !h && pin !== null && C && UT.byId(C, pin), small = innerWidth < 1000;
+  // it makes way for the enemy card, and on a phone, where it sits over the board, for aiming and the enemies' turn
+  if (u && !u.dead && foeId === null && !(small && (sel || selBottle >= 0 || busy))) h = unitInfo(u);
+  h = h || ''; if (h !== shown) { shown = h; $('#inspect').innerHTML = h; }
+}
+const inspectUnit = (u, d0) => inspect(unitInfo(u, d0));
+function unitInfo(u, d0) {
   const d = d0 || UT.W[u.type] || UT.E[u.type] || UT.O[u.type], foe = u && u.side === 'e', st = [];
   if (u) { if (u.shield) st.push('Shielded'); if (u.burn) st.push('Burning'); if (u.crack) st.push('Cracked'); if (u.stun) st.push('Stunned'); if (u.heavy && foe) st.push('Heavy'); if (u.fly && foe) st.push('Floats'); if (UT.amph(u) && foe) st.push('Amphibious'); if (u.armor) st.push('Armoured'); }
   let h = `${u ? `<span class="hp${foe ? '' : ' w'}">${u.hp}/${u.max}</span>` : ''}<h3>${d.n}</h3>`;
-  if (d.t) h += `<p><em>${d.t}.</em> ${d.d}</p><p>Walks ${u && C ? UT.moveOf(C, u) : d.mv}.${u && UT.sunk(C, u) ? ' Standing in water: no Attacks from here.' : ''}</p>`;
-  else h += `<p>${d.d}</p>`;
+  if (d.t) h += `<p><em>${d.t}.</em> ${kw(d.d)}</p><p>Walks ${u && C ? UT.moveOf(C, u) : d.mv}.${u && UT.sunk(C, u) ? ' Standing in water: no Attacks from here.' : ''}</p>`;
+  else h += `<p>${kw(d.d)}</p>`;
   if (foe && u.intent && !u.stun && u.intent.d) h += `<p><em>${u.intent.d} damage</em> this turn.</p>`;
-  if (st.length) h += `<p><em>${st.join(', ')}</em></p>`;
-  inspect(h);
+  if (st.length) h += `<p>${st.map(kw).join(', ')}</p>`;
+  return h;
 }
 // The enemy card: click or tap a monster and it stays open beside it until the next press.
 let foeId = null, foeWas = null;
@@ -452,7 +472,7 @@ const ATK = {
 };
 function foeCard(u) {
   const d = UT.E[u.type], row = (l, t) => `<p><em>${l}:</em> ${t}</p>`, it = u.intent;
-  let h = `<span class="hp">${u.hp}/${u.max}</span><h4>${d.n}</h4><p>${d.d}</p>`;
+  let h = `<span class="hp">${u.hp}/${u.max}</span><h4>${d.n}</h4><p>${kw(d.d)}</p>`;
   if (u.stun) h += row('This turn', 'stunned, so it won\'t attack.');
   else if (it && ATK[it.k]) {
     const dmg = it.d && it.k !== 'egg' ? `${it.d} damage` : '';
@@ -509,7 +529,7 @@ addEventListener('resize', () => closeFoe());
 function inspectAt(p) {
   const t = p.tile, b = (t && UT.at(C, t[0], t[1])) || (p.body && UT.at(C, p.body[0], p.body[1]));
   if (b) return b.id === foeId ? inspect(null) : inspectUnit(b);
-  if (!t) return inspect(null);
+  if (!t || pin !== null) return inspect(null);   // tiles don't take the box from a chosen diver
   const i = ix(t[0], t[1]), T = C.T[i], s = C.spawns.find(q => q.x === t[0] && q.y === t[1]);
   if (s) return inspect(`<h3>Burrow</h3><p>${/^[AEIOU]/.test(UT.E[s.type].n) ? 'An' : 'A'} <em>${UT.E[s.type].n}</em> comes up when you end your turn. Stand something on it to stop it, for 1 damage.</p>`);
   if (T === UT.HOUSE) { const lm = C.bld && (C.bld.tiles || [C.bld.i]).includes(i) && UT.BLD[C.bld.id]; return inspect(`<span class="hp w">${C.H[i]}</span><h3>${lm ? lm.n : C.H[i] > 1 ? 'Boarding house' : 'Cottage'}</h3><p>Every point of damage dims the Beacon by ${UT.bldPer(C, i)}.${lm ? ' Keep it standing for the bounty.' : ''}${C.SH[i] ? ' <em>Shielded.</em>' : ''}</p>`); }

@@ -31,7 +31,7 @@ UT.OBJ = [
   O('storm3', 'Gale Warning', 'Finish a run at storm level 3 or higher.', 60, c => [(c.storm || 0) >= 3 ? 1 : 0, 1]),
   O('storm5', 'Hurricane Party', 'Finish a run at storm level 5.', 100, c => [(c.storm || 0) >= 5 ? 1 : 0, 1]),
   O('kill2', 'Overfished', 'Defeat 500 monsters.', 50, most('kills', 500)),
-  O('crews8', 'All Hands', 'Finish a run with all 8 crews.', 150, c => [Math.min(Object.keys(c.crews || {}).length, 8), 8])
+  O('crews8', 'All Hands', 'Finish a run with all 9 crews.', 150, c => [Math.min(Object.keys(c.crews || {}).length, 9), 9])
 ];
 UT.OBJBY = {}; for (const o of UT.OBJ) UT.OBJBY[o.id] = o;
 UT.COIN = { win: 60, storm: 20, bounty: 2 };

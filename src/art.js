@@ -136,6 +136,26 @@ const W = {
       hat: c => { shape(c, '#e8d5a0', p => { p.moveTo(-24, -66); p.quadraticCurveTo(0, -76, 24, -66); p.quadraticCurveTo(0, -61, -24, -66); }, { s: 2 }); shape(c, '#e8d5a0', p => { p.moveTo(-12, -69); p.quadraticCurveTo(0, -86, 12, -69); p.closePath(); }, { s: 2.5 }); line(c, [[-11, -70.5], [0, -73, 11, -70.5]], '#3f7a58', 2.6); },
       front: c => { c.beginPath(); c.arc(29, -27, 14, 0, TAU); c.lineWidth = 9; c.strokeStyle = INK; c.stroke(); c.lineWidth = 4.6; c.strokeStyle = '#d8392b'; c.stroke(); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3 + .3; line(c, [[29 - Math.cos(a) * 12, -27 - Math.sin(a) * 12], [29 + Math.cos(a) * 12, -27 + Math.sin(a) * 12]], INK, 5); line(c, [[29 - Math.cos(a) * 12, -27 - Math.sin(a) * 12], [29 + Math.cos(a) * 12, -27 + Math.sin(a) * 12]], '#d8392b', 2.2); } ell(c, 29, -27, 4, 4, '#f2c14a', { s: 1, lw: 2 }); arm(c, [[14, -38], [22, -44, 26, -42]], '#3f7a58', '#5b4a3c', 27, -41, 5.5); } });
   },
+  // ---- the Riptide
+  frogman(c) {
+    diver(c, { suit: '#4fae4a', acc: '#f2c14a', eye: '#f2ffff', eye2: '#5ab7e6',
+      behindArm: c => arm(c, [[-14, -37], [-25, -33, -24, -22]], '#4fae4a', '#e0a83a', -24, -19, 6.5),
+      hat: c => { for (const x of [-9, 9]) { ell(c, x, -76, 6, 7, '#6cc85a', { s: 2 }); dot(c, x + 1.5, -77, 2.4, INK); } },
+      front: c => { for (const x of [-10, 11]) poly(c, [[x - 9, 0], [x - 6, -7], [x + 4, -7], [x + 15, 0]], '#6cc85a', { s: 2 }); arm(c, [[14, -37], [25, -33, 25, -22]], '#4fae4a', '#e0a83a', 25, -19, 6.5); } });
+  },
+  walrus(c) {
+    c.save(); c.scale(1.14, 1);
+    diver(c, { suit: '#7a8fa6', acc: '#d99a2b', brass: '#b98256', eye: '#f2ffff', eye2: '#5ab7e6',
+      behindArm: c => arm(c, [[-14, -37], [-25, -33, -24, -22]], '#7a8fa6', '#e0a83a', -24, -19, 7),
+      front: c => { for (const x of [0, 10]) poly(c, [[x - 2.5, -45], [x + 2.5, -45], [x, -28]], '#fffbe8', { s: 1.5 }); for (const x of [-1, 11]) ell(c, x, -45, 7, 4.5, '#e6d9bc', { s: 2 }); arm(c, [[14, -37], [25, -33, 25, -22]], '#7a8fa6', '#e0a83a', 25, -19, 7); } });
+    c.restore();
+  },
+  otter(c) {
+    diver(c, { suit: '#8a5a38', acc: '#ecd2a2', brass: '#a87245', eye: '#fffbe0', eye2: '#ffd35a',
+      behindArm: c => arm(c, [[-14, -37], [-25, -33, -24, -22]], '#8a5a38', '#5c3826', -24, -19, 6),
+      hat: c => { for (const x of [-11, 10]) ell(c, x, -73, 4.6, 4.6, '#7f5033', { s: 1.5 }); },
+      front: c => { arm(c, [[14, -37], [26, -36, 28, -32]], '#8a5a38', '#5c3826', 29, -31, 6); ell(c, 30, -42, 10, 6.5, '#f08a8a', { s: 2 }); line(c, [[21, -42], [39, -42]], '#fffbe8', 2.6); } });
+  },
   // ---- the Powder Room
   sapper(c) {
     diver(c, { suit: '#7a7f4a', acc: '#f2c14a', brass: '#8f9a9c', eye: '#fff6d0', eye2: '#f0a03a',
@@ -461,7 +481,7 @@ const O = {
 };
 A.ALL = Object.assign({}, W, E, O);
 // Where the health pips go and how wide the shadow is.
-A.TOP = { bosun: 84, harpooner: 78, keeper: 82, kite: 94, dynamo: 92, lineman: 90, stoker: 84, bellows: 78, wick: 108, selkie: 84, drifter: 92, sluice: 88, sapper: 86, fuse: 110, mortar: 96, mimic: 100, jester: 92, shade: 96, drummer: 110, bugler: 110, piper: 98, bulkhead: 86, rivet: 80, anchor: 90, nipper: 56, spitter: 62, urchin: 62, skipper: 52, puffer: 64, hermit: 62, sawfish: 60, jelly: 70, eel: 66, angler: 78, conch: 68, brood: 62, kelper: 70, worm: 62, egg: 38, fry: 34, oldpincers: 68, matron: 92, stormray: 82, gulper: 76, ironsaw: 72, choir: 80, dredger: 106, bell: 126, mother: 118, tentacle: 76, barrel: 52, buoy: 62, rod: 88 };
+A.TOP = { bosun: 84, frogman: 86, walrus: 78, otter: 82, harpooner: 78, keeper: 82, kite: 94, dynamo: 92, lineman: 90, stoker: 84, bellows: 78, wick: 108, selkie: 84, drifter: 92, sluice: 88, sapper: 86, fuse: 110, mortar: 96, mimic: 100, jester: 92, shade: 96, drummer: 110, bugler: 110, piper: 98, bulkhead: 86, rivet: 80, anchor: 90, nipper: 56, spitter: 62, urchin: 62, skipper: 52, puffer: 64, hermit: 62, sawfish: 60, jelly: 70, eel: 66, angler: 78, conch: 68, brood: 62, kelper: 70, worm: 62, egg: 38, fry: 34, oldpincers: 68, matron: 92, stormray: 82, gulper: 76, ironsaw: 72, choir: 80, dredger: 106, bell: 126, mother: 118, tentacle: 76, barrel: 52, buoy: 62, rod: 88 };
 A.WIDE = { dredger: 1.7, mother: 1.8, bell: 1.5, oldpincers: 1.3, matron: 1.3, gulper: 1.3, ironsaw: 1.3, choir: 1.3, stormray: 1.1, egg: .7, fry: .6 };
 
 // One fixed pixel grid for every sprite, independent of zoom and display density.

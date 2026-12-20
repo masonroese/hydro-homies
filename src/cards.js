@@ -200,20 +200,149 @@ night: { n: 'Night Watch', a: 'tide', ty: 'P', r: 'r', c: 2, cu: 1, tg: SELF, v:
 steam: { n: 'Full Steam', a: 'ember', ty: 'P', r: 'r', c: 2, cu: 1, tg: SELF, v: [1],
   d: () => `Gain 1 more energy every turn.`, f: K => { pw(K, 'steam', 1); } },
 
-// ===== signature cards: only their own crew starts with them =====
-channel: { n: 'Dig a Channel', a: 'tide', ty: 'S', r: 'b', c: 1, cu: 0, tg: near(3, 'dig'), v: [],
+// ===== the first team cards (the rest are below) =====
+channel: { n: 'Dig a Channel', by: 'sluicegate', a: 'tide', ty: 'S', r: 'b', c: 1, cu: 0, tg: near(3, 'dig'), v: [],
   d: () => `Turn an empty tile within 3 into deep water.`,
   f: K => { const { C, t } = K, i = ix(t.x, t.y); C.T[i] = UT.WATER; C.F[i] = 0; C.H[i] = 0; C.K[i] = 0; UT.ev(C, 'flood', { tiles: [[t.x, t.y]] }); } },
-roll: { n: 'Roll Out the Barrel', a: 'ember', ty: 'A', r: 'b', c: 1, cu: 0, tg: { k: 'dir', open: 1 }, v: [2],
+roll: { n: 'Roll Out the Barrel', by: 'powder', a: 'ember', ty: 'A', r: 'b', c: 1, cu: 0, tg: { k: 'dir', open: 1 }, v: [2],
   d: v => `Roll a barrel until it hits something. It bursts for ${v[0]} on everything beside it.`,
   f: K => { const { C, t } = K, b = UT.addUnit(C, 'barrel', t.x, t.y); if (UT.enter(C, b)) UT.push(C, b, t.dx, t.dy, 7); } },
-twist: { n: 'Twist', a: 'tide', ty: 'S', r: 'b', c: 1, cu: 0, tg: near(3, 'turns'), v: [],
+twist: { n: 'Twist', by: 'masquerade', a: 'tide', ty: 'S', r: 'b', c: 1, cu: 0, tg: near(3, 'turns'), v: [],
   d: () => `Turn a monster within 3 a quarter turn clockwise. Its attack turns with it.`,
   f: K => { const q = unitAt(K); q.intent = Object.assign({}, q.intent, { dx: -q.intent.dy, dy: q.intent.dx }); UT.ev(K.C, 'turned', { id: q.id }); } },
-staccato: { n: 'Staccato', a: 'storm', ty: 'A', r: 'b', c: 0, tg: MELEE, v: [1], vu: [2],
+staccato: { n: 'Staccato', by: 'band', a: 'storm', ty: 'A', r: 'b', c: 0, tg: MELEE, v: [1], vu: [2],
   d: v => `Deal ${v[0]}. Draw 1.`, f: K => { H.atk(K, K.t.x, K.t.y, K.v[0]); UT.drawCards(K.C, 1); } },
-bash: { n: 'Shield Bash', a: 'tide', ty: 'A', r: 'b', c: 1, tg: STRIKE, v: [2, 4], vu: [3, 6],
+bash: { n: 'Shield Bash', by: 'ironworks', a: 'tide', ty: 'A', r: 'b', c: 1, tg: STRIKE, v: [2, 4], vu: [3, 6],
   d: v => `Deal ${v[0]}, or ${v[1]} if the diver using this has a {Shield}.`, f: K => { H.atk(K, K.t.x, K.t.y, K.u.shield ? K.v[1] : K.v[0]); } },
+
+// ===== team cards: `by` names the only crew that can start with them or find them. Each deck starts with two. =====
+// --- the Breakwater: cargo, stacking, collisions
+cargo: { n: 'Shift Cargo', by: 'breakwater', a: 'force', ty: 'A', r: 'b', c: 1, tg: MELEE, v: [3], vu: [5],
+  d: v => `{Push} ${v[0]}.`, f: K => { H.push(K, unitAt(K), K.t.dx, K.t.dy, K.v[0]); } },
+gaff: { n: 'Gaff Hook', by: 'breakwater', a: 'force', ty: 'A', r: 'b', c: 1, tg: { k: 'melee', need: 'other' }, v: [1], vu: [2],
+  d: v => `Swap places with something next to you. Monsters take ${v[0]}.`, f: K => { swapWith(K); const q = K.q; if (q.side === 'e' && !q.dead) H.atk(K, q.x, q.y, K.v[0]); } },
+pileup: { n: 'Pile Up', by: 'breakwater', a: 'force', ty: 'A', r: 'c', c: 1, tg: STRIKE, v: [1], vu: [2],
+  d: v => `Deal ${v[0]}, +1 for each house, rock or unit beside the target, counting you.`,
+  f: K => { let n = K.v[0]; ring(K, (x, y) => { if (on(x, y) && UT.blocked(K.C, x, y)) n++; }); H.atk(K, K.t.x, K.t.y, n); } },
+crates: { n: 'Stack Crates', by: 'breakwater', a: 'tide', ty: 'S', r: 'c', c: 1, cu: 0, tg: near(3, 'empty'), v: [1],
+  d: v => `Set down a buoy with ${v[0]} health within 3. Draw 1.`, f: K => { spawnObj(K, 'buoy', K.v[0]); UT.drawCards(K.C, 1); } },
+longshore: { n: 'Longshoremen', by: 'breakwater', a: 'force', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
+  d: () => `The first {collision} on each of your turns draws 1.`, f: K => { pw(K, 'longshore', 1); } },
+crane: { n: 'Harbour Crane', by: 'breakwater', a: 'force', ty: 'A', r: 'r', c: 2, cu: 1, tg: near(ANY, 'land'), v: [2], x: 1,
+  d: v => `Pick a tile. The nearest monster is lifted and dropped there, taking ${v[0]}. {Spent}.`,
+  f: K => { const { C, t } = K, q = foes(C).filter(m => !m.heavy).sort((a, b) => UT.dist(a, t) - UT.dist(b, t))[0]; if (!q) return;
+    q.x = t.x; q.y = t.y; UT.ev(C, 'hop', { id: q.id, big: 1 }); UT.doomed(C, q, () => { H.atk(K, t.x, t.y, K.v[0]); UT.enter(C, q); }); } },
+// --- the Stormwatch: herd them together, then shock
+tether: { n: 'Copper Tether', by: 'stormwatch', a: 'storm', ty: 'A', r: 'b', c: 1, tg: LINEU, v: [1, 1], vu: [1, 2],
+  d: v => `{Pull} the first thing in a line ${v[0]}, then {Shock} it for ${v[1]}.`,
+  f: K => { const q = unitAt(K); ev(K, 'line'); if (UT.dist(q, K.u) > 1) H.push(K, q, -K.t.dx, -K.t.dy, K.v[0]); if (!q.dead) H.shock(K, q.x, q.y, K.v[1]); } },
+telegraph: { n: 'Telegraph', by: 'stormwatch', a: 'storm', ty: 'S', r: 'b', c: 0, tg: SELF, v: [1], vu: [2],
+  d: v => `If two monsters are touching, draw ${v[0]}.`,
+  f: K => { const l = foes(K.C); if (l.some(a => l.some(b => UT.dist(a, b) === 1))) UT.drawCards(K.C, K.v[0]); else UT.ev(K.C, 'text', { x: K.u.x, y: K.u.y, s: 'No signal' }); } },
+busbar: { n: 'Bus Bar', by: 'stormwatch', a: 'storm', ty: 'A', r: 'c', c: 1, tg: LINEU, v: [1], vu: [2],
+  d: v => `{Shock} the first thing in a line for ${v[0]}. If it reaches 2 or more monsters, gain 1 energy.`, f: K => { if (H.shock(K, K.t.x, K.t.y, K.v[0]) >= 2) K.C.energy++; } },
+prime: { n: 'Prime the Coil', by: 'stormwatch', a: 'storm', ty: 'S', r: 'c', c: 0, tg: SELF, v: [1], vu: [2],
+  d: v => `Your next {Shock} this turn deals +${v[0]}.`, f: K => { K.C.fl.prime = (K.C.fl.prime || 0) + K.v[0]; UT.ev(K.C, 'text', { x: K.u.x, y: K.u.y, s: 'Primed', c: 'good' }); } },
+grid: { n: 'Power Grid', by: 'stormwatch', a: 'storm', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
+  d: () => `Whenever a {Shock} reaches 2 or more monsters, draw 1.`, f: K => { pw(K, 'grid', 1); } },
+ballight: { n: 'Ball Lightning', by: 'stormwatch', a: 'storm', ty: 'A', r: 'r', c: 2, tg: near(5, 'foe'), v: [2], vu: [3],
+  d: v => `{Shock} any monster within 5 for ${v[0]}.`, f: K => { H.shock(K, K.t.x, K.t.y, K.v[0]); } },
+// --- the Furnace: keep everything burning
+poker: { n: 'Hot Poker', by: 'furnace', a: 'ember', ty: 'A', r: 'b', c: 1, tg: STRIKE, v: [2], vu: [3],
+  d: v => `Deal ${v[0]} and {ignite}.`, f: K => { H.atk(K, K.t.x, K.t.y, K.v[0]); UT.ignite(K.C, K.t.x, K.t.y); } },
+draft: { n: 'Hot Draught', by: 'furnace', a: 'ember', ty: 'A', r: 'b', c: 1, cu: 0, tg: LINEU, v: [1],
+  d: v => `{Push} the first thing in a line ${v[0]}. If it's {burning}, draw 1.`, f: K => { const q = unitAt(K), b = q.burn; ev(K, 'gust'); H.push(K, q, K.t.dx, K.t.dy, K.v[0]); if (b) UT.drawCards(K.C, 1); } },
+spit: { n: 'Spitting Embers', by: 'furnace', a: 'ember', ty: 'A', r: 'c', c: 0, tg: lob(), v: [0], vu: [1],
+  d: v => `{Lob}. ${v[0] ? `Deal ${v[0]} and {ignite}` : '{Ignite}'} a tile.`, f: K => { lobEv(K, 'flare'); if (K.v[0]) H.atk(K, K.t.x, K.t.y, K.v[0]); UT.ignite(K.C, K.t.x, K.t.y); } },
+shovel: { n: 'Shovel Coal', by: 'furnace', a: 'ember', ty: 'S', r: 'c', c: 1, cu: 0, tg: SELF, v: [1, 3],
+  d: v => `Draw ${v[0]}, and 1 more for each {burning} monster, up to ${v[1]}.`, f: K => { UT.drawCards(K.C, Math.min(K.v[1], K.v[0] + foes(K.C).filter(q => q.burn).length)); } },
+smoke: { n: 'Smoke in Their Eyes', by: 'furnace', a: 'ember', ty: 'P', r: 'u', c: 2, cu: 1, tg: SELF, v: [1],
+  d: v => `{Burning} monsters deal ${v[0]} less damage.`, f: K => { pw(K, 'smoke', K.v[0]); } },
+meltdown: { n: 'Meltdown', by: 'furnace', a: 'ember', ty: 'A', r: 'r', c: 2, tg: lob('strike'), v: [2], vu: [4],
+  d: v => `{Lob}. Deal ${v[0]}, +1 for every {burning} monster.`, f: K => { lobEv(K, 'bomb'); UT.ev(K.C, 'boom', { x: K.t.x, y: K.t.y, n: 3 }); H.atk(K, K.t.x, K.t.y, K.v[0] + foes(K.C).filter(q => q.burn).length); } },
+// --- the Sluicegate: bring the sea to them
+flush: { n: 'Flush', by: 'sluicegate', a: 'tide', ty: 'A', r: 'b', c: 1, tg: MELEE, v: [2], vu: [3],
+  d: v => `{Push} ${v[0]}. If it's {swept} away, gain 1 energy.`, f: K => { const n = K.C.st.swept; H.push(K, unitAt(K), K.t.dx, K.t.dy, K.v[0]); if (K.C.st.swept > n) K.C.energy++; } },
+trench: { n: 'Trench', by: 'sluicegate', a: 'tide', ty: 'S', r: 'c', c: 1, tg: near(3, 'dig'), v: [2], vu: [3],
+  d: v => `Turn an empty tile within 3 into deep water, and the next ${v[0] - 1 === 1 ? 'one' : v[0] - 1} behind it if empty.`, f: K => { dig(K.C, row(K, K.v[0]).filter(([x, y]) => canDig(K.C, x, y))); } },
+scour: { n: 'Scour', by: 'sluicegate', a: 'tide', ty: 'A', r: 'c', c: 1, tg: LINEU, v: [1, 1], vu: [2, 1],
+  d: v => `Hit the first thing in a line for ${v[0]} and {push} it ${v[1]}, or ${v[1] + 2} if it's beside water.`,
+  f: K => { const q = unitAt(K), w = byWater(K.C, q); ev(K, 'gust'); UT.doomed(K.C, q, () => { H.atk(K, K.t.x, K.t.y, K.v[0]); H.push(K, q, K.t.dx, K.t.dy, K.v[1] + (w ? 2 : 0)); }); } },
+flotsam: { n: 'Flotsam', by: 'sluicegate', a: 'tide', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
+  d: () => `Whenever a monster is {swept} away, your diver with the least health gains a {Shield}.`, f: K => { pw(K, 'flotsam', 1); } },
+breach: { n: 'Breach the Dyke', by: 'sluicegate', a: 'tide', ty: 'S', r: 'r', c: 2, cu: 1, tg: DIR, v: [4], x: 1,
+  d: v => `The next ${v[0]} tiles in a line become deep water, up to the first house or rock. Monsters there are {swept} away. {Spent}.`,
+  f: K => { const l = []; for (let i = 1; i <= K.v[0]; i++) { const x = K.u.x + K.t.dx * i, y = K.u.y + K.t.dy * i; if (!on(x, y) || UT.solid(K.C, x, y)) break; l.push([x, y]); } dig(K.C, l); } },
+// --- the Powder Room: barrels and bangs
+dynamite: { n: 'Stick of Dynamite', by: 'powder', a: 'ember', ty: 'A', r: 'b', c: 1, tg: lob(), v: [1], vu: [2],
+  d: v => `{Lob}. Deal ${v[0]} to a tile and everything beside it. Spares houses.`, f: K => { lobEv(K, 'bomb'); UT.ev(K.C, 'boom', { x: K.t.x, y: K.t.y, n: 2 }); H.atk(K, K.t.x, K.t.y, K.v[0]); ring(K, (x, y) => H.atk(K, x, y, K.v[0])); } },
+plunger: { n: 'Plunger', by: 'powder', a: 'ember', ty: 'S', r: 'c', c: 0, tg: near(ANY, 'barrel'), v: [1], vu: [2],
+  d: v => `Set off a Powder Barrel anywhere. Draw ${v[0]}.`, f: K => { UT.hurt(K.C, unitAt(K), 9, 'burn'); UT.drawCards(K.C, K.v[0]); } },
+stack: { n: 'Barrel Stack', by: 'powder', a: 'ember', ty: 'S', r: 'c', c: 1, cu: 0, tg: near(3, 'empty'), v: [2],
+  d: () => `Set down a Powder Barrel within 3, and another right behind it if there's room.`, f: K => { for (const [x, y] of row(K, K.v[0])) if (!UT.blocked(K.C, x, y) && !wet(K.C, x, y)) UT.addUnit(K.C, 'barrel', x, y); } },
+bigger: { n: 'Double Charge', by: 'powder', a: 'ember', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
+  d: v => `Powder Barrels deal +${v[0]}, except to houses.`, f: K => { pw(K, 'bigger', K.v[0]); } },
+bigone: { n: 'The Big One', by: 'powder', a: 'ember', ty: 'A', r: 'r', c: 3, cu: 2, tg: lob(), v: [4, 2], x: 1,
+  d: v => `{Lob}. Deal ${v[0]}, and ${v[1]} to everything within 2 of it. Spares houses. {Spent}.`,
+  f: K => { const { C, t } = K; lobEv(K, 'bomb'); UT.ev(C, 'boom', { x: t.x, y: t.y, n: 4 }); H.atk(K, t.x, t.y, K.v[0]); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const g = Math.abs(x - t.x) + Math.abs(y - t.y); if (g && g < 3) H.atk(K, x, y, K.v[1]); } } },
+// --- the Masquerade: let them hit each other
+feint: { n: 'Pie in the Face', by: 'masquerade', a: 'tide', ty: 'A', r: 'b', c: 1, tg: STRIKE, v: [1], vu: [2],
+  d: v => `Deal ${v[0]}. If the target is aiming somewhere, it now aims straight away from you.`,
+  f: K => { const q = unitAt(K); H.atk(K, K.t.x, K.t.y, K.v[0]); if (q && !q.dead && aims(q)) turnTo(K, q, K.t.dx, K.t.dy); } },
+costume: { n: 'Quick Change', by: 'masquerade', a: 'tide', ty: 'S', r: 'c', c: 1, cu: 0, tg: near(3, 'light'), v: [],
+  d: () => `Swap places with a monster within 3 and gain a {Shield}.`, f: K => { swapWith(K); if (!K.u.dead) UT.shieldUnit(K.C, K.u); } },
+overact: { n: 'Overact', by: 'masquerade', a: 'tide', ty: 'S', r: 'c', c: 0, tg: near(4, 'turns'), v: [1], vu: [3],
+  d: v => `Turn a monster within 4 a quarter turn clockwise. Its attack deals +${v[0]}.`, f: K => { const q = unitAt(K); turnTo(K, q, -q.intent.dy, q.intent.dx, K.v[0]); } },
+applause: { n: 'Applause', by: 'masquerade', a: 'tide', ty: 'P', r: 'u', c: 1, tg: SELF, v: [1], vu: [2],
+  d: v => `If monsters have hit each other since your last turn, draw ${v[0]} more.`, f: K => { pw(K, 'applause', K.v[0]); } },
+finale: { n: 'Grand Finale', by: 'masquerade', a: 'tide', ty: 'S', r: 'r', c: 2, cu: 1, tg: SELF, v: [], x: 1,
+  d: () => `Every monster but a boss turns around. Their attacks point the other way. {Spent}.`, f: K => { for (const q of foes(K.C)) if (aims(q)) turnTo(K, q, -q.intent.dx, -q.intent.dy); } },
+// --- the Brass Band: play a lot of cards
+crescendo: { n: 'Crescendo', by: 'band', a: 'storm', ty: 'A', r: 'b', c: 1, tg: STRIKE, v: [1, 4], vu: [2, 6],
+  d: v => `Deal ${v[0]}, +1 for each other card you've played this turn, up to ${v[1]}.`, f: K => { H.atk(K, K.t.x, K.t.y, Math.min(K.v[1], K.v[0] + (K.C.fl.cards || 0))); } },
+riff: { n: 'Riff', by: 'band', a: 'storm', ty: 'S', r: 'c', c: 0, tg: SELF, v: [2], vu: [3], x: 1,
+  d: v => `Draw 1, or ${v[0]} if you've already played 2 cards this turn. {Spent}.`, f: K => { UT.drawCards(K.C, (K.C.fl.cards || 0) >= 2 ? K.v[0] : 1); } },
+cymbals: { n: 'Crash Cymbals', by: 'band', a: 'force', ty: 'A', r: 'c', c: 1, tg: SELF, v: [1, 1], vu: [2, 1],
+  d: v => `Deal ${v[0]} to every monster beside you and {push} it away ${v[1]}.`, f: K => { UT.ev(K.C, 'ring', { x: K.u.x, y: K.u.y }); ring(K, (x, y, dx, dy) => { const q = at(K.C, x, y); if (q && q.side === 'e') UT.doomed(K.C, q, () => { H.atk(K, x, y, K.v[0]); H.push(K, q, dx, dy, K.v[1]); }); }); } },
+setlist: { n: 'Set List', by: 'band', a: 'storm', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
+  d: () => `The fifth card you play each turn gives 1 energy and draws 1.`, f: K => { pw(K, 'setlist', 1); } },
+bravura: { n: 'Fortissimo', by: 'band', a: 'storm', ty: 'S', r: 'r', c: 1, cu: 0, tg: SELF, v: [1], x: 1,
+  d: v => `Your Attacks deal +${v[0]} for the rest of this turn. {Spent}.`, f: K => { K.C.fl.loud = (K.C.fl.loud || 0) + K.v[0]; UT.ev(K.C, 'ring', { x: K.u.x, y: K.u.y }); } },
+// --- the Ironworks: shields up, then hit back
+plate: { n: 'Bolt On Plate', by: 'ironworks', a: 'tide', ty: 'S', r: 'b', c: 1, cu: 0, tg: SELF, v: [1],
+  d: v => `The diver using this gains a {Shield}. Draw ${v[0]}.`, f: K => { UT.shieldUnit(K.C, K.u); UT.drawCards(K.C, K.v[0]); } },
+plough: { n: 'Snowplough', by: 'ironworks', a: 'force', ty: 'A', r: 'c', c: 1, tg: MELEE, v: [2, 2], vu: [3, 3],
+  d: v => `{Push} ${v[0]}, following right behind. If the diver using this has a {Shield}, deal ${v[1]} first.`,
+  f: K => { const { C, u, t } = K, q = unitAt(K), from = [u.x, u.y];
+    UT.doomed(C, q, () => { if (u.shield) H.atk(K, t.x, t.y, K.v[1]); const k = H.push(K, q, t.dx, t.dy, K.v[0]); for (let i = 0; i < k && !UT.blocked(C, u.x + t.dx, u.y + t.dy); i++) { u.x += t.dx; u.y += t.dy; } });
+    if (u.x !== from[0] || u.y !== from[1]) { UT.ev(C, 'dash', { id: u.id, from }); UT.enter(C, u); } } },
+weld: { n: 'Spot Weld', by: 'ironworks', a: 'tide', ty: 'S', r: 'c', c: 1, tg: SELF, v: [1], vu: [2],
+  d: v => `Repair ${v[0]} on every diver. The diver using this gains a {Shield}.`, f: K => { for (const q of UT.wardens(K.C)) if (q.hp < q.max) { q.hp = Math.min(q.max, q.hp + K.v[0]); UT.ev(K.C, 'heal', { x: q.x, y: q.y, id: q.id, n: K.v[0] }); } UT.shieldUnit(K.C, K.u); } },
+fists: { n: 'Riveted Fists', by: 'ironworks', a: 'tide', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
+  d: v => `Attacks played by a diver with a {Shield} deal +${v[0]}.`, f: K => { pw(K, 'fists', K.v[0]); } },
+dreadnought: { n: 'Dreadnought', by: 'ironworks', a: 'tide', ty: 'A', r: 'r', c: 2, tg: SELF, v: [2], vu: [4],
+  d: v => `{Shield} every diver. Then each monster beside a diver takes ${v[0]}.`, f: K => { const { C } = K, ws = UT.wardens(C); for (const w of ws) UT.shieldUnit(C, w); UT.ev(C, 'ring', { x: K.u.x, y: K.u.y }); for (const q of foes(C)) if (!q.dead && ws.some(w => UT.dist(w, q) === 1)) H.atk(K, q.x, q.y, K.v[0]); } },
+// --- the Riptide: get in the water, hit from there
+surge: { n: 'Surge', by: 'riptide', a: 'tide', ty: 'A', r: 'b', c: 1, tg: LINE, v: [1, 2], vu: [2, 3],
+  d: v => `Hit the first thing in a line for ${v[0]}, or ${v[1]} from water.`, f: K => { ev(K, 'gust'); H.atk(K, K.t.x, K.t.y, K.v[afloat(K) ? 1 : 0]); } },
+sinkin: { n: 'Sink In', by: 'riptide', a: 'tide', ty: 'S', r: 'b', c: 0, tg: SELF, v: [0], vu: [1],
+  d: v => `The tile the diver using this stands on becomes deep water.${v[0] ? ' Draw 1.' : ''}`, f: K => { dig(K.C, [[K.u.x, K.u.y]]); if (K.v[0]) UT.drawCards(K.C, 1); } },
+torpedo: { n: 'Torpedo', by: 'riptide', a: 'force', ty: 'A', r: 'c', c: 1, tg: LINE, v: [2, 2], vu: [3, 3],
+  d: v => `Hit the first thing in a line for ${v[0]}. From water, {push} it ${v[1]} too.`, f: K => { const q = unitAt(K), w = afloat(K); ev(K, 'ball'); UT.doomed(K.C, q, () => { H.atk(K, K.t.x, K.t.y, K.v[0]); if (w) H.push(K, q, K.t.dx, K.t.dy, K.v[1]); }); } },
+wake: { n: 'Wake', by: 'riptide', a: 'force', ty: 'A', r: 'c', c: 1, cu: 0, tg: SELF, v: [1, 1],
+  d: v => `{Push} everything beside you away ${v[0]}. From water, monsters also take ${v[1]}.`, f: K => { const w = afloat(K); UT.ev(K.C, 'ring', { x: K.u.x, y: K.u.y }); ring(K, (x, y, dx, dy) => { const q = at(K.C, x, y); if (q) UT.doomed(K.C, q, () => { if (w && q.side === 'e') H.atk(K, x, y, K.v[1]); H.push(K, q, dx, dy, K.v[0]); }); }); } },
+dive: { n: 'Crash Dive', by: 'riptide', a: 'tide', ty: 'S', r: 'c', c: 0, tg: near(5, 'water'), v: [0], vu: [1],
+  d: v => `Dive to any open water within 5.${v[0] ? ' Draw 1.' : ''}`, f: K => { const { C, u, t } = K; u.x = t.x; u.y = t.y; UT.ev(C, 'hop', { id: u.id }); UT.enter(C, u); if (K.v[0]) UT.drawCards(C, 1); } },
+dragunder: { n: 'Drag Under', by: 'riptide', a: 'force', ty: 'A', r: 'u', c: 1, cu: 0, tg: { k: 'melee', need: 'other' }, v: [2],
+  d: v => `Swap places with something next to you. From water, that drags it into the sea. Otherwise monsters take ${v[0]}.`, f: K => { swapWith(K); const q = K.q; if (q.side === 'e' && !q.dead) H.atk(K, q.x, q.y, K.v[0]); } },
+geyser: { n: 'Geyser', by: 'riptide', a: 'tide', ty: 'A', r: 'u', c: 1, tg: near(4, 'strike'), v: [0], vu: [1],
+  d: v => `Strike anything within 4 for ${v[0] ? v[0] + ', +' : ''}1 for each of your divers in water.`, f: K => { UT.ev(K.C, 'strike', { x: K.t.x, y: K.t.y }); H.atk(K, K.t.x, K.t.y, K.v[0] + UT.wardens(K.C).filter(w => wet(K.C, w.x, w.y)).length); } },
+pressure: { n: 'Deep Pressure', by: 'riptide', a: 'tide', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
+  d: v => `Attacks played from water deal +${v[0]}.`, f: K => { pw(K, 'pressure', K.v[0]); } },
+tsunami: { n: 'Tsunami', by: 'riptide', a: 'tide', ty: 'A', r: 'r', c: 2, tg: SELF, v: [2], vu: [3],
+  d: v => `Every monster in or beside water takes ${v[0]}.`, f: K => { const { C } = K; UT.ev(C, 'whirl', { x: K.u.x, y: K.u.y }); for (const q of foes(C)) if (!q.dead && (wet(C, q.x, q.y) || byWater(C, q))) H.atk(K, q.x, q.y, K.v[0]); } },
+springtide: { n: 'Spring Tide', by: 'riptide', a: 'tide', ty: 'S', r: 'r', c: 1, cu: 0, tg: SELF, v: [], x: 1,
+  d: () => `Every diver's tile, and every empty tile beside a diver, becomes deep water. {Spent}.`, f: K => { const { C } = K, l = []; for (const w of UT.wardens(C)) { l.push([w.x, w.y]); for (const [a, b] of DIRS) if (canDig(C, w.x + a, w.y + b)) l.push([w.x + a, w.y + b]); } dig(C, l); } },
 
 // ===== dead weight =====
 dent: { n: 'Dented Hull', a: 'scrap', ty: 'X', r: 'x', c: -1, d: () => `Can't be played. A diver fell; this is what's left to carry.` },
@@ -221,6 +350,30 @@ leak: { n: 'Slow Leak', a: 'scrap', ty: 'X', r: 'x', c: -1, leak: 1, d: () => `C
 kelp: { n: 'Kelp', a: 'scrap', ty: 'S', r: 'x', c: 1, tg: SELF, v: [], x: 1, d: () => `Does nothing. {Spent}. Gone after this battle.`, f: () => {} }
 };
 
+const wet = (C, x, y) => C.T[ix(x, y)] === UT.WATER;
+const afloat = K => wet(K.C, K.u.x, K.u.y);
+const byWater = (C, q) => DIRS.some(([a, b]) => on(q.x + a, q.y + b) && wet(C, q.x + a, q.y + b));
+const aims = q => !!q.intent && !!(q.intent.dx || q.intent.dy) && !q.boss;
+function turnTo(K, q, dx, dy, more) { q.intent = Object.assign({}, q.intent, { dx, dy, d: (q.intent.d || 0) + (more || 0) }); UT.ev(K.C, 'turned', { id: q.id }); }
+const canDig = (C, x, y) => on(x, y) && !UT.blocked(C, x, y) && !wet(C, x, y) && !C.spawns.some(s => s.x === x && s.y === y);
+// Turns tiles into deep water and lets it take whoever is standing there.
+function dig(C, l) {
+  if (!l.length) return;
+  for (const [x, y] of l) { const i = ix(x, y); C.T[i] = UT.WATER; C.F[i] = 0; C.H[i] = 0; C.K[i] = 0; }
+  C.spawns = C.spawns.filter(s => !wet(C, s.x, s.y));
+  UT.ev(C, 'flood', { tiles: l });
+  for (const [x, y] of l) { const q = at(C, x, y); if (q && !q.boss) UT.enter(C, q); }
+}
+// n tiles on the board from the target on, leading away from the diver.
+function row(K, n) {
+  const ax = K.t.x - K.u.x, ay = K.t.y - K.u.y, dx = Math.abs(ax) >= Math.abs(ay) ? Math.sign(ax) : 0, dy = dx ? 0 : Math.sign(ay), l = [];
+  for (let i = 0; i < n; i++) { const x = K.t.x + dx * i, y = K.t.y + dy * i; if (on(x, y)) l.push([x, y]); }
+  return l;
+}
+function swapWith(K) {
+  const { C, u } = K, q = K.q = unitAt(K), x = u.x, y = u.y;
+  u.x = q.x; u.y = q.y; q.x = x; q.y = y; UT.ev(C, 'swap', { id: u.id, id2: q.id }); UT.enter(C, q); UT.enter(C, u);
+}
 function pw(K, k, n) { K.C.pw[k] = (K.C.pw[k] || 0) + n; UT.ev(K.C, 'power', { x: K.u.x, y: K.u.y, id: K.u.id, s: K.d.n }); }
 function ev(K, s) { UT.ev(K.C, 'proj', { x: K.u.x, y: K.u.y, tx: K.t.x, ty: K.t.y, s }); }
 function lobEv(K, s) { UT.ev(K.C, 'lob', { x: K.u.x, y: K.u.y, tx: K.t.x, ty: K.t.y, s }); }
