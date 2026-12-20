@@ -28,7 +28,7 @@ function sheenSheet() {
 // Draw it with its base at (X, baseY), sx and sy canvas units to a sprite pixel. ph keeps neighbours out of step.
 function bubble(X, baseY, sx, sy, ph) {
   if (!BUB.complete || !BUB.naturalWidth) { c.save(); c.translate(X, baseY - 39 * sy); c.scale(sx, sy); fxProps(p => p.bubble(0, 0, 40)); c.restore(); return; }
-  const f = Math.floor(now / .28 + (ph || 0)) % 3;
+  const f = Math.floor(now / (.28 * (A.idleSlow || 1)) + (ph || 0)) % 3;
   // crisp pixels, unless it is being shrunk: then the thin outline would lose some
   c.save(); c.imageSmoothingEnabled = c.getTransform().a * sx < 1; for (const im of [sheenSheet(), BUB]) c.drawImage(im, f * 104, 0, 104, 112, X - 52 * sx, baseY - 97 * sy, 104 * sx, 112 * sy); c.restore();
 }
@@ -521,7 +521,7 @@ function drawBurrow(x, y) {
   else if (age < 350) frame = 1;
   else if (age < 530) frame = 2;
   else if (!B.calm) {
-    const phase = (age - 530 + (x * 37 + y * 53) % 350) % 1340;
+    const phase = ((age - 530) / (A.idleSlow || 1) + (x * 37 + y * 53) % 350) % 1340;
     if ((phase >= 950 && phase < 1070) || phase >= 1220) frame = 4;
   }
   c.save();

@@ -36,10 +36,12 @@ A.sprite = (type, px, tint, frame) => {
   cache.set(key, im);
   return im;
 };
+// How many times slower than the sheet timings every idle loop runs (characters, and burrows and bubbles in board.js).
+A.idleSlow = 1.75;
 // Which idle frame a character shows at time t (seconds); ph staggers units so they don't blink in step.
 A.idle = (type, t, ph) => {
   const cell = CELLS[type]; if (!cell || !ready) return 0;
-  const ms = ((t + (ph || 0)) * 1000) % (cell[2] + cell[3]);
+  const ms = ((t / A.idleSlow + (ph || 0)) * 1000) % (cell[2] + cell[3]);
   if (ms < cell[2]) return 0;
   const action = (ms - cell[2]) / cell[3];
   return action < .28 || action >= .76 ? 1 : 2;
