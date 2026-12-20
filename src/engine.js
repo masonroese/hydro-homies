@@ -979,24 +979,23 @@ const H = UT.H = {
     if (u.type === 'bosun') opt.bump = (opt.bump || 0) + 1;
     return push(C, q, dx, dy, n, opt);
   },
-  // Hits a unit and everything chained to it edge to edge, except the diver using it. Returns how many monsters it reached.
-  // Houses and rocks touching anything it reaches are hit too, but don't pass it on.
-  // how 'foes': it still travels through everyone, but only monsters are hurt.
+  // Hits a tile and everything chained to it edge to edge: units, houses and rocks all pass it on, except the diver using it.
+  // Returns how many monsters it reached. how 'foes': it still travels through everything, but only monsters are hurt.
   shock(K, x, y, n, how) {
     const { C, u } = K, s = at(C, x, y);
     n += C.fl.prime || 0; C.fl.prime = 0;
-    if (!s) { H.atk(K, x, y, n, 'shock'); return 0; }
-    const seen = [s], q = [s];
-    while (q.length) {
-      const a = q.shift();
-      for (const [dx, dy] of DIRS) { const b = at(C, a.x + dx, a.y + dy); if (b && b !== u && !seen.includes(b)) { seen.push(b); q.push(b); } }
+    if (!s && !(on(x, y) && solid(C, x, y))) { H.atk(K, x, y, n, 'shock'); return 0; }
+    const tiles = [[x, y]], seen = s ? [s] : [], walls = [];
+    for (let i = 0; i < tiles.length; i++) for (const [dx, dy] of DIRS) {
+      const p = tiles[i][0] + dx, r = tiles[i][1] + dy;
+      if (!on(p, r) || tiles.some(([e, f]) => e === p && f === r)) continue;
+      const b = at(C, p, r);
+      if (b === u || (!b && !solid(C, p, r))) continue;
+      tiles.push([p, r]); if (b) seen.push(b);
     }
-    const walls = [];
-    if (how !== 'foes') for (const a of seen) for (const [dx, dy] of DIRS) {
-      const p = a.x + dx, r = a.y + dy;
-      if (on(p, r) && solid(C, p, r) && !walls.some(([e, f]) => grpOf(C, ix(e, f)).includes(ix(p, r)))) walls.push([p, r]);   // a big landmark is hit once
-    }
-    ev(C, 'shock', { tiles: [[u.x, u.y]].concat(seen.map(a => [a.x, a.y]), walls) });
+    // a big landmark is hit once, however many of its tiles are reached
+    for (const [p, r] of tiles) if (solid(C, p, r) && (how !== 'foes' || (p === x && r === y)) && !walls.some(([e, f]) => grpOf(C, ix(e, f)).includes(ix(p, r)))) walls.push([p, r]);
+    ev(C, 'shock', { tiles: [[u.x, u.y]].concat(tiles) });
     const foes = seen.filter(a => a.side === 'e').length;
     n += C.pw.tempest || 0;
     // Dynamo can't be hurt by it, and still gets energy from it
