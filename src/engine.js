@@ -949,7 +949,7 @@ const H = UT.H = {
     return push(C, q, dx, dy, n, opt);
   },
   // Hits a unit and everything chained to it edge to edge, except the diver using it. Returns how many monsters it reached.
-  // how 'all': houses and rocks touching anything it reaches are hit too, but don't pass it on.
+  // Houses and rocks touching anything it reaches are hit too, but don't pass it on.
   // how 'foes': it still travels through everyone, but only monsters are hurt.
   shock(K, x, y, n, how) {
     const { C, u } = K, s = at(C, x, y);
@@ -961,7 +961,7 @@ const H = UT.H = {
       for (const [dx, dy] of DIRS) { const b = at(C, a.x + dx, a.y + dy); if (b && b !== u && !seen.includes(b)) { seen.push(b); q.push(b); } }
     }
     const walls = [];
-    if (how === 'all') for (const a of seen) for (const [dx, dy] of DIRS) {
+    if (how !== 'foes') for (const a of seen) for (const [dx, dy] of DIRS) {
       const p = a.x + dx, r = a.y + dy;
       if (on(p, r) && solid(C, p, r) && !walls.some(([e, f]) => grpOf(C, ix(e, f)).includes(ix(p, r)))) walls.push([p, r]);   // a big landmark is hit once
     }

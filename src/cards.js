@@ -91,7 +91,7 @@ undertow: { n: 'The Undertow', a: 'force', ty: 'P', r: 'r', c: 1, cu: 0, tg: SEL
 // ===== STORM: shock, stun, energy, cards =====
 jolt: { n: 'Jolt', a: 'storm', ty: 'A', r: 'b', c: 1, tg: MELEE, v: [2], vu: [3],
   d: (v, up) => `{Shock} ${v[0]}.${up ? ' Allies unaffected.' : ''}`,
-  f: K => { H.shock(K, K.t.x, K.t.y, K.v[0], K.up ? 'foes' : 'all'); } },
+  f: K => { H.shock(K, K.t.x, K.t.y, K.v[0], K.up && 'foes'); } },
 arc: { n: 'Arc Lance', a: 'storm', ty: 'A', r: 'c', c: 1, tg: LINEU, v: [1], vu: [2],
   d: v => `{Shock} ${v[0]} to the first thing in a line.`, f: K => { H.shock(K, K.t.x, K.t.y, K.v[0]); } },
 spark: { n: 'Spark', a: 'storm', ty: 'A', r: 'c', c: 0, tg: MELEE, v: [1], vu: [2],
