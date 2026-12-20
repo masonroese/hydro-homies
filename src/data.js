@@ -7,7 +7,7 @@ UT.KEY = {
   push: ['Push', 'Move a unit in a straight line. If something is in the way they collide and both take 1. Land creatures pushed into the sea are swept away for good.'],
   pull: ['Pull', 'A push toward you. The same collisions and the same sea.'],
   collision: ['Collision', 'A pushed unit that hits a house, rock or another unit takes 1, and so does what it hit. Houses too.'],
-  shock: ['Shock', 'Hits the target and jumps to everything touching it, edge to edge, again and again. Divers included. The diver using it and houses are safe.'],
+  shock: ['Shock', 'Hits the target and jumps to everything touching it, edge to edge, again and again. Stops when it hits a grounded object.'],
   burn: ['Burn', 'Burning units take 1 when you end your turn. Monsters burn until they die; divers put themselves out after one hit.'],
   ignite: ['Ignite', 'Sets a tile on fire for 3 turns and whatever stands on it or enters it starts to Burn. Houses are stone and don\'t catch. Water puts it out.'],
   shield: ['Shield', 'Blocks the next damage completely, however big. Stays until used.'],

@@ -91,8 +91,6 @@ undertow: { n: 'The Undertow', a: 'force', ty: 'P', r: 'r', c: 1, cu: 0, tg: SEL
 // ===== STORM: shock, stun, energy, cards =====
 jolt: { n: 'Jolt', a: 'storm', ty: 'A', r: 'b', c: 1, tg: MELEE, v: [2], vu: [3],
   d: (v, up) => `{Shock} ${v[0]}.${up ? ' Allies unaffected.' : ''}`,
-  // the reminder for a keyword that works differently on this card
-  tip: { shock: up => 'Hits the target and jumps to everything touching it, edge to edge, again and again. ' + (up ? 'Only monsters are hurt: divers, houses and rocks are safe.' : 'Divers, houses and rocks included, though it stops at houses and rocks. The diver using it is safe.') },
   f: K => { H.shock(K, K.t.x, K.t.y, K.v[0], K.up ? 'foes' : 'all'); } },
 arc: { n: 'Arc Lance', a: 'storm', ty: 'A', r: 'c', c: 1, tg: LINEU, v: [1], vu: [2],
   d: v => `{Shock} ${v[0]} to the first thing in a line.`, f: K => { H.shock(K, K.t.x, K.t.y, K.v[0]); } },
