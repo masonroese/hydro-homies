@@ -143,7 +143,8 @@ UT.finishFight = (R, C, node) => {
   R.st.fights++; R.st.kills += C.st.kills; R.st.swept += C.st.swept; R.st.houses += C.st.house; R.st.turns += C.turn;
   if (C.over !== 'win') return null;
   const S = R, rw = { kind: node.k, notes: [], pearls: 0, cards: [], bottle: null, relic: null };
-  for (const w of C.fallen) { UT.addCard(R, 'dent', 0, 1); rw.notes.push(`${UT.W[w].n} went down. A Dented Hull joins your deck.`); }
+  // each fallen diver leaves a Dented Hull, which joins the deck when it is taken on the rewards screen (takeHull)
+  rw.hulls = C.fallen.map(w => ({ w, got: 0 }));
   const base = { fight: [14, 8], elite: [28, 10], boss: [70, 15] }[node.k];
   rw.pearls = base[0] + UT.ri(S, base[1]) + R.act * 3;
   if (R.relics.includes('purse')) rw.pearls = Math.round(rw.pearls * 4 / 3);
@@ -168,6 +169,7 @@ UT.finishFight = (R, C, node) => {
   }
   return rw;
 };
+UT.takeHull = (R, h) => { if (!h.got) { h.got = 1; UT.addCard(R, 'dent', 0, 1); } };
 UT.nextAct = R => {
   R.act++; R.row = -1; R.col = -1; R.path = [];
   UT.heal(R, Math.ceil((R.maxBeacon - R.beacon) * 0.75));

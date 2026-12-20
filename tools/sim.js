@@ -21,7 +21,7 @@ function playRun(crew, storm, seed, o) {
       let bounty = null;
       if (n.bounty) { const [a, z] = UT.BOUNTY[n.bounty].f(C); bounty = [n.bounty, a >= z]; }
       log.push({ a: R.act, r: n.r, k: n.k, en: n.enc.start, w: n.enc.weather, lost: b0 - C.beacon, house: C.st.house, win: C.over === 'win', rout: !!C.routed, turns: C.turn, fallen: C.fallen.length, kills: C.st.kills, swept: C.st.swept, stall: C.stall, cards: C.st.cards, bounty });
-      const had = R.st.bounties, rw = UT.finishFight(R, C, n);
+      const had = R.st.bounties, rw = UT.finishFight(R, C, n); if (rw) rw.hulls.forEach(h => UT.takeHull(R, h));
       if (o.meta) UT.metaBattle(o.meta, R, C, n, !!rw, R.st.bounties > had);
       if (!rw) { dead = `${R.act + 1}:${n.k}:${n.k === 'fight' ? 'r' + n.r : n.enc.start[0]}`; break; }
       R.pearls += rw.pearls;

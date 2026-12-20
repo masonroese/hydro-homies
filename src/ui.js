@@ -902,18 +902,31 @@ function reward(at) {
     for (const c of rw.cards) { const e = cardEl(c); e.onclick = () => { rw.got = UT.addCard(R, c.id, c.up); rw.cardDone = 1; took('card'); }; g.append(e); }
     pickOver('Card reward', 'Add one to your deck.', g);
   });
+  // a fallen diver's Dented Hull can't be refused: look at it, then take it
+  const hulls = rw.hulls || [], hull = hulls.some(h => !h.got);
+  for (const h of hulls) {
+    const d = CARDS.dent;
+    row(img('m', 'card'), d.n, h.got ? 'Added to your deck.' : `${UT.W[h.w].n} went down. You must take this.`, !h.got && (() => {
+      const g = el('cards big'), e = cardEl({ id: 'dent', up: 0 }), take = () => { UT.takeHull(R, h); took('card'); };
+      e.onclick = take; g.append(e);
+      pickOver(d.n, `${UT.W[h.w].n} went down. This joins your deck.`, g, ['Add to deck', take]);
+    }));
+    items[items.length - 1].classList.add('curse');
+  }
   // a relic is never left behind by accident, and a boss's relic has to be chosen
-  const left = !rw.cardDone || (rw.bottle && rw.bottleOpen), must = rw.choose && !rw.chosen;
-  const next = el('btn ' + (left || must ? 'ghost' : 'red'), must ? 'Choose a relic first' : left ? 'Skip the rest' : boss ? 'Sail on' : 'Back to the chart', 'button'); next.disabled = !!must;
+  const left = !rw.cardDone || (rw.bottle && rw.bottleOpen), must = (rw.choose && !rw.chosen) || hull;
+  const next = el('btn ' + (left || must ? 'ghost' : 'red'), must ? (hull ? `Take the ${CARDS.dent.n} first` : 'Choose a relic first') : left ? 'Skip the rest' : boss ? 'Sail on' : 'Back to the chart', 'button'); next.disabled = !!must;
   next.onclick = () => { snd('ui'); if (rw.relicOpen) takeRelic(); if (boss) { UT.nextAct(R); B.act = R.act; } map(); if (boss) B.banner(UT.ACTS[R.act].n, 'good'); };
   if (rw.earn) items.push(...el('', doneList(rw.earn.done)).children);
   const pg = pager(scr, list, items); s.append(list, pg, next); scr.append(s); pg.fit(at); if (!rw.rung) { rw.rung = 1; snd('pearl'); }
 }
 // A choice laid over the current screen, with a way back.
-function pickOver(title, sub, body) {
+// act: [label, what it does] for a button beside Back
+function pickOver(title, sub, body, act) {
   snd('ui'); hideTip(); over.hidden = false; over.innerHTML = ''; over.scrollTop = 0;
   const s = el('sheet', `<h1>${title}</h1><p class="sub">${sub}</p>`), b = el('btn ghost', 'Back', 'button'); b.onclick = () => { over.hidden = true; hideTip(); snd('ui'); };
-  const pg = pager(over, body, [...body.children]); s.append(body, pg, b); over.append(s); pg.fit();
+  let q = b; if (act) { q = el('row'); const y = el('btn red', act[0], 'button'); y.onclick = act[1]; q.append(y, b); }
+  const pg = pager(over, body, [...body.children]); s.append(body, pg, q); over.append(s); pg.fit();
 }
 
 // ---------- chandler

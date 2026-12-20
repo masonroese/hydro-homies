@@ -209,6 +209,7 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 .spoils{display:grid;gap:9px;width:min(460px,100%)}
 .spoils .loot{max-width:none;width:100%}
 .spoils .got{background:none;border-style:dashed}.spoils .got>img:first-child,.spoils .got>div{opacity:.6}
+.spoils .curse:not(.got){border-color:var(--red);background:#4a1c1a}.spoils button.curse:hover{background:#5e2420}
 .spoils .tick{width:30px;height:30px;margin-left:auto}
 .price{display:flex;align-items:center;justify-content:center;gap:5px;font:400 23px/1 var(--head);margin-top:9px}
 .price img{width:25px;height:25px}
