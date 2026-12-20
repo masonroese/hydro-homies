@@ -252,13 +252,14 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 .about h2{font-size:32px;color:var(--enamel)}
 .crewbox .rl{display:flex;gap:10px;align-items:center}
 .crewbox .rl img{width:44px;height:44px;flex:none}
-.dk{text-align:left;font-size:15px;color:var(--foam);min-height:44px}.dk u{color:var(--gold);white-space:nowrap}
+.dk{text-align:left;font-size:15px;color:var(--foam)}
 .ws{display:grid;gap:4px;align-content:center}
 .wr{display:grid;grid-template-columns:70px 1fr;gap:10px;align-items:center}
 .wr b{font:400 22px/1.1 var(--head)}
 .wr i{font-style:normal;font-size:14px;margin-left:9px;opacity:.8}
 .wr i::after{content:"";display:block}
 .crewact{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%}
+.crewact .btn:nth-last-child(2){margin-left:auto}
 /* objectives */
 .earnrow{display:flex;align-items:center;justify-content:center;gap:14px;font-size:17px;color:var(--foam);text-align:left}
 .earnrow .coins{font-size:34px;flex:none}.earnrow .coins img{width:36px;height:36px}

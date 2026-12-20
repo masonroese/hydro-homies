@@ -714,8 +714,9 @@ function crewSelect() {
   const show = () => { tx.innerHTML = `<b>Storm level ${stormPick}</b>${UT.STORM[stormPick]}`; dn.disabled = !stormPick; up.disabled = stormPick >= Math.min(5, meta.storm); };
   dn.setAttribute('aria-label', 'Easier'); up.setAttribute('aria-label', 'Harder');
   dn.onclick = () => { stormPick--; snd('ui'); show(); }; up.onclick = () => { stormPick++; snd('ui'); show(); }; stormPick = Math.min(stormPick, meta.storm); show(); st.append(dn, tx, up);
-  const go = el('btn red', '', 'button'), bk = el('btn ghost', 'Back', 'button');
+  const go = el('btn red', '', 'button'), bk = el('btn ghost', 'Back', 'button'), dk = el('btn ghost', 'Deck', 'button');
   bk.onclick = () => { snd('ui'); title(); };
+  dk.onclick = () => { const c = UT.CREWS.find(q => q.id === crewPick); snd('ui'); showCards(`${c.n}: starting deck`, order(c.deck.map(id => ({ id, up: 0 }))), 'The 8 cards this crew sets out with.'); };
   go.onclick = () => {
     if (UT.hasCrew(meta, crewPick)) { snd('horn'); R = UT.newRun(crewPick, stormPick, (Math.random() * 2 ** 31) | 0); R.st.t0 = Date.now(); meta.runs++; meta.crew = crewPick; saveMeta(); save(); map(); return; }
     if (!UT.buyCrew(meta, crewPick)) { snd('no'); return; }
@@ -735,13 +736,12 @@ function crewSelect() {
     const c = UT.CREWS.find(q => q.id === crewPick), own = UT.hasCrew(meta, c.id), n = {};
     for (const id of c.deck) n[id] = (n[id] || 0) + 1;
     about.innerHTML = `<h2>${c.n}</h2><p>${c.d} <b>${c.lv}.</b></p><div class="rl"><img src="${img('r', c.relic)}" alt=""><span><b>${RELICS[c.relic].n}.</b> ${RELICS[c.relic].d}</span></div>`; ws.innerHTML = '';
-    const dk = el('dk', `Starts with ${Object.keys(n).map(id => `${n[id]} ${CARDS[id].n}`).join(', ')}. <u>See the cards</u>`, 'button');
-    dk.onclick = () => { snd('ui'); showCards(`${c.n}: starting deck`, order(Object.keys(n).map(id => ({ id, up: 0 }))), dk.firstChild.textContent); }; about.append(dk);
+    about.append(el('dk', `Starts with ${Object.keys(n).map(id => `${n[id]} ${CARDS[id].n}`).join(', ')}.`));
     for (const w of c.w) { const W = UT.W[w], r = el('wr', `<span><b>${W.n}</b><i>${W.hp} health, moves ${W.mv}${W.fly ? ', flies' : ''}</i>${W.d}</span>`); r.prepend(A.portrait(w, 70, 76, .68, -1)); ws.append(r); }
     const short = own ? 0 : c.price - meta.coins;
-    go.textContent = own ? 'Set out' : short > 0 ? `${plural(short, 'more coin')} to unlock` : `Unlock for ${c.price} coins`; go.disabled = short > 0; go.className = 'btn ' + (own ? 'red' : 'gold'); if (s.isConnected) pg.fit();
+    go.textContent = own ? 'Set out' : short > 0 ? plural(short, 'more coin') : `Unlock for ${c.price} coins`; go.disabled = short > 0; go.className = 'btn ' + (own ? 'red' : 'gold'); if (s.isConnected) pg.fit();
   }
-  draw(); act.append(bk); if (meta.storm) act.append(st); act.append(go); s.append(top, flow, pg, act); scr.append(s); pg.fit();
+  draw(); act.append(bk); if (meta.storm) act.append(st); act.append(dk, go); s.append(top, flow, pg, act); scr.append(s); pg.fit();
 }
 
 // ---------- pages
