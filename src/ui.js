@@ -819,12 +819,17 @@ function map(peek) {
   if (!peek) { R.scr = { k: 'map' }; C = null; save(); openScreen('full'); B.clear(); }
   const root = peek || scr; root.querySelectorAll('#chart').forEach(q => q.remove());
   const ch = el('', ''); ch.id = 'chart'; root.append(ch);
-  const W = ch.clientWidth, H = ch.clientHeight, tall = W < 1000, foot = W < 620 ? 238 : 185, rows = UT.ROWS + 1;
+  const W = ch.clientWidth, H = ch.clientHeight, tall = W < 1000, rows = UT.ROWS + 1;
+  // a phone too short for full-size stops gets smaller ones and a shorter panel, so rows never overlap
+  const short = tall && W < 620 && H < 840, foot = short ? (peek ? 226 : 162) : W < 620 ? (peek ? 326 : 266) : 185, top = short ? 140 : 190;
+  if (short) { ch.classList.add('short'); ch.style.setProperty('--n', Math.round(Math.min(52, (H - foot - top) / (UT.ROWS - 1) - 3)) + 'px'); }
+  // stops sit close together in the middle of a wide screen rather than spreading to fill it
+  const step = Math.min(W * .83 / rows, 100), lane = tall ? Math.min(W * .168, 88) : Math.min(H * .195, 112), x0 = W * .46 - (UT.ROWS * step + 30) / 2;
   const P = (r, c) => {
     const j = ((r * 37 + c * 91 + R.act * 17) % 17 - 8) / 8;
-    if (r >= UT.ROWS) return tall ? [W / 2, 96] : [W - Math.max(90, W * .085), H * .5];
-    if (tall) return [W * (.13 + c * .185) + j * 6, H - foot - r * (H - foot - 190) / (UT.ROWS - 1)];
-    return [W * .075 + r * (W * .83) / rows + j * 9, H * .11 + c * H * .195 + ((r * 53 + c * 29) % 13 - 6) * 1.6];
+    if (r >= UT.ROWS) return tall ? [W / 2, short ? 58 : 96] : [x0 + UT.ROWS * step + 30, H * .5];
+    if (tall) return [W / 2 + (c - 2) * lane + j * 4, H - foot - r * (H - foot - top) / (UT.ROWS - 1)];
+    return [x0 + r * step + j * 9, H * .5 + (c - 2) * lane + ((r * 53 + c * 29) % 13 - 6) * 1.6];
   };
   // depth lines, then routes
   const sd = R.seed >>> 0; let s = '';

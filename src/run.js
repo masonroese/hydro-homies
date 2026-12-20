@@ -38,14 +38,26 @@ UT.makeMap = R => {
         c = n;
       }
     }
+    // Forks: nearly every stop gets a second way on, and some a third. Routes never cross.
+    // Going row by row means a stop opened here gets its own ways on when its row comes up.
+    for (let r = 0; r < ROWS - 1; r++) for (const n of UT.shuffle(R, nodes[r].filter(Boolean))) {
+      const want = UT.rnd(R) < .3 ? 3 : UT.rnd(R) < .92 ? 2 : 1, c = n.c;
+      for (const t of UT.shuffle(R, [c - 1, c, c + 1])) {
+        if (n.to.length >= want) break;
+        if (t < 0 || t >= COLS || n.to.includes(t) || (t !== c && edges.has(`${r},${t},${c}`))) continue;
+        edges.add(`${r},${c},${t}`); n.to.push(t);
+        nodes[r + 1][t] = nodes[r + 1][t] || { r: r + 1, c: t, to: [] };
+      }
+      n.to.sort((a, b) => a - b);
+    }
     const w = [
       { fight: 1 }, { fight: 5, event: 4 }, { fight: 5, event: 3, shop: 2, elite: R.act > 0 ? 1 : 0 }, { chest: 1 },
       { fight: 4, elite: 5, event: 1 }, { fight: 4, event: 3, shop: 4, elite: 2 }, { rest: 1 }
     ];
     const parents = (r, c) => r ? nodes[r - 1].filter(n => n && n.to.includes(c)) : [];
     for (let r = 0; r < ROWS; r++) for (const n of nodes[r]) if (n) {
-      const ps = parents(r, n.c);
-      const opts = Object.entries(w[r]).map(([k, v]) => [k, (k === 'elite' || k === 'shop') && ps.some(p => p.k === k) ? 0 : v]);
+      const ps = parents(r, n.c), beside = nodes[r].filter(q => q && q.k && ps.some(p => p.to.includes(q.c)));   // beside: the other ways on from the same stops
+      const opts = Object.entries(w[r]).map(([k, v]) => [k, (k === 'elite' || k === 'shop') && ps.some(p => p.k === k) ? 0 : beside.some(q => q.k === k) ? v * .3 : v]);
       n.k = UT.weighted(R, opts, o => o[1])[0];
       if (n.k === 'fight' || n.k === 'elite') {
         n.enc = UT.encounter(R, n.k, r, R);

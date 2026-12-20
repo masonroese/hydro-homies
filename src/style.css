@@ -401,6 +401,11 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
   .node.k-elite{width:58px;height:58px;margin:-29px 0 0 -29px}.node.k-elite img{width:46px;height:46px}
   .node.k-boss{width:88px;height:88px;margin:-44px 0 0 -44px}
   #chart .hd p{display:none}
+  .short .node,.short .node.k-elite{width:var(--n);height:var(--n);margin:calc(var(--n)/-2) 0 0 calc(var(--n)/-2);border-width:2.5px}.short .node img,.short .node.k-elite img{width:78%;height:78%}
+  .short .node.k-elite{border-color:#7a4a9c}
+  .short .node.k-boss{width:84px;height:84px;margin:-42px 0 0 -42px}.short .node.k-boss img{width:94%;height:94%}
+  .short #nodeinfo{padding:8px 12px;gap:4px;font-size:14px;line-height:1.2}.short #nodeinfo h3{font-size:21px;padding-right:104px}.short #nodeinfo .li img{width:24px;height:24px}
+  .short #nodeinfo:has(.li) h3+div{display:none}.short #nodeinfo .btn{position:absolute;right:8px;top:-12px}
   #bRewind{font-size:0}#bRewind::after{content:"Rewind";font-size:16px}
   #pDraw span,#pDisc span{display:none}
   .war canvas{display:none}.war{grid-template-columns:1fr;padding:0 8px}
