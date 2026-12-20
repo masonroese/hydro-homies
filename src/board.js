@@ -40,7 +40,7 @@ function shieldAround(type, X, feetY, s, grow, ph) {
 let cv, c, W = 0, H = 0, dpr = 1, hw = 50, hh = 25, k = 1, ox = 0, oy = 0, now = 0, last = 0;
 let V = null;                       // what is on screen right now
 let ground = null, groundKey = '';
-const parts = [], floats = [], fxs = [], tweens = [];
+const parts = [], floats = [], fxs = [], tweens = [], swells = [];
 let shake = 0, flashA = 0, flashC = '#fff';
 B.ui = { active: null, hover: null, moves: null, targets: null, dim: null, pre: null, fc: null, C: null, focus: null, busy: false, lamp: null };   // lamp: {x, y, s} puts the lighthouse there instead of its corner
 B.act = 0; B.lit = 1;
@@ -111,7 +111,7 @@ function applySnap(s, keep) {
   }
   for (const id of [...V.units.keys()]) if (!ids.has(id)) V.units.delete(id);
 }
-B.sync = C => { tweens.length = 0; V = null; parts.length = floats.length = fxs.length = 0; applySnap(UT.snap(C)); };
+B.sync = C => { tweens.length = swells.length = 0; V = null; parts.length = floats.length = fxs.length = 0; applySnap(UT.snap(C)); };
 B.refresh = C => applySnap(UT.snap(C));
 B.clear = () => { V = null; tweens.length = 0; };
 
@@ -247,8 +247,12 @@ const ANIM = {
   async spawn(e) {
     const fromBurrow = V.spawns.some(p => p.x === e.x && p.y === e.y)
       && !e.snap.spawns.some(p => p.x === e.x && p.y === e.y);
-    applySnap(e.snap, true); const v = V.units.get(e.id); if (!v) return; const [x, y] = at(e.x, e.y); if (v.s.side === 'o') { snd('bump'); await tween(160, t => { v.z = (1 - t) * 60 * k; }); dust([e.x, e.y]); return; } snd('spawn'); if (fromBurrow) fx(720, t => drawBurrowSpray(c, px(e.x, e.y), py(e.x, e.y), k, t));
-    add(x, y, 14, { up: 1, c: ['#5f4a34', '#8a6b4a'], v: 170, w: 30 }); await tween(230, t => { v.z = (1 - ease(t)) * -50 * k; v.clip = 1; }); v.clip = 0; v.z = 0; },
+    // out of a burrow: the ground cracks, cracks wider, then bursts with the monster inside the water
+    const w = fromBurrow && groundswell.naturalWidth ? { x: e.x, y: e.y, f: 0, a: 1 } : null;
+    if (w) { swells.push(w); snd('crack'); await tween(130, () => {}); w.f = 1; await tween(150, () => {}); if (!V) return; w.f = 2; }
+    applySnap(e.snap, true); const v = V.units.get(e.id); if (!v) return; const [x, y] = at(e.x, e.y); if (v.s.side === 'o') { snd('bump'); await tween(160, t => { v.z = (1 - t) * 60 * k; }); dust([e.x, e.y]); return; } snd('spawn');
+    add(x, y, 14, { up: 1, c: ['#5f4a34', '#8a6b4a'], v: 170, w: 30 }); await tween(w ? 300 : 230, t => { v.z = (1 - ease(t)) * -50 * k; v.clip = 1; }); v.clip = 0; v.z = 0;
+    if (w) { w.f = 3; tween(520, t => { w.a = Math.min(1, (1 - t) * 2); }).then(() => { const i = swells.indexOf(w); if (i >= 0) swells.splice(i, 1); }); } },
   async dive(e) { const v = V.units.get(e.id), [x, y] = at(e.x, e.y); snd('spawn'); float(x, y - 66 * k, 'Goes under', '#ffe27a'); add(x, y, 12, { up: 1, c: V.T[ix(e.x, e.y)] === WATER ? ['#e6fbff', '#8fd6d8'] : ['#5f4a34', '#8a6b4a'], v: 150, w: 30 }); if (v) await tween(260, t => { v.z = -t * t * 62 * k; v.clip = 1; }); },
   async blocked(e) { const [x, y] = at(e.x, e.y); snd('bump'); bang(3); add(x, y, 10, { c: ['#5f4a34', '#8a6b4a'], v: 130 }); float(x, y - 66 * k, 'Burrow blocked', '#ffe27a'); await wait(170); },
   async intent() { await wait(30); },
@@ -443,6 +447,7 @@ function draw() {
 
   const live = C && !U.busy, base = U.pre ? U.pre.D : C;
   for (const spawn of V.spawns) drawBurrow(spawn.x, spawn.y);
+  for (const w of swells) if (w.f !== 2) drawSwell(w);
   // weather marks
   const e = V.env;
   if (e && e.tiles) for (const [x, y] of e.tiles) { const p = .5 + Math.sin(now * 4) * .2; if (e.k === 'lightning') { tileFill(x, y, `rgba(255,226,90,${.22 + p * .2})`, '#ffe25a', .86, 3); } else { tileFill(x, y, `rgba(70,190,210,${.2 + p * .25})`, '#8fe0ee', .86, 3); } }
@@ -468,9 +473,10 @@ function draw() {
   const L = [];
   for (let i = 0; i < 64; i++) { const x = i % 8, y = i >> 3, t = V.T[i]; if (t === HOUSE || t === ROCK || t === REEDS || V.F[i] || (t === GROUND && V.K[i] === 9)) L.push([x + y, 0, i]); }
   for (const v of V.units.values()) L.push([v.x + v.y + .02, 1, v]);
+  for (const w of swells) if (w.f === 2) L.push([w.x + w.y + .03, 2, w]);   // the burst stands in front of what it throws up
   L.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const F = live && U.fc ? U.fc : null;
-  for (const [, kind, q] of L) if (kind) unit(q, live, F); else {
+  for (const [, kind, q] of L) if (kind === 2) drawSwell(q); else if (kind) unit(q, live, F); else {
     const x = q % 8, y = q >> 3, X = px(x, y), Y = py(x, y), t = V.T[q];
     c.save(); c.translate(X, Y); c.scale(k, k);
     if (t === HOUSE) { if (F && F.H[q] < (base || C).H[q]) c.translate(Math.sin(now * 38) * .7, 0); if (!(C && C.bld && (C.bld.tiles || [C.bld.i]).includes(q) && (q !== (C.bld.tiles || [C.bld.i]).slice(-1)[0] || landmark(C.bld.id))) && !landmark(V.H[q] > 1 ? 'boarding' : 'cottage')) spr('h' + V.H[q] + V.K[q], g => A.house(g, V.H[q], V.K[q], B.act)); }
@@ -493,40 +499,14 @@ function draw() {
 const burrowStrip = new Image();
 burrowStrip.src = 'data:image/png;base64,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';
 
-// A low-resolution jet rises with the creature, then separates into spray.
-function drawBurrowSpray(g, x, y, scale, t) {
-  if (t >= 1) return;
-  g.save();
-  g.translate(x, y);
-  g.scale(2 * scale, 2 * scale);
-  const crest = Math.min(1, t / .32);
-  const breakup = Math.max(0, (t - .32) / .68);
-  const height = Math.round(31 * crest * (1 - breakup));
-  const foot = Math.round(9 * breakup);
-  g.globalAlpha *= .8 * Math.min(1, (1 - t) * 4);
-  if (height > 0) {
-    const width = Math.max(1, Math.round(4 * (1 - breakup)));
-    g.fillStyle = '#287da6';
-    g.fillRect(-width, -foot-height, width*2, height);
-    g.fillStyle = '#61d6db';
-    g.fillRect(-width, -foot-height+1, width, height);
-    g.fillStyle = '#d5fff1';
-    g.fillRect(-width, -foot-height, width+1, 2);
-    g.fillRect(1, -foot-height+2, 1, Math.ceil(height*.42));
-  }
-  for (let i = 0; i < 10; i++) {
-    const side = i % 2 ? 1 : -1;
-    const age = (t - .09 - (i % 5) * .045) / .72;
-    if (age <= 0 || age >= 1) continue;
-    const dx = side * Math.round(2 + age * (7 + i % 4 * 3));
-    const dy = Math.round(-9 - age * (78 + i % 3 * 9) + age * age * 100);
-    if (dy > 1) continue;
-    g.fillStyle = i % 3 ? '#83e4e6' : '#e0fff5';
-    g.fillRect(dx, dy, age > .75 ? 1 : 2, age < .45 ? 3 : 2);
-  }
-  g.restore();
+// src/sprites/groundswell.png: four 64x80 frames (cracks, wider cracks, burst, settling), the slab's top centred on (32, 57.5)
+const groundswell = new Image(); groundswell.src = 'src/sprites/groundswell.png';
+function drawSwell(w) {
+  const z = 1.7 * k;
+  c.save(); c.imageSmoothingEnabled = false; c.globalAlpha *= w.a;
+  c.drawImage(groundswell, w.f * 64, 0, 64, 80, px(w.x, w.y) - 32 * z, py(w.x, w.y) - 57.5 * z, 64 * z, 80 * z);
+  c.restore();
 }
-
 function drawBurrow(x, y) {
   const X = px(x, y), Y = py(x, y);
   const tile = ix(x, y);
