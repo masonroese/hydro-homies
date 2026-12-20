@@ -949,7 +949,9 @@ const H = UT.H = {
     return push(C, q, dx, dy, n, opt);
   },
   // Hits a unit and everything chained to it edge to edge, except the diver using it. Returns how many monsters it reached.
-  shock(K, x, y, n) {
+  // how 'all': houses and rocks touching anything it reaches are hit too, but don't pass it on.
+  // how 'foes': it still travels through everyone, but only monsters are hurt.
+  shock(K, x, y, n, how) {
     const { C, u } = K, s = at(C, x, y);
     n += C.fl.prime || 0; C.fl.prime = 0;
     if (!s) { H.atk(K, x, y, n, 'shock'); return 0; }
@@ -958,10 +960,17 @@ const H = UT.H = {
       const a = q.shift();
       for (const [dx, dy] of DIRS) { const b = at(C, a.x + dx, a.y + dy); if (b && b !== u && !seen.includes(b)) { seen.push(b); q.push(b); } }
     }
-    ev(C, 'shock', { tiles: [[u.x, u.y]].concat(seen.map(a => [a.x, a.y])) });
+    const walls = [];
+    if (how === 'all') for (const a of seen) for (const [dx, dy] of DIRS) {
+      const p = a.x + dx, r = a.y + dy;
+      if (on(p, r) && solid(C, p, r) && !walls.some(([e, f]) => grpOf(C, ix(e, f)).includes(ix(p, r)))) walls.push([p, r]);   // a big landmark is hit once
+    }
+    ev(C, 'shock', { tiles: [[u.x, u.y]].concat(seen.map(a => [a.x, a.y]), walls) });
     const foes = seen.filter(a => a.side === 'e').length;
     n += C.pw.tempest || 0;
-    for (const a of seen) if (!a.dead) H.atk(K, a.x, a.y, n, 'shock');
+    // Dynamo can't be hurt by it, and still gets energy from it
+    for (const a of seen) if (!a.dead && (how !== 'foes' || a.side === 'e' || a.type === 'dynamo')) H.atk(K, a.x, a.y, n, 'shock');
+    for (const [p, r] of walls) hitTile(C, p, r, n, 'shock', null);
     if (has(C, 'wire') && foes >= 3 && !C.fl.wire) { C.fl.wire = 1; C.energy++; }
     if (C.pw.grid && foes >= 2) draw(C, C.pw.grid);
     return foes;

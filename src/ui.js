@@ -606,11 +606,28 @@ const ask = (title, text, btns) => {
 function showCards(title, list, sub, pick, relics) {
   over.hidden = false; over.innerHTML = ''; over.scrollTop = 0; hideTip();
   const s = el('sheet', `<h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}`), g = el('cards grid'), items = [];
-  for (const c of list) { const e = cardEl(c); if (pick) e.onclick = () => { snd('pick'); pick(c); }; items.push(e); }
+  for (const c of list) {
+    const e = cardEl(c), f = () => { snd('pick'); if (pick) pick(c); else viewCard(c, s); };
+    e.onclick = f; e.onkeydown = ev => { if (ev.key === 'Enter') { ev.stopPropagation(); f(); } }; items.push(e);
+  }
   if (!list.length) items.push(el('sub', 'Nothing here.'));
   const b = el('btn', pick ? 'Back' : 'Close', 'button'); b.onclick = () => { over.hidden = true; hideTip(); snd('ui'); };
   (relics || []).forEach((q, i) => { if (!i) { const h = brk(); h.dataset.page = 1; items.push(h); } items.push(el('loot', `<img src="${img('r', q)}" alt=""><div><b>${RELICS[q].n}</b><span>${RELICS[q].d}</span></div>`)); });
   const pg = pager(over, g, items); s.append(g, pg, b); over.append(s); pg.fit();
+}
+// One card up close, over the list it came from (from: that list's sheet), with a box to tick for its upgraded text.
+function viewCard(c, from) {
+  const pg = from.querySelector('.pager'), at = pg.at();
+  hideTip(); from.style.display = 'none'; over.scrollTop = 0;
+  const s = el('sheet cardview'), r = el('row cards big'), b = el('btn', 'Back', 'button');
+  const draw = up => r.replaceChildren(cardEl({ id: c.id, up }));
+  draw(c.up ? 1 : 0); s.append(r);
+  if (CARDS[c.id].ty !== 'X') {
+    const l = el('upck', '<input type="checkbox"><span>Upgraded</span>', 'label'), i = l.firstChild; i.checked = !!c.up;
+    i.onchange = () => { snd('ui'); hideTip(); draw(i.checked ? 1 : 0); }; s.append(l);
+  }
+  b.onclick = () => { snd('ui'); hideTip(); s.remove(); from.style.display = ''; pg.fit(at); };   // the window may have changed size meanwhile
+  s.append(b); over.append(s);
 }
 const order = l => l.slice().sort((a, b) => 'ASPX'.indexOf(CARDS[a.id].ty) - 'ASPX'.indexOf(CARDS[b.id].ty) || CARDS[a.id].n.localeCompare(CARDS[b.id].n));
 // Choose a card from the deck to upgrade, remove, copy or change.
