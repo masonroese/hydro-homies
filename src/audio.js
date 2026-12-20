@@ -1,4 +1,4 @@
-// Hydro Homies: recorded pirate sounds (src/sfx, from JC Sounds' Pirate Pack Vol 1, CC-BY 4.0) where they fit,
+// Hydro Homies: recorded sounds (src/sfx, mostly JC Sounds' Pirate Pack Vol 1, CC-BY 4.0) where they fit,
 // synthesised effects for the rest and until the recordings load; map music is synthesised, battles play src/music/battle.m4a.
 (function (G) {
 'use strict';
@@ -61,7 +61,7 @@ function yarr() {
   hiss(.09, { f: 2600, q: 2, v: .05, at: .02 });   // breath on the y
 }
 // A ship's horn somewhere out in the fog: a long, low, slightly sour chord that swells, holds, sags and rattles away.
-// It warns of a boss's ultimate.
+// It warns of a boss's ultimate, until the recorded one (src/sfx/foghorn.wav) has loaded.
 function foghorn() {
   const t = ac.currentTime + .02, hold = 2.3, end = 3.3, g = ac.createGain(), lp = ac.createBiquadFilter(), am = ac.createGain();
   lp.type = 'lowpass'; lp.Q.value = 1.2; lp.frequency.setValueAtTime(160, t); lp.frequency.linearRampToValueAtTime(900, t + .7); lp.frequency.setValueAtTime(900, t + hold); lp.frequency.exponentialRampToValueAtTime(180, t + end);
@@ -135,7 +135,7 @@ const REC = {
   ui: [['click1', 'click2', 'click3', 'click4'], .9], pick: [['click3', 'click4'], 1],
   step: [['step1', 'step2', 'step3', 'step4', 'step5'], 2.2], whoosh: [['swing1', 'swing2', 'swing3'], .55],
   card: [['draw'], .4], splash: [['splash1', 'splash2'], .8], boom: [['cannon1', 'cannon2', 'cannon3'], .55],
-  shoot: [['pistol1', 'pistol2', 'pistol3'], .45], pearl: [['coins'], .9], coin: [['coin'], .6], chest: [['chest'], 1], cork: [['cork'], 2]
+  shoot: [['pistol1', 'pistol2', 'pistol3'], .45], pearl: [['coins'], .9], coin: [['coin'], .6], chest: [['chest'], 1], cork: [['cork'], 2], foghorn: [['foghorn'], .5]
 };
 const buf = {};
 function loadRec() {
