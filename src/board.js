@@ -8,12 +8,29 @@ const B = UT.BOARD = { speed: 1, calm: false };
 const SPR = .8;
 // The bubble sprite (shown while something has a Bubble): three 104x112 frames, side by side. Its middle is at x 52 and its base at y 97.
 const BUB = new Image(); BUB.src = 'src/sprites/buildings/shield.png';
+// A soft sheen across the middle, on the sprite's own pixel grid: a faint glow with two slanted glints that drift a pixel a frame.
+let sheen = null;
+function sheenSheet() {
+  if (sheen) return sheen;
+  sheen = document.createElement('canvas'); sheen.width = 312; sheen.height = 112;
+  const g = sheen.getContext('2d');
+  for (let f = 0; f < 3; f++) for (let y = 22; y < 95; y++) for (let x = 9; x < 95; x++) {
+    const d = Math.hypot((x - 52) / 40, (y - 60) / 34);
+    // along and across the slant, measured from a point just up and left of the middle
+    const p = (x - 46 - f) - (y - 55), q = (x - 46 - f) + (y - 55), bend = p * p / 260;
+    let a = d < .55 ? .1 : d < .8 ? .07 : d < 1 ? .04 : 0;
+    if (Math.abs(p) < 30 && Math.abs(q - bend) < 5 - Math.abs(p) / 9) a = .5;
+    else if (Math.abs(p + 2) < 17 && Math.abs(q - bend - 13) < 2) a = .36;
+    if (a) { g.fillStyle = `rgba(${a > .2 ? '236,255,253' : '140,236,232'},${a})`; g.fillRect(f * 104 + x, y, 1, 1); }
+  }
+  return sheen;
+}
 // Draw it with its base at (X, baseY), sx and sy canvas units to a sprite pixel. ph keeps neighbours out of step.
 function bubble(X, baseY, sx, sy, ph) {
   if (!BUB.complete || !BUB.naturalWidth) { c.save(); c.translate(X, baseY - 39 * sy); c.scale(sx, sy); fxProps(p => p.bubble(0, 0, 40)); c.restore(); return; }
   const f = Math.floor(now / .28 + (ph || 0)) % 3;
   // crisp pixels, unless it is being shrunk: then the thin outline would lose some
-  c.save(); c.imageSmoothingEnabled = c.getTransform().a * sx < 1; c.drawImage(BUB, f * 104, 0, 104, 112, X - 52 * sx, baseY - 97 * sy, 104 * sx, 112 * sy); c.restore();
+  c.save(); c.imageSmoothingEnabled = c.getTransform().a * sx < 1; for (const im of [sheenSheet(), BUB]) c.drawImage(im, f * 104, 0, 104, 112, X - 52 * sx, baseY - 97 * sy, 104 * sx, 112 * sy); c.restore();
 }
 // A bubble around a unit at (X, feetY), drawn at scale s. Its pixels match the unit's; only units wider than a tile get a bigger one.
 function shieldAround(type, X, feetY, s, grow, ph) {
