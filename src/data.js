@@ -10,7 +10,7 @@ UT.KEY = {
   shock: ['Shock', 'Hits the target and jumps to everything touching it, edge to edge, again and again. Stops when it hits a grounded object.'],
   burn: ['Burn', 'Burning units take 1 when you end your turn. Monsters burn until they die; divers put themselves out after one hit.'],
   ignite: ['Ignite', 'Sets a tile on fire for 3 turns and whatever stands on it or enters it starts to Burn. Houses are stone and don\'t catch. Water puts it out.'],
-  shield: ['Shield', 'Blocks the next damage completely, however big. Stays until used.'],
+  bubble: ['Bubble', 'Blocks the next damage completely, however big. Stays until used.'],
   stun: ['Stun', 'A stunned monster loses the attack it is about to make. Bosses can only be stunned once.'],
   crack: ['Crack', 'A cracked monster takes 1 more from every single hit, for the rest of the battle.'],
   swept: ['Swept away', 'A land creature in deep water is gone, whatever its health. Your divers can stand in water but can\'t use Attacks there.'],
@@ -20,7 +20,7 @@ UT.KEY = {
   beacon: ['Beacon', 'Your life. Every point of damage to a house dims it by 1. At 0 the coast goes dark and the run ends.'],
   heavy: ['Heavy', 'Can\'t be moved, and pushes don\'t hurt it. Pushing something else into it does.']
 };
-UT.KEYALIAS = { pushes: 'push', pushed: 'push', collisions: 'collision', shocks: 'shock', burning: 'burn', ignites: 'ignite', shields: 'shield', pulls: 'pull' };
+UT.KEYALIAS = { pushes: 'push', pushed: 'push', collisions: 'collision', shocks: 'shock', burning: 'burn', ignites: 'ignite', bubbles: 'bubble', bubbled: 'bubble', pulls: 'pull' };
 
 // ---------- divers
 UT.W = {
@@ -34,7 +34,7 @@ UT.W = {
   bellows: { n: 'Bellows', hp: 3, mv: 3, t: 'Big Lungs', d: 'Cards Bellows plays push 1 tile further.' },
   wick: { n: 'Wick', hp: 3, mv: 4, t: 'Dripping Oil', d: 'The first time Wick walks each turn, the tile left behind catches fire.' },
   selkie: { n: 'Selkie', hp: 3, mv: 4, amph: 1, t: 'Strong Current', d: 'Amphibious. Cards Selkie plays push or pull 1 tile further when the target is beside water.' },
-  drifter: { n: 'Drifter', hp: 3, mv: 4, t: 'Goes Under', d: 'Gains a Shield after walking into water.' },
+  drifter: { n: 'Drifter', hp: 3, mv: 4, t: 'Goes Under', d: 'Gains a Bubble after walking into water.' },
   sluice: { n: 'Sluice', hp: 4, mv: 3, t: 'Finders Keepers', d: 'The first time each turn a card Sluice plays sweeps a monster away, draw 2.' },
   sapper: { n: 'Sapper', hp: 4, mv: 3, t: 'Blast Suit', d: 'Blasts can\'t hurt Sapper.' },
   fuse: { n: 'Fuse', hp: 3, mv: 4, t: 'Loves the Noise', d: 'The first blast each turn gives 1 energy, wherever it is.' },
@@ -43,7 +43,7 @@ UT.W = {
   jester: { n: 'Jester', hp: 3, mv: 4, t: 'Stirs the Pot', d: 'Monsters take +1 when another monster hits them.' },
   shade: { n: 'Shade', hp: 3, mv: 4, t: 'Slips Past', d: 'Walks straight through monsters.' },
   drummer: { n: 'Drummer', hp: 4, mv: 3, t: 'Downbeat', d: 'The third card you play each turn gives 1 energy, whoever plays it.' },
-  bugler: { n: 'Bugler', hp: 3, mv: 4, t: 'Fanfare', d: 'Gains a Shield after the first card Bugler plays each turn.' },
+  bugler: { n: 'Bugler', hp: 3, mv: 4, t: 'Fanfare', d: 'Gains a Bubble after the first card Bugler plays each turn.' },
   piper: { n: 'Piper', hp: 3, mv: 3, t: 'Second Verse', d: 'The first Skill Piper plays each turn draws 1.' },
   bulkhead: { n: 'Bulkhead', hp: 6, mv: 2, t: 'Stands in the Door', d: 'When a house beside Bulkhead would be damaged, Bulkhead takes it instead.' },
   rivet: { n: 'Rivet', hp: 4, mv: 3, t: 'Running Repairs', d: 'The first Skill Rivet plays each turn repairs 1 on your most damaged diver.' },
@@ -107,7 +107,7 @@ UT.E = {
   jelly: { n: 'Lantern Jelly', hp: 2, mv: 3, fly: 1, atk: { k: 'burst', d: 1 }, d: 'Floats, so water can\'t take it. Stings all four tiles around it.' },
   eel: { n: 'Conger', hp: 3, mv: 3, atk: { k: 'beam', n: 3, d: 1 }, d: 'A jolt that goes through everything in the next three tiles.' },
   angler: { n: 'Angler', hp: 4, mv: 2, atk: { k: 'pull', d: 2 }, d: 'Hooks the first unit in a line, drags it in and bites.' },
-  conch: { n: 'Siren Conch', hp: 2, mv: 2, atk: { k: 'ward', n: 2, d: 0 }, d: 'Doesn\'t attack. Shields the two monsters closest to it.' },
+  conch: { n: 'Siren Conch', hp: 2, mv: 2, atk: { k: 'ward', n: 2, d: 0 }, d: 'Doesn\'t attack. Bubbles the two monsters closest to it.' },
   brood: { n: 'Broodmother', hp: 4, mv: 2, atk: { k: 'egg', d: 1, max: 4 }, d: 'Lays an egg. It hatches next turn unless you break it.' },
   kelper: { n: 'Kelp Hurler', hp: 3, mv: 2, atk: { k: 'lob', d: 1, max: 4, kelp: 1, s: 'kelp' }, d: 'Lobs kelp at one tile and puts a useless Kelp card in your discard pile.' },
   worm: { n: 'Bristleworm', hp: 4, mv: 4, leap: 1, atk: { k: 'tee', d: 1 }, d: 'Tunnels under anything. Hits three tiles side by side.' },
@@ -119,7 +119,7 @@ UT.E = {
   stormray: { n: 'Storm Ray', hp: 8, mv: 3, fly: 1, elite: 1, atk: { k: 'cross', n: 3, d: 1 }, d: 'Floats. Lightning three tiles out in all four directions. Rocks stop it.' },
   gulper: { n: 'Gulper', hp: 9, mv: 3, elite: 1, atks: [{ k: 'pull', d: 3 }, { k: 'tee', d: 2 }], d: 'Drags in its dinner, or sweeps the plate.' },
   ironsaw: { n: 'Ironsaw', hp: 10, mv: 3, elite: 1, armor: 1, atk: { k: 'charge', d: 3 }, d: 'Plated. Charges whatever is in the way.' },
-  choir: { n: 'The Choir', hp: 8, mv: 2, elite: 1, atks: [{ k: 'ward', n: 5, d: 0 }, { k: 'lob', d: 2, splash: 1, max: 5 }], d: 'Shields everything one turn. Screams at a whole block the next.' },
+  choir: { n: 'The Choir', hp: 8, mv: 2, elite: 1, atks: [{ k: 'ward', n: 5, d: 0 }, { k: 'lob', d: 2, splash: 1, max: 5 }], d: 'Bubbles everything one turn. Screams at a whole block the next.' },
   // bosses: plan picks this turn's attack, then they walk to where it lands best, like any other monster
   dredger: { n: 'The Dredger', hp: 9, mv: 2, boss: 1, heavy: 1,
     atks: [{ k: 'tee', d: 2 }, { k: 'burst8', d: 1, push: 1 }, { k: 'call', n: 2, type: 'nipper', d: 0 }],
@@ -151,7 +151,7 @@ UT.O = {
 // ---------- relics
 UT.RELICS = {
   // starters
-  bell: { n: 'Harbour Bell', r: 's', d: 'Two houses start every battle with a Shield.' },
+  bell: { n: 'Harbour Bell', r: 's', d: 'Two houses start every battle with a Bubble.' },
   jar: { n: 'Leyden Jar', r: 's', d: 'Start every battle with 1 extra energy and 1 extra card.' },
   coal: { n: 'Everburning Coal', r: 's', d: 'The first monster to burrow up each turn comes out burning.' },
   pump: { n: 'Bilge Pump', r: 's', d: 'Every battlefield has more water on it.' },
@@ -159,9 +159,9 @@ UT.RELICS = {
   mirror: { n: 'Cracked Mirror', r: 's', d: 'If monsters have hit each other since your last turn, start with 1 extra energy and card.' },
   metronome: { n: 'Metronome', r: 's', d: 'The fourth card you play each turn draws 2.' },
   leaky: { n: 'Leaky Boots', r: 's', d: 'Your divers start every battle standing in deep water.' },
-  boiler: { n: 'Boiler Plate', r: 's', d: 'On odd turns, your diver with the least health gains a Shield.' },
+  boiler: { n: 'Boiler Plate', r: 's', d: 'On odd turns, your diver with the least health gains a Bubble.' },
   // common
-  oilskin: { n: 'Oilskin Coats', r: 'c', d: 'Divers start every battle with a Shield.' },
+  oilskin: { n: 'Oilskin Coats', r: 'c', d: 'Divers start every battle with a Bubble.' },
   lantern: { n: 'Storm Lantern', r: 'c', d: 'Start every battle with 1 extra energy.' },
   tobacco: { n: 'Plug of Tobacco', r: 'c', d: 'Draw 2 extra cards on the first turn of each battle.' },
   tar: { n: 'Tar Pot', r: 'c', d: 'The first hit on a house each battle does nothing.' },
@@ -209,9 +209,9 @@ UT.BOTTLES = {
   bolt: { n: 'Bottled Lightning', d: 'Deal 2 to any monster and {stun} it.', tg: near(20, 'foe'), f: K => { const q = at(K.C, K.t.x, K.t.y); UT.ev(K.C, 'strike', K.t); UT.hurt(K.C, q, 2, 'atk'); UT.stun(K.C, q); } },
   fire: { n: 'Greek Fire', d: '{Ignite} any tile and the four around it.', tg: near(20, 'tile'), f: K => { UT.ignite(K.C, K.t.x, K.t.y); for (const [a, b] of UT.DIRS) UT.ignite(K.C, K.t.x + a, K.t.y + b); } },
   fog: { n: 'Bottled Fog', d: '{Stun} every monster.', rare: 1, tg: SELF, f: K => { UT.ev(K.C, 'ring', { x: K.u.x, y: K.u.y }); for (const q of UT.monsters(K.C)) UT.stun(K.C, q); } },
-  pitch: { n: 'Barrel Pitch', d: '{Shield} every house.', rare: 1, tg: SELF, f: K => { for (let i = 0; i < 64; i++) if (K.C.T[i] === UT.HOUSE) UT.shieldHouse(K.C, i % 8, (i / 8) | 0); } },
+  pitch: { n: 'Barrel Pitch', d: '{Bubble} every house.', rare: 1, tg: SELF, f: K => { for (let i = 0; i < 64; i++) if (K.C.T[i] === UT.HOUSE) UT.shieldHouse(K.C, i % 8, (i / 8) | 0); } },
   brine: { n: 'Pickling Brine', d: '{Crack} every monster.', tg: SELF, f: K => { for (const q of UT.monsters(K.C)) UT.crack(K.C, q); } },
-  tonic: { n: 'Ship\'s Tonic', d: 'Fully repair a diver, {shield} it and let it move again.', tg: near(20, 'ally'), f: K => { const q = at(K.C, K.t.x, K.t.y); q.hp = q.max; q.burn = 0; q.moved = 0; UT.ev(K.C, 'heal', { x: q.x, y: q.y, id: q.id, n: 0 }); UT.shieldUnit(K.C, q); } },
+  tonic: { n: 'Ship\'s Tonic', d: 'Fully repair a diver, {bubble} it and let it move again.', tg: near(20, 'ally'), f: K => { const q = at(K.C, K.t.x, K.t.y); q.hp = q.max; q.burn = 0; q.moved = 0; UT.ev(K.C, 'heal', { x: q.x, y: q.y, id: q.id, n: 0 }); UT.shieldUnit(K.C, q); } },
   squall: { n: 'Bottled Squall', d: '{Push} everything around any tile away 2.', tg: near(20, 'tile'), f: K => { UT.ev(K.C, 'whirl', K.t); for (const [a, b] of UT.DIRS) { const q = at(K.C, K.t.x + a, K.t.y + b); if (q) UT.push(K.C, q, a, b, 2); } } },
   oil: { n: 'Whale Oil', d: 'Restore 2 {Beacon}.', tg: SELF, f: K => { UT.gainBeacon(K.C, 2); } }
 };

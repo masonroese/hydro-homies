@@ -450,7 +450,7 @@ function inspect(h) {
 const inspectUnit = (u, d0) => inspect(unitInfo(u, d0));
 function unitInfo(u, d0) {
   const d = d0 || UT.W[u.type] || UT.E[u.type] || UT.O[u.type], foe = u && u.side === 'e', st = [];
-  if (u) { if (u.shield) st.push('Shielded'); if (u.burn) st.push('Burning'); if (u.crack) st.push('Cracked'); if (u.stun) st.push('Stunned'); if (u.heavy && foe) st.push('Heavy'); if (u.fly && foe) st.push('Floats'); if (UT.amph(u) && foe) st.push('Amphibious'); if (u.armor) st.push('Armoured'); }
+  if (u) { if (u.shield) st.push('Bubbled'); if (u.burn) st.push('Burning'); if (u.crack) st.push('Cracked'); if (u.stun) st.push('Stunned'); if (u.heavy && foe) st.push('Heavy'); if (u.fly && foe) st.push('Floats'); if (UT.amph(u) && foe) st.push('Amphibious'); if (u.armor) st.push('Armoured'); }
   let h = `${u ? `<span class="hp${foe ? '' : ' w'}">${u.hp}/${u.max}</span>` : ''}<h3>${d.n}</h3>`;
   if (d.t) h += `<p><em>${d.t}.</em> ${kw(d.d)}</p><p>Walks ${u && C ? UT.moveOf(C, u) : d.mv}.${u && UT.sunk(C, u) ? ' Standing in water: no Attacks from here.' : ''}</p>`;
   else h += `<p>${kw(d.d)}</p>`;
@@ -468,7 +468,7 @@ const ATK = {
   lob: a => `lobs over anything in the way${a.splash ? ' and hits the tiles around the target too' : ''}`,
   burst: () => 'hits all four tiles beside it', burst8: a => `hits all eight tiles around it${a.push ? ' and pushes' : ''}`,
   cross: a => `hits ${tiles(a.n)} out in all four directions`, marks: () => 'slams the marked tiles', egg: () => 'lays an egg',
-  ward: a => `shields ${a.n} other monster${a.n === 1 ? '' : 's'}`, call: a => `calls ${a.n === 1 ? 'a' : a.n} ${a.n === 1 ? UT.E[a.type].n : (UT.E[a.type].n + 's').replace(/ys$/, 'ies')}`
+  ward: a => `bubbles ${a.n} other monster${a.n === 1 ? '' : 's'}`, call: a => `calls ${a.n === 1 ? 'a' : a.n} ${a.n === 1 ? UT.E[a.type].n : (UT.E[a.type].n + 's').replace(/ys$/, 'ies')}`
 };
 function foeCard(u) {
   const d = UT.E[u.type], row = (l, t) => `<p><em>${l}:</em> ${t}</p>`, it = u.intent;
@@ -485,7 +485,7 @@ function foeCard(u) {
   if (u.fly) h += row('Floats', 'can\'t be swept away by water.');
   if (UT.amph(u)) h += row('Amphibious', UT.KEY.amphibious[1]);
   if (u.armor) h += row('Armour', `attacks do ${u.armor} less. Collisions and fire get through.`);
-  for (const [k, l] of [['shield', 'Shielded'], ['burn', 'Burning'], ['crack', 'Cracked']]) if (u[k]) h += row(l, UT.KEY[k][1]);
+  for (const [k, l] of [['shield', 'Bubbled'], ['burn', 'Burning'], ['crack', 'Cracked']]) if (u[k]) h += row(l, UT.KEY[UT.KEYALIAS[l.toLowerCase()] || k][1]);
   return h;
 }
 function openFoe(u) {
@@ -532,7 +532,7 @@ function inspectAt(p) {
   if (!t || pin !== null) return inspect(null);   // tiles don't take the box from a chosen diver
   const i = ix(t[0], t[1]), T = C.T[i], s = C.spawns.find(q => q.x === t[0] && q.y === t[1]);
   if (s) return inspect(`<h3>Burrow</h3><p>${/^[AEIOU]/.test(UT.E[s.type].n) ? 'An' : 'A'} <em>${UT.E[s.type].n}</em> comes up when you end your turn. Stand something on it to stop it, for 1 damage.</p>`);
-  if (T === UT.HOUSE) { const lm = C.bld && (C.bld.tiles || [C.bld.i]).includes(i) && UT.BLD[C.bld.id]; return inspect(`<span class="hp w">${C.H[i]}</span><h3>${lm ? lm.n : C.H[i] > 1 ? 'Boarding house' : 'Cottage'}</h3><p>Every point of damage dims the Beacon by ${UT.bldPer(C, i)}.${lm ? ' Keep it standing for the bounty.' : ''}${C.SH[i] ? ' <em>Shielded.</em>' : ''}</p>`); }
+  if (T === UT.HOUSE) { const lm = C.bld && (C.bld.tiles || [C.bld.i]).includes(i) && UT.BLD[C.bld.id]; return inspect(`<span class="hp w">${C.H[i]}</span><h3>${lm ? lm.n : C.H[i] > 1 ? 'Boarding house' : 'Cottage'}</h3><p>Every point of damage dims the Beacon by ${UT.bldPer(C, i)}.${lm ? ' Keep it standing for the bounty.' : ''}${C.SH[i] ? ' <em>Bubbled.</em>' : ''}</p>`); }
   if (C.F[i]) return inspect('<h3>Fire</h3><p>Anything that stops here starts to burn.</p>');
   if (T === UT.WATER) return inspect('<h3>Deep water</h3><p>Monsters pushed in are <em>swept away</em>. Divers can stand here but not attack. <em>Amphibious</em> units are safe here and can attack.</p>');
   if (T === UT.ROCK) return inspect(`<span class="hp w">${C.H[i]}</span><h3>Rock</h3><p>Blocks the way. Good for running monsters into.</p>`);

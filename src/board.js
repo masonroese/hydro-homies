@@ -6,10 +6,19 @@ const UT = G.UT, A = UT.ART, { N, DIRS, GROUND, WATER, ROCK, HOUSE, REEDS, ix, o
 const B = UT.BOARD = { speed: 1, calm: false };
 // Units on the board are drawn at this share of their full size.
 const SPR = .8;
-// A shield bubble around a unit at (X, feetY), drawn at scale s: an oval tall and wide enough to hold the whole sprite.
-function shieldAround(type, X, feetY, s, grow) {
-  const top = A.TOP[type] || 60, ry = top * .56 + 4, rx = Math.max(31 * (A.WIDE[type] || 1), ry * .8), g = grow || 1;
-  c.save(); c.translate(X, feetY - (ry - 7) * s); c.scale(s * rx / ry * g, s * g); fxProps(p => p.bubble(0, 0, ry)); c.restore();
+// The bubble sprite (shown while something has a Bubble): three 104x112 frames, side by side. Its middle is at x 52 and its base at y 97.
+const BUB = new Image(); BUB.src = 'src/sprites/buildings/shield.png';
+// Draw it with its base at (X, baseY), sx and sy canvas units to a sprite pixel. ph keeps neighbours out of step.
+function bubble(X, baseY, sx, sy, ph) {
+  if (!BUB.complete || !BUB.naturalWidth) { c.save(); c.translate(X, baseY - 39 * sy); c.scale(sx, sy); fxProps(p => p.bubble(0, 0, 40)); c.restore(); return; }
+  const f = Math.floor(now / .28 + (ph || 0)) % 3;
+  // crisp pixels, unless it is being shrunk: then the thin outline would lose some
+  c.save(); c.imageSmoothingEnabled = c.getTransform().a * sx < 1; c.drawImage(BUB, f * 104, 0, 104, 112, X - 52 * sx, baseY - 97 * sy, 104 * sx, 112 * sy); c.restore();
+}
+// A bubble around a unit at (X, feetY), drawn at scale s. Its pixels match the unit's; only units wider than a tile get a bigger one.
+function shieldAround(type, X, feetY, s, grow, ph) {
+  const w = A.WIDE[type] || 1, g = s * A.pixelSize * (w > 1 ? Math.max(w, (A.TOP[type] || 60) / 84) : 1) * (grow || 1);
+  bubble(X, feetY + 9 * s, g, g, ph);
 }
 let cv, c, W = 0, H = 0, dpr = 1, hw = 50, hh = 25, k = 1, ox = 0, oy = 0, now = 0, last = 0;
 let V = null;                       // what is on screen right now
@@ -159,9 +168,9 @@ const ANIM = {
   async rock(e) { const [x, y] = at(e.x, e.y); snd('crack'); add(x, y - 14 * k, e.gone ? 16 : 7, { c: ['#8a948c', '#6b756e'], v: 150 }); await wait(70); },
   async shield(e) {
     const [x, y] = at(e.x, e.y), v = e.id != null && V.units.get(e.id); snd('shield');
-    // a unit's bubble starts wide and settles onto it; a house keeps the round one
+    // the bubble starts wide and settles into place
     if (v) fx(300, t => { c.globalAlpha = 1 - t * .6; shieldAround(v.s.type, x, y + 6 * k, k * SPR, 1.4 - .4 * ease(t)); c.globalAlpha = 1; });
-    else fx(300, t => { c.globalAlpha = 1 - t * .6; fxProps(p => p.bubble(x, y - 22 * k, (46 - 16 * ease(t)) * k)); c.globalAlpha = 1; });
+    else { const q = ix(e.x, e.y), C = B.ui.C, g = C && C.bld && C.bld.tiles, i = g && g.length > 1 && g.includes(q) ? g[3] : q, [X, Y] = at(i % 8, i >> 3); fx(300, t => { c.save(); c.globalAlpha = 1 - t * .6; c.translate(X, Y); c.scale(k, k); houseBubble(C, i, 1.4 - .4 * ease(t)); c.restore(); }); }
     await wait(140);
   },
   async unshield(e) { const [x, y] = at(e.x, e.y); snd('unshield'); add(x, y - 24 * k, 14, { c: ['#e6fbff', '#9fdcf0'], v: 190, r: 4 }); float(x, y - 60 * k, 'Blocked', '#9fe4f6'); bang(2); await wait(150); },
@@ -532,10 +541,11 @@ function landmark(id) {
   return true;
 }
 for (const id in BLDS) (bldIm[id] = new Image()).src = 'src/sprites/buildings/' + id + '.png';   // ready before the first battle
-// the shield bubble over a house tile, stretched tall for the lighthouse (drawn in tile units, origin at the tile centre)
-function houseBubble(C, q) {
-  if (C && C.bld && C.bld.tiles && C.bld.tiles.length > 1 && C.bld.tiles.includes(q)) { if (q === C.bld.tiles[3]) fxProps(p => { c.save(); c.translate(0, -118); c.scale(2.3, 2.9); p.bubble(0, 0, 41); c.restore(); }); }
-  else fxProps(p => { c.save(); if (V.H[q] > 1) { c.translate(0, -8); c.scale(1.08, 1.22); } p.bubble(0, -18, 41); c.restore(); });
+// the bubble over a house tile, at the houses' own pixel size, or one big one over a 2x2 landmark (in tile units, origin at the tile centre)
+function houseBubble(C, q, grow) {
+  const t = C && C.bld && C.bld.tiles, p = 92 / 72 * (grow || 1);
+  if (t && t.length > 1 && t.includes(q)) { if (q === t[3]) bubble(0, 22, p * 1.8, p * 2.5); }
+  else bubble(0, 20, p, p, q * .37);
 }
 function spr(key, f) {
   const K = key + '|' + B.act;
@@ -571,7 +581,7 @@ function unit(v, live, F) {
   if (v.flash > 0) A.draw(c, u.type, X, y, s, dpr, Object.assign({}, o, { tint: '#fff', alpha: v.flash * .85 }));
   if (u.stun) { c.save(); c.translate(X, y - ((A.TOP[u.type] || 60) - 2) * s); c.scale(k, k); c.rotate(Math.sin(now * 3) * .12); fxProps(p => p.stars(0, 0)); c.restore(); }
   if (u.burn) { c.save(); c.translate(X + 13 * s * big, y - 2 * k); c.scale(k, k * (1 + Math.sin(now * 12 + v.ph) * .14)); fxProps(p => p.flame(0, 0, .8)); c.restore(); }
-  if (u.shield) shieldAround(u.type, X, y, s);
+  if (u.shield) shieldAround(u.type, X, y, s, 1, v.ph);
   if (v.a > .5 && !v.clip) faded(pips, v, X, y - (A.TOP[u.type] || 60) * s - (u.stun ? 15 * k : 5 * k), F, can);
 }
 // Health: solid pips are what is left after the forecast, blinking ones are about to go.
@@ -681,7 +691,7 @@ function overlays(U, C, base, F) {
     for (const d of D.units) if (!C.units.some(q => q.id === d.id)) { c.globalAlpha = .62; A.draw(c, d.type, px(d.x, d.y), py(d.x, d.y) + 6 * k, k * SPR, dpr); c.globalAlpha = 1; }
     for (let i = 0; i < 64; i++) {
       const X = px(i % 8, i >> 3), Y = py(i % 8, i >> 3);
-      if (D.SH[i] && !C.SH[i]) { c.save(); c.globalAlpha = .75; c.translate(X, Y - 18 * k); c.scale(k, k); fxProps(q => q.bubble(0, 0, 41)); c.restore(); }
+      if (D.SH[i] && !C.SH[i]) { c.save(); c.globalAlpha = .75; c.translate(X, Y); c.scale(k, k); houseBubble(C, i); c.restore(); }
       if (D.F[i] && !C.F[i]) { c.save(); c.globalAlpha = .75; c.translate(X, Y + 8 * k); c.scale(k, k); fxProps(q => q.flame(0, 0, .9)); c.restore(); }
       if (C.T[i] === HOUSE && D.H[i] < C.H[i]) label(X, Y - 30 * k, '−' + (C.H[i] - D.H[i]) + ' Beacon', 20 * k, '#ff8a6a');
     }
