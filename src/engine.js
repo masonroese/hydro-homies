@@ -407,6 +407,10 @@ function tilesOf(C, u, it, px, py) {
       }
       break;
     case 'marks': for (const [a, b] of it.at) add(a, b); break;
+    // ultimates: the whole row or column through it, a square around it, the ring beside it
+    case 'trench': for (let i = 1; i < N; i++) { add(x + dx * i, y + dy * i); add(x - dx * i, y - dy * i); } break;
+    case 'toll': for (let p = -it.r; p <= it.r; p++) for (let q = -it.r; q <= it.r; q++) if (p || q) add(x + p, y + q); break;
+    case 'drag': for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) if (p || q) add(x + p, y + q); break;
   }
   return out;
 }
@@ -461,6 +465,17 @@ function attack(C, u) {
       for (const q of o.slice(0, it.n || 1)) shieldUnit(C, q);
       return;
     }
+    case 'trench': return trench(C, u, tilesOf(C, u, it));
+    case 'drag':
+      // nearest first, so nobody is stuck behind someone who is about to move; the slam follows below
+      ev(C, 'whirl', { x: u.x, y: u.y });
+      for (const q of wardens(C).sort((a, b) => dist(a, u) - dist(b, u) || a.slot - b.slot)) for (let i = 0; i < it.pull && !q.dead; i++) {
+        const X = u.x - q.x, Y = u.y - q.y;
+        if (Math.max(Math.abs(X), Math.abs(Y)) <= 1) break;
+        const side = Math.abs(X) >= Math.abs(Y);
+        if (!push(C, q, side ? Math.sign(X) : 0, side ? 0 : Math.sign(Y), 1)) break;
+      }
+      break;
     case 'call': {
       for (let i = 0; i < it.n; i++) { const t = freeSpot(C, u); if (t) addUnit(C, it.type, t[0], t[1]); }
       return;
@@ -471,7 +486,8 @@ function attack(C, u) {
   if (it.k === 'shot') ev(C, 'proj', { x: u.x, y: u.y, tx: ts[0][0], ty: ts[0][1], s: it.s || 'spit' });
   else if (it.k === 'lob') ev(C, 'lob', { x: u.x, y: u.y, tx: ts[0][0], ty: ts[0][1], s: it.s || 'spine' });
   else if (it.k === 'beam' || it.k === 'cross') ev(C, 'beam', { x: u.x, y: u.y, tiles: ts });
-  else if (it.k === 'marks') ev(C, 'slam', { id: u.id, tiles: ts });
+  else if (it.k === 'marks' || it.k === 'drag') ev(C, 'slam', { id: u.id, tiles: ts });
+  else if (it.k === 'toll') ev(C, 'toll', { id: u.id, tiles: ts });
   else if (it.k === 'burst' || it.k === 'burst8') ev(C, 'sting', { id: u.id, tiles: ts });
   else ev(C, 'swing', { id: u.id, x: u.x + it.dx, y: u.y + it.dy });
   if (it.slam) ev(C, 'slam', { id: u.id, tiles: ts });
@@ -485,6 +501,21 @@ function attack(C, u) {
   if (it.kelp && !C.sim) { C.discard.push({ uid: C.nid++, id: 'kelp', up: 0 }); ev(C, 'text', { x: ts[0][0], y: ts[0][1], s: '+1 Kelp', c: 'bad' }); }
 }
 UT.attack = attack;
+// The Dredger's ultimate: nothing in the line survives, Bubbled or not, and the line itself becomes sea.
+function trench(C, u, ts) {
+  ev(C, 'trench', { id: u.id, tiles: ts });
+  for (const [x, y] of ts) {
+    const q = at(C, x, y), i = ix(x, y);
+    if (q) { const n = q.hp; q.shield = 0; q.hp = 0; ev(C, 'hit', { x, y, id: q.id, n, src: 'ult' }); die(C, q, 'ult'); }
+    if (C.T[i] === HOUSE) { for (const j of grpOf(C, i)) C.SH[j] = 0; hurtHouse(C, x, y, C.H[i], null, 1); if (C.T[i] === HOUSE) continue; }
+    C.T[i] = WATER; C.F[i] = 0; C.H[i] = 0; C.K[i] = 0;
+  }
+  C.spawns = C.spawns.filter(s => C.T[ix(s.x, s.y)] !== WATER);
+  ev(C, 'flood', { tiles: ts.filter(([x, y]) => C.T[ix(x, y)] === WATER) });
+}
+// Bosses use their ultimate on every fourth turn. 0 means this turn.
+const ULT_EVERY = 4;
+UT.ultIn = C => (ULT_EVERY - C.turn % ULT_EVERY) % ULT_EVERY;
 function freeSpot(C, u) {
   const c = [];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -530,11 +561,11 @@ const envTiles = C => {
 };
 function templates(C, u) {
   const d = UT.E[u.type];
-  const a = d.plan ? d.plan(C) : d.atks ? d.atks[(C.turn + u.n) % d.atks.length] : d.atk;
+  const a = d.ult && !UT.ultIn(C) ? d.ult.atk : d.plan ? d.plan(C) : d.atks ? d.atks[(C.turn + u.n) % d.atks.length] : d.atk;
   const out = [];
   if (!a) return out;
-  if (['burst', 'burst8', 'cross', 'ward', 'call', 'marks'].includes(a.k)) out.push(Object.assign({ dx: 0, dy: 0 }, a));
-  else for (const [dx, dy] of DIRS) {
+  if (['burst', 'burst8', 'cross', 'ward', 'call', 'marks', 'toll', 'drag'].includes(a.k)) out.push(Object.assign({ dx: 0, dy: 0 }, a));
+  else for (const [dx, dy] of a.k === 'trench' ? DIRS.slice(0, 2) : DIRS) {
     if (a.k === 'lob' || a.k === 'egg') for (let i = 2; i <= (a.max || 5); i++) out.push(Object.assign({ dx, dy, dist: i }, a));
     else out.push(Object.assign({ dx, dy }, a));
   }
@@ -655,7 +686,7 @@ function rollEnv(C) {
   }
   ev(C, 'env', {});
 }
-// Boss fights have no clock. Instead the sea comes in, one column at a time.
+// Boss fights have no clock: they only end when the boss dies (or you do). Instead the sea comes in, one column at a time.
 function risingTide(C) {
   if (!C.boss || C.turn < C.floodFrom) return;
   const col = N - 1 - (C.turn - C.floodFrom);

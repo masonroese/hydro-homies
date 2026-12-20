@@ -59,7 +59,8 @@ p{margin:0}
 #turnbox{display:block;cursor:pointer}
 #side>#turnbox:hover{background:var(--panel2)}
 #turnbox h2{font-size:27px;font-weight:400}
-#turnbox span{font-size:15px;color:var(--foam)}
+#turnbox span{font-size:15px;color:var(--foam);display:block}
+#turnbox .ult{color:#ffe27a}#turnbox .ult.now{color:#ff9a8a;font-weight:800}
 #goal{font-size:15px;color:var(--foam);position:relative;padding:0!important;justify-self:end}
 #goal h3{font:400 19px/1.1 var(--head);margin-bottom:4px}
 .gtog{display:flex;align-items:center;gap:8px;background:none;border:0;color:inherit;font:700 16px var(--body);padding:5px 9px;cursor:pointer}

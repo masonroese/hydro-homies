@@ -120,15 +120,19 @@ UT.E = {
   gulper: { n: 'Gulper', hp: 9, mv: 3, elite: 1, amph: 1, atks: [{ k: 'pull', d: 3 }, { k: 'tee', d: 2 }], d: 'Drags in its dinner, or sweeps the plate.' },
   ironsaw: { n: 'Ironsaw', hp: 10, mv: 3, elite: 1, amph: 1, armor: 1, atk: { k: 'charge', d: 3 }, d: 'Plated. Charges whatever is in the way.' },
   choir: { n: 'The Choir', hp: 8, mv: 2, elite: 1, amph: 1, atks: [{ k: 'ward', n: 5, d: 0 }, { k: 'lob', d: 2, splash: 1, max: 5 }], d: 'Bubbles everything one turn. Screams at a whole block the next.' },
+  // ult: what a boss does on turn 4 and every fourth turn after, instead of its usual attack
   // bosses: plan picks this turn's attack, then they walk to where it lands best, like any other monster
   dredger: { n: 'The Dredger', hp: 7, mv: 2, boss: 1, amph: 1,
     atks: [{ k: 'tee', d: 2 }, { k: 'burst8', d: 1, push: 1 }, { k: 'call', n: 2, type: 'nipper', d: 0 }],
-    d: 'Amphibious. Sweeps, stamps, then calls its young.' },
+    d: 'Amphibious. Sweeps, stamps, then calls its young.',
+    ult: { n: 'The Big Dig', d: 'Tears a line across the whole map. Everything in it is destroyed, even through a Bubble, and the line becomes deep water.', atk: { k: 'trench', d: 9, ult: 1 } } },
   bell: { n: 'The Bellyfish', hp: 8, mv: 3, boss: 1, amph: 1, fly: 1,
     d: 'Amphibious and floating. Tolls on marked tiles, then four tiles out in every direction, then calls jellies.',
+    ult: { n: 'Death Knell', d: 'Deals 3 to everything within 2 tiles, diagonals too, and pushes it 2 away.', atk: { k: 'toll', r: 2, d: 3, push: 2, ult: 1 } },
     plan: C => [{ k: 'call', n: 2, type: 'jelly', d: 0 }, marks(C, 4, 1), { k: 'cross', n: 4, d: 1 }][C.turn % 3] },
   mother: { n: 'Old Mother Low', hp: 9, mv: 2, boss: 1, amph: 1, hunts: 1,
     d: 'Amphibious. Raises two more tentacles on turn 2, and never replaces the ones you kill. Slams marked tiles, then one tile beside her, then lashes out all round. Floods the shore column by column.',
+    ult: { n: 'The Deep Calls', d: 'Drags every diver 3 tiles toward her, then slams all eight tiles around her for 4.', atk: { k: 'drag', pull: 3, d: 4, ult: 1 } },
     // tentacles are raised once, so a dead one stays dead
     plan: C => C.turn === 2 ? { k: 'call', n: 2, type: 'tentacle', d: 0 } : C.turn === 1 ? marks(C, 5, 2) : [{ k: 'melee', d: 4, slam: 1 }, { k: 'burst8', d: 2, push: 2 }, marks(C, 5, 2)][C.turn % 3] },
   tentacle: { n: 'Tentacle', hp: 3, mv: 0, amph: 1, dives: 1, small: 1, atk: { k: 'beam', n: 4, d: 1 }, d: 'Amphibious. Comes down across four tiles in a line. Any damage sends it underground and cancels its attack. At the end of the enemy turn it comes up wherever it can strike the most divers and houses.' }

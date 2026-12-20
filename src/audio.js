@@ -60,8 +60,26 @@ function yarr() {
   for (const o of [v1, v2, trill]) { o.start(t); o.stop(t + dur + .05); }
   hiss(.09, { f: 2600, q: 2, v: .05, at: .02 });   // breath on the y
 }
+// A ship's horn somewhere out in the fog: a long, low, slightly sour chord that swells, holds, sags and rattles away.
+// It warns of a boss's ultimate.
+function foghorn() {
+  const t = ac.currentTime + .02, hold = 2.3, end = 3.3, g = ac.createGain(), lp = ac.createBiquadFilter(), am = ac.createGain();
+  lp.type = 'lowpass'; lp.Q.value = 1.2; lp.frequency.setValueAtTime(160, t); lp.frequency.linearRampToValueAtTime(900, t + .7); lp.frequency.setValueAtTime(900, t + hold); lp.frequency.exponentialRampToValueAtTime(180, t + end);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t + .35); g.gain.setValueAtTime(.3, t + hold); g.gain.exponentialRampToValueAtTime(.0008, t + end);
+  const os = [];
+  for (const [f, v, d] of [[58.3, 1, 0], [58.3, .8, 13], [87.4, .65, -6], [116.5, .6, 7], [123.5, .28, 0], [174.8, .3, -9]]) {
+    const o = ac.createOscillator(), q = ac.createGain(); o.type = 'sawtooth'; o.detune.value = d; q.gain.value = v * .5;
+    o.frequency.setValueAtTime(f * .9, t); o.frequency.exponentialRampToValueAtTime(f, t + .3); o.frequency.setValueAtTime(f, t + hold - .3); o.frequency.exponentialRampToValueAtTime(f * .84, t + end);
+    o.connect(q); q.connect(lp); os.push(o);
+  }
+  const flut = ac.createOscillator(), fg = ac.createGain(); flut.frequency.value = 17; fg.gain.setValueAtTime(.06, t); fg.gain.linearRampToValueAtTime(.3, t + hold);
+  am.gain.value = .85; flut.connect(fg); fg.connect(am.gain); lp.connect(am); am.connect(g); g.connect(out); os.push(flut);
+  const echo = ac.createDelay(1), eg = ac.createGain(); echo.delayTime.value = .42; eg.gain.value = .25; g.connect(echo); echo.connect(eg); eg.connect(out);
+  for (const o of os) { o.start(t); o.stop(t + end + .05); }
+  hiss(2.6, { type: 'lowpass', f: 420, to: 160, v: .12, a: .4 });
+}
 const FX = {
-  yarr,
+  yarr, foghorn,
   chest: () => FX.pearl(), coin: () => FX.pearl(), cork: () => FX.pick(),
   ui: () => tone(520, .05, { type: 'triangle', v: .08 }),
   pick: () => { hiss(.05, { f: 3200, v: .09 }); tone(330, .06, { type: 'triangle', v: .06 }); },

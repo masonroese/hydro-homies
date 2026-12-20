@@ -229,9 +229,18 @@ const ANIM = {
   async strike(e) { const [x, y] = at(e.x, e.y); snd('strike'); bang(8, .4, '#eaf6ff'); fx(300, t => { const pts = [[x + 30 * k, -20]]; for (let i = 1; i < 7; i++) pts.push([x + 30 * k * (1 - i / 7) + Math.sin(i * 9.1 + x) * 16 * k, -20 + (y + 20) * i / 7]); pts.push([x, y]); c.globalAlpha = 1 - t; fxProps(z => z.bolt(pts, 7 * k)); A.glow(c, x, y, 80 * k, 'rgba(220,240,255,.9)'); c.globalAlpha = 1; }); add(x, y, 12, { c: ['#fffbe0', '#bfe8ee'], v: 200 }); await wait(210); },
   async boom(e) { const [x, y] = at(e.x, e.y); snd('boom'); bang(9, .16, '#ffd35a'); const r = 30 + e.n * 8; fx(300, t => { c.globalAlpha = 1 - t * t; fxProps(p => p.boom(x, y - 14 * k, r * (.5 + ease(t) * .9) * k)); c.globalAlpha = 1; }); add(x, y - 10 * k, 18, { c: ['#ff8a2a', '#ffd35a', '#4b4038'], v: 260 }); await wait(170); },
   async slam(e) { snd('boom'); bang(9); for (const [a, b] of e.tiles) { const [x, y] = at(a, b); add(x, y, 8, { c: ['#cfe9df', '#8fd6d8'], v: 180, up: 1 }); fx(300, t => ringFx(x, y, 8 + t * 46, '#ff8a6a', 1 - t)); } await wait(180); },
+  // ultimates
+  async trench(e) {
+    const v = V.units.get(e.id);
+    if (v) await tween(420, t => { v.rot = Math.sin(t * 40) * .07; v.sy = 1 + Math.sin(t * Math.PI) * .16; }); if (v) { v.rot = 0; v.sy = 1; }
+    const d = ([a, b]) => v ? Math.abs(a - v.x) + Math.abs(b - v.y) : 0, l = e.tiles.slice().sort((a, b) => d(a) - d(b));
+    for (const p of l) { const [x, y] = at(p[0], p[1]); snd('crack'); bang(10); add(x, y, 12, { up: 1, c: ['#5f4a34', '#8a6b4a', '#e6fbff', '#8fd6d8'], v: 260, w: 40, r: 5 }); fx(340, t => ringFx(x, y, 10 + t * 44, '#ff8a6a', 1 - t)); await wait(65); }
+    snd('boom'); await wait(160);
+  },
+  async toll(e) { const v = V.units.get(e.id); snd('bell'); if (!v) return; const [x, y] = at(v.x, v.y); await tween(320, t => { v.rot = Math.sin(t * Math.PI * 4) * .2; }); v.rot = 0; bang(12, .2, '#ffe9b0'); snd('boom'); for (let i = 0; i < 3; i++) { fx(620, t => ringFx(x, y, 20 + t * 190, '#ffe27a', 1 - t)); await wait(110); } },
   async sting(e) { const v = V.units.get(e.id); snd('shock'); if (v) { const [x, y] = at(v.x, v.y); fx(320, t => ringFx(x, y, 14 + t * 70, '#ffb3dc', 1 - t)); await tween(170, t => { const p = Math.sin(t * Math.PI); v.sx = 1 + p * .25; v.sy = 1 - p * .12; }); } },
   async swing(e) { const v = V.units.get(e.id); if (v) { const p = lunge(v, e.x, e.y, 180, .5); await wait(85); snd('bump'); const [x, y] = at(e.x, e.y); fx(150, t => fxProps(z => z.hit(x, y - 22 * k, (12 + t * 10) * k))); await p; } },
-  async act(e) { const v = V.units.get(e.id); if (v) { B.ui.acting = e.id; await tween(150, t => { v.z = Math.sin(t * Math.PI) * 9 * k; }); B.ui.acting = null; } },
+  async act(e) { const v = V.units.get(e.id); if (v) { if (v.s.intent && v.s.intent.ult) { if (B.banner) B.banner(UT.E[v.s.type].ult.n, 'bad'); snd('foghorn'); await wait(900); } B.ui.acting = e.id; await tween(150, t => { v.z = Math.sin(t * Math.PI) * 9 * k; }); B.ui.acting = null; } },
   async gale(e) { snd('gale'); const d = (e.dx - e.dy) > 0 ? 1 : -1, v = (e.dx + e.dy) > 0 ? .5 : -.5, L = []; for (let i = 0; i < 24; i++) L.push([Math.random(), Math.random(), Math.random()]); fx(560, t => { for (const [a, b, q] of L) { const X = ox + (a - .5) * 15 * hw + d * (t - .5) * 460 * k, Y = oy + b * 8 * hw + v * (t - .5) * 460 * k; c.globalAlpha = Math.sin(t * Math.PI) * .8; A.line(c, [[X, Y], [X - d * (50 + q * 60) * k, Y - v * (50 + q * 60) * k]], '#f4fbf4', 2.4 * k); } c.globalAlpha = 1; }); await wait(260); },
   async whirl(e) { const [x, y] = at(e.x, e.y); snd('gale'); fx(480, t => { for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(x, y, (1 - t * .6) * (30 + i * 26) * k, (1 - t * .6) * (15 + i * 13) * k, 0, t * 9 + i, t * 9 + i + 3.6); c.strokeStyle = `rgba(200,245,250,${1 - t})`; c.lineWidth = 4 * k; c.stroke(); } }); await wait(240); },
   async flood(e) { snd('splash'); bang(5); for (const [a, b] of e.tiles) { const [x, y] = at(a, b); add(x, y, 10, { up: 1, c: ['#e6fbff', '#8fd6d8'], v: 210, w: 40 }); } applySnap(e.snap, true); await wait(260); },
@@ -246,7 +255,7 @@ const ANIM = {
   async text(e) { const [x, y] = at(e.x, e.y); float(x, y - 74 * k, e.s, e.c === 'good' ? '#ffe27a' : e.c === 'bad' ? '#ff9a8a' : '#fffbe0'); await wait(120); },
   async enemyphase() { snd('horn'); if (B.banner) B.banner('The sea moves', 'bad'); await wait(420); },
   async newturn() { await wait(160); },
-  async turn(e) { snd('turn'); if (B.banner) B.banner('Turn ' + e.n, 'good'); await wait(120); },
+  async turn(e) { const b = e.snap.units.find(u => u.intent && u.intent.ult); snd(b ? 'foghorn' : 'turn'); if (B.banner) B.banner('Turn ' + e.n + (b ? ': ' + UT.E[b.type].ult.n : ''), b ? 'bad' : 'good'); await wait(120); },
   async shuffle() { snd('deal'); }
 };
 const dust = ([a, b]) => { const [x, y] = at(a, b); add(x, y, 4, { c: 'rgba(240,228,196,.7)', v: 60, g: -20, r: 5, m: .5, flat: .4, grow: .6 }); };
@@ -445,7 +454,7 @@ function draw() {
     if (st) for (const u of UT.monsters(st)) {
       if (!u.intent || u.stun) continue;
       const foc = U.focus === u.id, dim = U.focus && !foc;
-      for (const [x, y] of UT.tilesOf(st, u, u.intent)) if (u.intent.d) { c.globalAlpha = dim ? .35 : 1; tileFill(x, y, foc ? 'rgba(232,60,40,.55)' : 'rgba(232,60,40,.28)', foc ? '#fff' : '#f0543c', .9, foc ? 3.4 : 2.4); hatch(x, y, 'rgba(232,60,40,.34)'); c.globalAlpha = 1; }
+      for (const [x, y] of UT.tilesOf(st, u, u.intent)) if (u.intent.d) { c.globalAlpha = dim ? .35 : 1; if (u.intent.ult) tileFill(x, y, `rgba(120,10,40,${.46 + Math.sin(now * 5) * .12})`, '#ffd35a', .92, 3.4); else tileFill(x, y, foc ? 'rgba(232,60,40,.55)' : 'rgba(232,60,40,.28)', foc ? '#fff' : '#f0543c', .9, foc ? 3.4 : 2.4); hatch(x, y, 'rgba(232,60,40,.34)'); c.globalAlpha = 1; }
     }
   }
   if (live && U.targets) {
@@ -675,7 +684,7 @@ function overlays(U, C, base, F) {
     const foc = U.focus === u.id; if (U.focus && !foc) continue;
     const X = px(u.x, u.y), Y = py(u.x, u.y), w = (foc ? 5.4 : 3.6) * k, col = foc ? '#fff' : '#ff6a50';
     const ts = UT.tilesOf(st, u, it);
-    if ((it.dx || it.dy) && ts.length) {
+    if ((it.dx || it.dy) && ts.length && !it.ult) {
       const [a, b] = it.k === 'beam' ? ts[ts.length - 1] : ts[0], TX = px(a, b), TY = py(a, b);
       if (it.k === 'lob' || it.k === 'egg') arrowTo(X, Y - 24 * k, TX, TY - 3 * k, it.k === 'egg' ? '#f5d98a' : col, w, true, 40 * k + Math.hypot(TX - X, TY - Y) * .16);
       else { const L = Math.hypot(TX - X, TY - Y), ux = (TX - X) / L, uy = (TY - Y) / L; arrowTo(X + ux * 20 * k, Y + uy * 20 * k, TX - ux * 12 * k, TY - uy * 12 * k, col, w, it.k === 'shot' || it.k === 'pull'); }

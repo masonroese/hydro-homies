@@ -180,7 +180,7 @@ function update() {
 }
 function sidebar() {
   const last = C.turn === C.limit;
-  $('#turnbox').innerHTML = C.boss ? `<h2>Turn ${C.turn}</h2><span>${C.rage ? `Enraged: +${C.rage} damage` : C.turn < C.floodFrom ? `The tide rises on turn ${C.floodFrom}` : 'The tide is rising'}</span>` : `<h2>Turn ${C.turn} of ${C.limit}</h2>${last ? '<span>Last one</span>' : ''}`;
+  $('#turnbox').innerHTML = C.boss ? `<h2>Turn ${C.turn}</h2><span class="ult${UT.ultIn(C) ? '' : ' now'}">${UT.ultIn(C) ? `Ultimate in ${UT.ultIn(C)} turn${UT.ultIn(C) === 1 ? '' : 's'}` : 'Ultimate this turn!'}</span><span>${C.rage ? `Enraged: +${C.rage} damage` : C.turn < C.floodFrom ? `The tide rises on turn ${C.floodFrom}` : 'The tide is rising'}</span>` : `<h2>Turn ${C.turn} of ${C.limit}</h2>${last ? '<span>Last one</span>' : ''}`;
   // the bonus objective and weather: a small chip of icons that opens into the full text
   let rows = '', chips = '';
   if (node.bounty) {
@@ -406,7 +406,7 @@ async function endTurn() {
   if (fc && fc.over === 'lose' && !$('#bEnd').dataset.sure) { $('#bEnd').dataset.sure = 1; $('#bEnd').textContent = 'End the run?'; snd('no'); setTimeout(() => { delete $('#bEnd').dataset.sure; if (C && !busy) $('#bEnd').textContent = 'End turn'; }, 2600); return; }
   delete $('#bEnd').dataset.sure;
   sel = null; selBottle = -1; pre = null; undo = []; meta.seen.ended = 1;
-  busy = true; snd('ui');
+  busy = true; snd('ui'); closeFoe();
   hand.innerHTML = ''; hand.className = '';
   C.log = []; UT.endTurn(C); const log = C.log; C.log = null;
   // hold the old numbers until the animation has shown why they changed
@@ -454,7 +454,8 @@ function unitInfo(u, d0) {
   let h = `${u ? `<span class="hp${foe ? '' : ' w'}">${u.hp}/${u.max}</span>` : ''}<h3>${d.n}</h3>`;
   if (d.t) h += `<p><em>${d.t}.</em> ${kw(d.d)}</p><p>Walks ${u && C ? UT.moveOf(C, u) : d.mv}.${u && UT.sunk(C, u) ? ' Standing in water: no Attacks from here.' : ''}</p>`;
   else h += `<p>${kw(d.d)}</p>`;
-  if (foe && u.intent && !u.stun && u.intent.d) h += `<p><em>${u.intent.d} damage</em> this turn.</p>`;
+  if (foe && u.intent && !u.stun && u.intent.ult) h += `<p><em>${d.ult.n}</em> this turn. ${d.ult.d}</p>`;
+  else if (foe && u.intent && !u.stun && u.intent.d) h += `<p><em>${u.intent.d} damage</em> this turn.</p>`;
   if (st.length) h += `<p>${st.map(kw).join(', ')}</p>`;
   return h;
 }
@@ -474,12 +475,14 @@ function foeCard(u) {
   const d = UT.E[u.type], row = (l, t) => `<p><em>${l}:</em> ${t}</p>`, it = u.intent;
   let h = `<span class="hp">${u.hp}/${u.max}</span><h4>${d.n}</h4><p>${kw(d.d)}</p>`;
   if (u.stun) h += row('This turn', 'stunned, so it won\'t attack.');
+  else if (it && it.ult) h += row('This turn', `<b>${d.ult.n}.</b> ${d.ult.d}`);
   else if (it && ATK[it.k]) {
     const dmg = it.d && it.k !== 'egg' ? `${it.d} damage` : '';
     // monsters with one attack already have it described above; the rest say which one is coming
     if (!d.atk) h += row('This turn', `${ATK[it.k](it)}${dmg ? ` for ${dmg}` : ''}.`);
     else if (dmg) h += row('This turn', `${dmg}.`);
   }
+  if (d.ult && !(it && it.ult)) { const n = UT.ultIn(C) || 4; h += row('Ultimate', `<b>${d.ult.n}</b>, in ${n} turn${n === 1 ? '' : 's'}. ${d.ult.d}`); }
   h += row('Moves', d.mv ? `${tiles(d.mv)}${d.leap ? ', over anything' : ''}.` : 'never on its own.');
   if (u.heavy) h += row('Heavy', UT.KEY.heavy[1]);
   if (u.fly) h += row('Floats', 'can\'t be swept away by water.');
@@ -507,7 +510,7 @@ function turnList() {
   const step = (t, now, none) => L.push(`<li${now ? '' : ' class="none"'}><b>${t}</b>${now || none ? `<span>${now || none}</span>` : ''}</li>`);
   step('Fire', burn.map(name).join(', '));
   if (e) step(e.rise ? 'Rising tide' : UT.WEATHER[e.k][0], e.k === 'lightning' ? 'Strikes the marked tiles for 3.' : e.k === 'gale' ? 'Wind pushes everything 1 tile.' : 'The marked tiles fall into the sea.');
-  step('Enemies act', acts.length && acts.map((m, i) => `<i>${i + 1}</i> ${name(m)}`).join('<br>'), 'No enemy has an action.');
+  step('Enemies act', acts.length && acts.map((m, i) => `<i>${i + 1}</i> ${name(m)}${m.intent.ult ? `: ${UT.E[m.type].ult.n}` : ''}`).join('<br>'), 'No enemy has an action.');
   step('Enemies emerge', C.spawns.map(q => UT.E[q.type].n).join(', '));
   if (C.under && C.under.length) step('Back from underground', `${C.under.map(name).join(', ')}: comes up where it can strike the most divers and houses.`);
   if (last) step('The battle ends', 'You held out. The shore is safe.');
@@ -814,7 +817,7 @@ const doneList = ids => ids.map(id => `<div class="obj new"><div><b>${UT.OBJBY[i
 
 // ---------- the chart
 const KN = { fight: 'Landing', elite: 'Something big', event: 'Unmarked', shop: 'Chandler', rest: 'Drydock', chest: 'Salvage', boss: '' };
-const KD = { fight: 'Monsters coming ashore. Win pearls and a card.', elite: 'A hard fight. Win a relic too.', event: 'Could be anything.', shop: 'Cards, relics, bottles, and someone to take cards away.', rest: 'Mend the Beacon or upgrade a card.', chest: 'A relic, just sitting there.', boss: 'The end of this coast.' };
+const KD = { fight: 'Monsters coming ashore. Win pearls and a card.', elite: 'A hard fight. Win a relic too.', event: 'Could be anything.', shop: 'Cards, relics, bottles, and someone to take cards away.', rest: 'Mend the Beacon or upgrade a card.', chest: 'A relic, just sitting there.', boss: 'The end of this coast. It has to be killed; there is no waiting it out.' };
 function map(peek) {
   if (!peek) { R.scr = { k: 'map' }; C = null; save(); openScreen('full'); B.clear(); }
   const root = peek || scr; root.querySelectorAll('#chart').forEach(q => q.remove());
