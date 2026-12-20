@@ -59,7 +59,7 @@ UT.metaBattle = (m, R, C, node, won, bounty) => {
   hi(c, 'spree', s.spree); hi(c, 'most', s.most); hi(c, 'sweepBest', s.swept);
   if (won) {
     if (!s.house) up(c, 'clean', 1);
-    if (node.k === 'elite') up(c, 'elites', 1);
+    if (node.k === 'elite' && !UT.eliteLeft(C)) up(c, 'elites', 1);
     if (node.k === 'boss') hi(c, 'boss', R.act + 1);
     if (C.routed && C.routedAt <= 2) up(c, 'fast', 1);
     if (bounty) { up(c, 'bounties', 1); coins += UT.COIN.bounty; m.coins += coins; }

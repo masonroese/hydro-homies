@@ -180,7 +180,7 @@ function update() {
 }
 function sidebar() {
   const last = C.turn === C.limit;
-  $('#turnbox').innerHTML = C.boss ? `<h2>Turn ${C.turn}</h2><span class="ult${UT.ultIn(C) ? '' : ' now'}">${UT.ultIn(C) ? `Ultimate in ${UT.ultIn(C)} turn${UT.ultIn(C) === 1 ? '' : 's'}` : 'Ultimate this turn!'}</span><span>${C.rage ? `Enraged: +${C.rage} damage` : C.turn < C.floodFrom ? `The tide rises on turn ${C.floodFrom}` : 'The tide is rising'}</span>` : `<h2>Turn ${C.turn} of ${C.limit}</h2>${last ? '<span>Last one</span>' : ''}`;
+  $('#turnbox').innerHTML = C.boss ? `<h2>Turn ${C.turn}</h2><span class="ult${UT.ultIn(C) ? '' : ' now'}">${UT.ultIn(C) ? `Ultimate in ${UT.ultIn(C)} turn${UT.ultIn(C) === 1 ? '' : 's'}` : 'Ultimate this turn!'}</span><span>${C.rage ? `Enraged: +${C.rage} damage` : C.turn < C.floodFrom ? `The tide rises on turn ${C.floodFrom}` : 'The tide is rising'}</span>` : `<h2>Turn ${C.turn} of ${C.limit}</h2>${last ? '<span>Last one</span>' : ''}${C.kind === 'elite' ? UT.eliteLeft(C) ? `<span class="ult${last ? ' now' : ''}">Kill ${UT.E[UT.eliteLeft(C).type].n} or get no rewards</span>` : '<span>Elite down: rewards are yours</span>' : ''}`;
   // the bonus objective and weather: a small chip of icons that opens into the full text
   let rows = '', chips = '';
   if (node.bounty) {
@@ -513,7 +513,7 @@ function turnList() {
   step('Enemies act', acts.length && acts.map((m, i) => `<i>${i + 1}</i> ${name(m)}${m.intent.ult ? `: ${UT.E[m.type].ult.n}` : ''}`).join('<br>'), 'No enemy has an action.');
   step('Enemies emerge', C.spawns.map(q => UT.E[q.type].n).join(', '));
   if (C.under && C.under.length) step('Back from underground', `${C.under.map(name).join(', ')}: comes up where it can strike the most divers and houses.`);
-  if (last) step('The battle ends', 'You held out. The shore is safe.');
+  if (last) step('The battle ends', UT.eliteLeft(C) ? `If ${UT.E[UT.eliteLeft(C).type].n} is still alive, you get no rewards.` : 'You held out. The shore is safe.');
   else {
     if (eggs) step('Eggs hatch', `${eggs === 1 ? 'The egg becomes a Fry' : 'Eggs become Fry'}.`);
     L.push('<li><b>Enemies move</b></li>');
@@ -580,7 +580,8 @@ async function finish() {
   B.ui.active = null; busy = true; B.ui.busy = true;
   const won = C.over === 'win';
   snd(won ? 'win' : 'lose');
-  B.banner(won ? (C.boss ? 'It sinks' : 'Successful defense!') : 'Lights out', won ? 'good' : 'bad');
+  const fled = won && UT.eliteLeft(C);
+  B.banner(fled ? 'It got away' : won ? (C.boss ? 'It sinks' : 'Successful defense!') : 'Lights out', won && !fled ? 'good' : 'bad');
   const c = C, n = node, had = R.st.bounties, rw = UT.finishFight(R, c, n);
   if (won) {
     R.pearls += rw.pearls; rw.bottleOpen = !!rw.bottle; rw.relicOpen = !!rw.relic;
@@ -817,7 +818,7 @@ const doneList = ids => ids.map(id => `<div class="obj new"><div><b>${UT.OBJBY[i
 
 // ---------- the chart
 const KN = { fight: 'Landing', elite: 'Something big', event: 'Unmarked', shop: 'Chandler', rest: 'Drydock', chest: 'Salvage', boss: '' };
-const KD = { fight: 'Monsters coming ashore. Win pearls and a card.', elite: 'A hard fight. Win a relic too.', event: 'Could be anything.', shop: 'Cards, relics, bottles, and someone to take cards away.', rest: 'Mend the Beacon or upgrade a card.', chest: 'A relic, just sitting there.', boss: 'The end of this coast. It has to be killed; there is no waiting it out.' };
+const KD = { fight: 'Monsters coming ashore. Win pearls and a card.', elite: 'A hard fight. Kill it to win a relic too. If it outlasts the battle, you get nothing.', event: 'Could be anything.', shop: 'Cards, relics, bottles, and someone to take cards away.', rest: 'Mend the Beacon or upgrade a card.', chest: 'A relic, just sitting there.', boss: 'The end of this coast. It has to be killed; there is no waiting it out.' };
 function map(peek) {
   if (!peek) { R.scr = { k: 'map' }; C = null; save(); openScreen('full'); B.clear(); }
   const root = peek || scr; root.querySelectorAll('#chart').forEach(q => q.remove());
@@ -884,13 +885,13 @@ function enter(n) {
 // choice and the card reward open their own screens over the list; Back there leaves them for later.
 function reward(at) {
   const rw = R.scr.rw, boss = rw.kind === 'boss'; openScreen('dim'); C = null; B.clear();
-  const s = el('sheet', `<h1>${boss ? 'The coast is quiet' : 'Salvage'}</h1><ul class="notes">${rw.notes.map(n => `<li>${n}</li>`).join('')}${rw.missed ? `<li>Bounty missed: ${rw.missed}.</li>` : ''}${rw.earn && rw.earn.coins ? `<li><b>+${rw.earn.coins} coins</b> for the bounty.</li>` : ''}</ul>`), items = [];
+  const s = el('sheet', `<h1>${rw.fled ? 'It got away' : boss ? 'The coast is quiet' : 'Salvage'}</h1><ul class="notes">${rw.fled ? `<li>${UT.E[rw.fled].n} was still alive when the battle ended, so there are no rewards.</li>` : ''}${rw.notes.map(n => `<li>${n}</li>`).join('')}${rw.missed ? `<li>Bounty missed: ${rw.missed}.</li>` : ''}${rw.earn && rw.earn.coins ? `<li><b>+${rw.earn.coins} coins</b> for the bounty.</li>` : ''}</ul>`), items = [];
   const list = el('spoils'), tick = `<img class="tick" src="${img('m', 'tick')}" alt="Taken">`;
   // f takes it; without f it has already been taken
   const row = (icon, name, text, f) => { const b = el('loot' + (f ? '' : ' got'), `<img src="${icon}" alt=""><div><b>${name}</b><span>${text}</span></div>${f ? '' : tick}`, f ? 'button' : 'div'); if (f) b.onclick = f; items.push(b); };
   const took = fx => { over.hidden = true; hideTip(); snd(fx); save(); reward(pg.at()); };
   const takeRelic = () => { rw.relicOpen = false; UT.addRelic(R, rw.relic); };
-  row(img('m', 'pearl'), `${rw.pearls} pearls`, 'Already in your purse.');
+  if (!rw.fled) row(img('m', 'pearl'), `${rw.pearls} pearls`, 'Already in your purse.');
   if (rw.relic) row(img('r', rw.relic), RELICS[rw.relic].n, RELICS[rw.relic].d, rw.relicOpen && (() => { takeRelic(); took('power'); }));
   if (rw.choose) {
     if (rw.chosen) row(img('r', rw.chosen), RELICS[rw.chosen].n, RELICS[rw.chosen].d);
@@ -926,7 +927,7 @@ function reward(at) {
   const next = el('btn ' + (left || must ? 'ghost' : 'red'), must ? (hull ? `Take the ${CARDS.dent.n} first` : 'Choose a relic first') : left ? 'Skip the rest' : boss ? 'Sail on' : 'Back to the chart', 'button'); next.disabled = !!must;
   next.onclick = () => { snd('ui'); if (rw.relicOpen) takeRelic(); if (boss) { UT.nextAct(R); B.act = R.act; } map(); if (boss) B.banner(UT.ACTS[R.act].n, 'good'); };
   if (rw.earn) items.push(...el('', doneList(rw.earn.done)).children);
-  const pg = pager(scr, list, items); s.append(list, pg, next); scr.append(s); pg.fit(at); if (!rw.rung) { rw.rung = 1; snd('pearl'); }
+  const pg = pager(scr, list, items); s.append(list, pg, next); scr.append(s); pg.fit(at); if (!rw.rung) { rw.rung = 1; if (!rw.fled) snd('pearl'); }
 }
 // A choice laid over the current screen, with a way back.
 // act: [label, what it does] for a button beside Back

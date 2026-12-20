@@ -27,8 +27,8 @@ function playRun(crew, storm, seed, o) {
       R.pearls += rw.pearls;
       if (rw.relic) UT.addRelic(R, rw.relic);
       if (rw.bottle) UT.giveBottle(R, R, rw.bottle);
-      const c = rw.cards.map(c => [CARDW[UT.CARDS[c.id].r] + Math.random() * 3, c]).sort((a, b) => b[0] - a[0])[0][1];
-      if (R.deck.length < 20 || Math.random() < 0.4) { UT.addCard(R, c.id, c.up); picked.push(c.id); }
+      const c = rw.fled ? null : rw.cards.map(c => [CARDW[UT.CARDS[c.id].r] + Math.random() * 3, c]).sort((a, b) => b[0] - a[0])[0][1];
+      if (c && (R.deck.length < 20 || Math.random() < 0.4)) { UT.addCard(R, c.id, c.up); picked.push(c.id); }
       if (n.k === 'boss') {
         if (R.act === 2) { if (o.meta) { R.scr = { k: 'end' }; UT.metaRun(o.meta, R); } break; }
         UT.addRelic(R, rw.choose[0]);
