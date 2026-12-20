@@ -236,10 +236,8 @@ A.cardArt = id => {
   }
   return shots.get(id);
 };
-// Cards with no painting yet. Once src/sprites/cards/<id>.webp exists, take its id out of here.
-const UNPAINTED = new Set('cargo gaff pileup crates longshore crane tether telegraph busbar prime grid ballight poker draft spit shovel smoke meltdown flush trench scour flotsam breach dynamite plunger stack bigger bigone feint costume overact applause finale crescendo riff cymbals setlist bravura plate plough weld fists dreadnought surge sinkin torpedo wake dive dragunder geyser pressure tsunami springtide'.split(' '));
 // Painted art (src/sprites/cards/<id>.webp) goes on top; the drawn scene underneath shows if a painting fails to load.
-A.cardBg = id => UNPAINTED.has(id) ? `url(${A.cardArt(id)})` : `url(src/sprites/cards/${id}.webp), url(${A.cardArt(id)})`;
+A.cardBg = id => `url(src/sprites/cards/${id}.webp), url(${A.cardArt(id)})`;
 A.SCENES = S;
 
 // ---------- small drawings on a 48 by 48 box
