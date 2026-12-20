@@ -33,12 +33,14 @@ function keysIn(s) {
   for (const m of s.matchAll(/\{([^}]+)\}/g)) { let k = m[1].toLowerCase(); k = UT.KEYALIAS[k] || k; if (UT.KEY[k] && !NOTIP.has(k) && !out.includes(k)) out.push(k); }
   return out;
 }
-const keyTip = ks => ks.map(k => `<div><h4>${UT.KEY[k][0]}</h4>${UT.KEY[k][1]}</div>`).join('');
+// c: the card the keyword is on, if any, as its data attributes; some cards word a reminder their own way.
+const keyText = (k, c) => { const t = c && CARDS[c.card].tip; return t && t[k] ? t[k](+c.up) : UT.KEY[k][1]; };
+const keyTip = (ks, c) => ks.map(k => `<div><h4>${UT.KEY[k][0]}</h4>${keyText(k, c)}</div>`).join('');
 // Keywords in plain text about a unit become buttons: hover or tap one to read what it means.
 const UKEY = { floats: ['Floats', 'Flies over everything and can\'t be swept away by water.'], armoured: ['Armoured', 'Attacks do less damage to it. Collisions and fire get through.'], stunned: ['Stunned', 'Skips its attack this turn.'] };
 const keyOf = w => { w = w.toLowerCase(); const k = UT.KEYALIAS[w] || w; return NOTIP.has(k) ? null : UT.KEY[k] ? k : UKEY[w] ? w : null; };
 const kw = s => { const seen = {}; return s.replace(/[A-Za-z]+/g, w => { const k = keyOf(w); if (!k || seen[k]) return w; seen[k] = 1; return `<button class="kw" data-key="${k}">${w}</button>`; }); };
-const showKey = e => { const [t, d] = UKEY[e.dataset.key] || UT.KEY[e.dataset.key]; showTip(`<div><h4>${t}</h4>${d}</div>`, e.getBoundingClientRect()); };
+const showKey = e => { const k = e.dataset.key, on = e.closest('[data-card]'), [t, d] = UKEY[k] || [UT.KEY[k][0], keyText(k, on && on.dataset)]; showTip(`<div><h4>${t}</h4>${d}</div>`, e.getBoundingClientRect()); };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-key]'); if (b) showKey(b); });
 const cardText = c => CARDS[c.id].d(UT.val(c), c.up);
 
@@ -79,7 +81,7 @@ document.addEventListener('pointerover', e => {
   if (t.dataset.card) {
     const ks = keysIn(CARDS[t.dataset.card].d(UT.val({ id: t.dataset.card, up: +t.dataset.up }), +t.dataset.up));
     if (!ks.length || e.pointerType === 'touch') return hideTip();
-    return showTip(keyTip(ks), t.getBoundingClientRect(), true);
+    return showTip(keyTip(ks, t.dataset), t.getBoundingClientRect(), true);
   }
   if (TIPS[t.dataset.tip] && R) showTip(TIPS[t.dataset.tip](), t.getBoundingClientRect());
 });
@@ -620,7 +622,10 @@ function viewCard(c, from) {
   const pg = from.querySelector('.pager'), at = pg.at();
   hideTip(); from.style.display = 'none'; over.scrollTop = 0;
   const s = el('sheet cardview'), r = el('row cards big'), b = el('btn', 'Back', 'button');
-  const draw = up => r.replaceChildren(cardEl({ id: c.id, up }));
+  const draw = up => {
+    const e = cardEl({ id: c.id, up }); r.replaceChildren(e);
+    for (const w of e.querySelectorAll('.tx b')) { const k = keyOf(w.textContent.split(' ')[0]); if (k) w.dataset.key = k; }   // keywords can be pressed here
+  };
   draw(c.up ? 1 : 0); s.append(r);
   if (CARDS[c.id].ty !== 'X') {
     const l = el('upck', '<input type="checkbox"><span>Upgraded</span>', 'label'), i = l.firstChild; i.checked = !!c.up;
