@@ -46,9 +46,11 @@ node tools/sim.js 40 all 0     # a bot plays 40 runs per crew and reports win ra
 
 ## Credits
 
-Sound effects in `src/sfx` are from [Pirate Pack Vol 1](https://opengameart.org/content/jc-sounds-pirate-pack-vol-1) by JC Sounds, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were converted to mono (the storm loop also to 22 kHz).
+Many of the sound effects in `src/sfx` are from [Pirate Pack Vol 1](https://opengameart.org/content/jc-sounds-pirate-pack-vol-1) by JC Sounds, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were converted to mono (the storm loop also to 22 kHz).
 
 `src/sfx/foghorn.wav`, the warning for a boss's ultimate, is cut from [Cruise ship Albatros ship horn](https://commons.wikimedia.org/wiki/File:Cruise_ship_Albatros_ship_horn.ogg) by Tvabutzku1234 (CC0).
+
+The other effects are CC0 recordings from OpenGameArt, trimmed, levelled and in places layered: the "Yarr" is [Arr!](https://opengameart.org/content/arr) by bart; the rest are from [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) and [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) by rubberduck and the [Electricity Game Sound Pack](https://opengameart.org/node/150369) by faxcorp. `strike.wav` and `gale.wav` also use the Pirate Pack's storm.
 
 Battle music in `src/music` (all from OpenGameArt, re-encoded to MP3 and levelled; licences [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)):
 

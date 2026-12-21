@@ -1,5 +1,5 @@
-// Hydro Homies: recorded sounds (src/sfx, mostly JC Sounds' Pirate Pack Vol 1, CC-BY 4.0) where they fit,
-// synthesised effects for the rest and until the recordings load; map music is synthesised, battles play src/music/battle.m4a.
+// Hydro Homies: recorded sounds (src/sfx; JC Sounds' Pirate Pack Vol 1, CC-BY 4.0, and CC0 sets, credited in the README),
+// with synthesised effects until the recordings load and for the win and lose tunes; map music is synthesised, battles play src/music/battle.m4a.
 (function (G) {
 'use strict';
 const UT = G.UT, S = UT.SND = { on: true, music: true, vol: .8 };
@@ -135,7 +135,13 @@ const REC = {
   ui: [['click1', 'click2', 'click3', 'click4'], .9], pick: [['click3', 'click4'], 1],
   step: [['step1', 'step2', 'step3', 'step4', 'step5'], 2.2], whoosh: [['swing1', 'swing2', 'swing3'], .55],
   card: [['draw'], .4], splash: [['splash1', 'splash2'], .8], boom: [['cannon1', 'cannon2', 'cannon3'], .55],
-  shoot: [['pistol1', 'pistol2', 'pistol3'], .45], pearl: [['coins'], .9], coin: [['coin'], .6], chest: [['chest'], 1], cork: [['cork'], 2], foghorn: [['foghorn'], .5]
+  shoot: [['pistol1', 'pistol2', 'pistol3'], .45], pearl: [['coins'], .9], coin: [['coin'], .6], chest: [['chest'], 1], cork: [['cork'], 2], foghorn: [['foghorn'], .5],
+  // these are all levelled alike, so the volumes compare
+  yarr: [['yarr'], 1.1], hit: [['hit1', 'hit2', 'hit3'], .6], bump: [['bump1', 'bump2', 'bump3'], .7], tink: [['tink1', 'tink2'], .4], slide: [['slide'], .35],
+  shock: [['shock1', 'shock2'], .6], strike: [['strike'], 1], fire: [['fire1', 'fire2', 'fire3'], .4], shield: [['bubble'], .5], unshield: [['pop'], .7],
+  stun: [['stun'], .45], crack: [['crack1', 'crack2'], .5], heal: [['heal'], .35], power: [['power'], .45], spawn: [['rise1', 'rise2', 'rise3'], .6],
+  die: [['die1', 'die2', 'die3'], .6], house: [['house'], .95], dive: [['down'], .7], horn: [['gong'], .5], turn: [['turn'], .3], gale: [['gale'], .6],
+  bell: [['bell'], .8], no: [['locked'], .35], deal: [['deal1', 'deal2'], .2]
 };
 const buf = {};
 function loadRec() {
