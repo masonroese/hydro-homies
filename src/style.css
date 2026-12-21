@@ -93,7 +93,7 @@ p{margin:0}
 .war:hover{background:var(--panel2)}
 .war.on{background:#6a5417;border-color:var(--gold);transform:translateX(5px)}
 .war.dead{opacity:.45;filter:grayscale(1)}
-.war canvas{align-self:end}
+.war .face{align-self:end}
 .war b{font:400 21px/1 var(--head);display:block}
 .war small{font-size:13px;font-weight:600;color:var(--foam);display:block;line-height:1.15;margin-top:3px;white-space:nowrap}
 .war small.can{color:#9fe4f6}
@@ -252,8 +252,8 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 .crewc:hover{transform:translateY(-3px)}
 .crewc.sel{box-shadow:0 0 0 4px var(--gold)}
 .crewc .pic{height:92px;display:flex;justify-content:center;align-items:end;border-bottom:3px solid var(--ink);overflow:hidden}
-.crewc .pic canvas{margin:0 -10px;flex:none}
-.crewc.shut .pic canvas{filter:brightness(.16)}
+.crewc .pic .face{margin:0 -10px;flex:none}
+.crewc.shut .pic .face{filter:brightness(.16)}
 .crewc.shut .pic{filter:saturate(.55) brightness(.8)}
 .crewc h2{font-size:23px;padding:6px 11px 5px}
 .crewc.shut h2{color:var(--foam)}
@@ -269,6 +269,7 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 .crewbox .rl img{width:44px;height:44px;flex:none}
 .dk{text-align:left;font-size:15px;color:var(--foam)}
 .ws{display:grid;gap:4px;align-content:center}
+.face{object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink))}
 .wr{display:grid;grid-template-columns:70px 1fr;gap:10px;align-items:center}
 .wr b{font:400 22px/1.1 var(--head)}
 .wr i{font-style:normal;font-size:14px;margin-left:9px;opacity:.8}
@@ -387,7 +388,7 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
   #coach.brew{width:min(560px,calc(100vw - 18px));bottom:6px}
   #coach{top:auto;bottom:266px;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 18px));flex-wrap:nowrap}
   .how{grid-template-columns:1fr}
-  .crewc .pic canvas{margin:0 -14px}
+  .crewc .pic .face{margin:0 -14px}
   #title .lock{left:0;right:0;width:auto;top:0;bottom:0;transform:none;align-content:space-between;justify-items:center;text-align:center;gap:12px;padding:6vh 20px 30px}
   #title h1 img{width:min(92vw,620px,62vh)}
   #title .foot{display:none}
@@ -403,7 +404,7 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
   #bottles{flex:0 1 auto;overflow-x:auto;scrollbar-width:none}
   .bot{flex:none;width:34px}.bot img{width:29px}
   .crews{grid-template-columns:1fr 1fr;gap:8px}
-  .crewc .pic{height:70px}.crewc .pic canvas{margin:0 -7px;width:63px!important;height:72px!important}.crewc h2{font-size:20px;padding:4px 9px 3px}.crewc .tag{right:4px;top:4px;font-size:17px;padding:3px 5px}
+  .crewc .pic{height:70px}.crewc .pic .face{margin:0 -5px;width:61px!important;height:70px!important}.crewc h2{font-size:20px;padding:4px 9px 3px}.crewc .tag{right:4px;top:4px;font-size:17px;padding:3px 5px}
   .crewflow{grid-template-columns:minmax(0,1fr)}.crewbox{padding:11px 13px}
   .crewtop h1{font-size:27px}.purse span+span{display:none}
   .objs{grid-template-columns:1fr}
@@ -419,7 +420,7 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
   .short #nodeinfo:has(.li) h3+div{display:none}.short #nodeinfo .btn{position:absolute;right:8px;top:-12px}
   #bRewind{font-size:0}#bRewind::after{content:"Rewind";font-size:16px}
   #pDraw span,#pDisc span{display:none}
-  .war canvas{display:none}.war{grid-template-columns:1fr;padding:0 8px}
+  .war .face{display:none}.war{grid-template-columns:1fr;padding:0 8px}
   .cards{gap:16px 12px}.cards.big .card{--w:140px}.cards .card,.grid .card{--w:132px}
   .scene .pic{height:140px}.scene .bd{padding:14px 16px 18px}
   .storm div{min-width:0;width:190px}
@@ -445,7 +446,7 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 @media(max-width:620px),(max-height:720px){.set{grid-template-columns:1fr 1fr;gap:9px}.set .btn{font-size:17px;padding-left:8px;padding-right:8px}}
 #screen.endscr{padding-top:26px}
 @media(max-width:620px) and (max-height:720px){
-  #screen:has(.crewsheet){padding-top:10px;padding-bottom:12px}.crewsheet{gap:8px}.crewflow{gap:8px}.crewc .pic{height:50px}.crewc .pic canvas{width:53px!important;height:61px!important;margin:0 -4px}.crewc h2{font-size:17px;padding:2px 9px 1px}.crews{gap:6px}
+  #screen:has(.crewsheet){padding-top:10px;padding-bottom:12px}.crewsheet{gap:8px}.crewflow{gap:8px}.crewc .pic{height:50px}.crewc .pic .face{width:44px!important;height:50px!important;margin:0}.crewc h2{font-size:17px;padding:2px 9px 1px}.crews{gap:6px}
   #screen{padding-top:68px;padding-bottom:14px}
   .scene h1{font-size:28px}.scene p{font-size:16.5px;line-height:1.32}.scene .bd{padding:10px 14px 14px;gap:9px}.swap.cards .card,.gained.cards .card{--w:104px}.scene .cards{padding:2px}
   .spoils{gap:7px}.spoils .loot{min-height:0;padding:5px 12px 5px 8px}.spoils .loot img:first-child{width:42px;height:42px}.spoils .loot div>b{font-size:19px}

@@ -531,8 +531,14 @@ A.draw = (c, type, x, y, k, dpr, o) => {
   c.drawImage(im, -110 * k, -145 * k, 220 * k, 180 * k);
   c.restore();
 };
-// A portrait canvas for the HUD and menus.
+// A portrait for the HUD and menus: divers have watercolour paintings (src/sprites/crew-portraits, 240x276),
+// anything else is its board sprite on a canvas, at the given zoom and offset.
 A.portrait = (type, w, h, zoom, yoff) => {
+  if (UT.W[type]) {
+    const i = new Image(); i.className = 'face'; i.alt = ''; i.draggable = false; i.decoding = 'sync';
+    i.style.width = w + 'px'; i.style.height = h + 'px'; i.src = `src/sprites/crew-portraits/${type}.webp`;
+    return i;
+  }
   const d = Math.min(3, window.devicePixelRatio || 1), el = document.createElement('canvas');
   el.width = w * d; el.height = h * d; el.style.width = w + 'px'; el.style.height = h + 'px';
   const c = el.getContext('2d'); c.scale(d, d);
