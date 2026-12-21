@@ -97,10 +97,13 @@ UT.addRelic = (R, id) => {
   if (id === 'crate2') R.slots += 2;
 };
 UT.rollRelic = (R, S, rar) => {
-  const free = k => !R.relics.includes(k) && !R.seenRelics.includes(k);
+  const free = k => !R.relics.includes(k) && !R.seenRelics.includes(k), ours = k => !UT.RELICS[k].by || UT.RELICS[k].by === R.crew;
+  // the crew's own two get a third of the rolls until they have turned up; other crews' never do
+  const own = rar ? [] : Object.keys(UT.RELICS).filter(k => UT.RELICS[k].by === R.crew && free(k));
+  if (own.length && UT.rnd(S) < 1 / 3) return UT.pick(S, own);
   const r = rar || UT.weighted(S, [['c', 5], ['u', 3.5], ['r', 1.5]], p => p[1])[0];
-  let l = Object.keys(UT.RELICS).filter(k => UT.RELICS[k].r === r && free(k));
-  if (!l.length) l = Object.keys(UT.RELICS).filter(k => 'cur'.includes(UT.RELICS[k].r) && !R.relics.includes(k));
+  let l = Object.keys(UT.RELICS).filter(k => UT.RELICS[k].r === r && ours(k) && free(k));
+  if (!l.length) l = Object.keys(UT.RELICS).filter(k => 'cur'.includes(UT.RELICS[k].r) && ours(k) && !R.relics.includes(k));
   return l.length ? UT.pick(S, l) : 'purse';
 };
 UT.giveRelic = (R, S) => { const id = UT.rollRelic(R, S); UT.addRelic(R, id); return id; };

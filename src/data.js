@@ -200,7 +200,26 @@ UT.RELICS = {
   idol: { n: 'Salt Idol', r: 'b', d: '+1 energy every turn. You can no longer rest at drydocks.' },
   crate: { n: 'Millstone', r: 'b', d: '+1 energy every turn. Draw 1 card fewer.' },
   goldglass: { n: 'Brass Telescope', r: 'b', d: 'Draw 1 more card every turn.' },
-  bigwick: { n: 'Second Lamp', r: 'b', d: 'Beacon maximum +5, and refill it.' }
+  bigwick: { n: 'Second Lamp', r: 'b', d: 'Beacon maximum +5, and refill it.' },
+  // team relics: `by` names the only crew whose runs can offer them (UT.rollRelic in run.js)
+  cargohook: { n: 'Cargo Hook', r: 'u', by: 'breakwater', d: 'The first collision each turn Cracks every monster in it.' },
+  manifest: { n: 'Ship\'s Manifest', r: 'r', by: 'breakwater', d: 'The first monster you kill with a collision each turn gives 1 energy and draws 1.' },
+  stake: { n: 'Earthing Stake', r: 'c', by: 'stormwatch', d: 'Your Shocks pass through houses without damaging them.' },
+  coil: { n: 'Induction Coil', r: 'u', by: 'stormwatch', d: 'Your first Shock each turn deals +1.' },
+  cinders: { n: 'Cinder Pail', r: 'c', by: 'furnace', d: 'When a burning monster dies, its tile ignites.' },
+  gauge: { n: 'Pressure Gauge', r: 'r', by: 'furnace', d: 'Start your turn with 1 extra energy if 2 or more monsters are burning.' },
+  weir: { n: 'Weir Chain', r: 'c', by: 'sluicegate', d: 'The first monster swept away each battle restores 1 Beacon.' },
+  whirl: { n: 'Whirlpool Chart', r: 'u', by: 'sluicegate', d: 'Your Attacks deal +1 to monsters in or beside deep water.' },
+  fins: { n: 'Swim Fins', r: 'c', by: 'riptide', d: 'Divers walk 2 tiles further when they start in water.' },
+  knife: { n: 'Diver\'s Knife', r: 'r', by: 'riptide', d: 'The first Attack you play from water each turn costs 1 less.' },
+  keg: { n: 'Spare Keg', r: 'c', by: 'powder', d: 'Every battle starts with a Powder Barrel beside a monster.' },
+  earplugs: { n: 'Earplugs', r: 'u', by: 'powder', d: 'Blasts don\'t hurt your divers.' },
+  tickets: { n: 'Box Office', r: 'c', by: 'masquerade', d: 'Gain 5 pearls whenever a monster kills another monster.' },
+  script: { n: 'Rewritten Script', r: 'u', by: 'masquerade', d: 'A monster that hits another monster is Cracked.' },
+  sheet: { n: 'Sheet Music', r: 'u', by: 'band', d: 'Each 0-cost card you play gives your next Attack this turn +1.' },
+  baton: { n: 'Conductor\'s Baton', r: 'r', by: 'band', d: 'The fifth card you play each turn gives every diver a Bubble.' },
+  scrapbin: { n: 'Scrap Bin', r: 'u', by: 'ironworks', d: 'Draw 1 extra next turn for each Bubble your divers lose, up to 2.' },
+  door: { n: 'Watertight Door', r: 'r', by: 'ironworks', d: 'The first diver to fall each battle stays up with 1 health and a Bubble.' }
 };
 for (const k in UT.RELICS) UT.RELICS[k].id = k;
 
