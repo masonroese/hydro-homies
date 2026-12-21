@@ -25,8 +25,8 @@ const saveMeta = () => store.set('meta', meta);
 const save = () => { if (R && !R.dev) store.set('run', { R, C: R.scr.k === 'fight' ? C : null, turnStart: R.scr.k === 'fight' ? turnStart : null, rewound }); };
 
 // ---------- text
-const fmt = s => s.replace(/\{([^}]+)\}/g, (m, w) => `<b>${w}</b>`);
-// Keywords that stay red in card text but get no reminder in tooltips.
+const fmt = s => s.replace(/\{([^}]+)\}/g, (m, w) => { const k = keyOf(w.split(' ')[0]); return `<b${k ? ` data-key="${k}"` : ''}>${w}</b>`; });
+// Keywords left out of the tooltip that covers a whole card. Pointing at the word itself still explains them.
 const NOTIP = new Set(['push', 'pull']);
 function keysIn(s) {
   const out = [];
@@ -34,12 +34,23 @@ function keysIn(s) {
   return out;
 }
 const keyTip = ks => ks.map(k => `<div><h4>${UT.KEY[k][0]}</h4>${UT.KEY[k][1]}</div>`).join('');
-// Keywords in plain text about a unit become buttons: hover or tap one to read what it means.
+// Every keyword on screen carries data-key: hover or tap one to read what it means. kw finds them in plain text and
+// makes them buttons; kwIn does the same for text that may itself sit inside a button, which can't hold another.
 const UKEY = { floats: ['Floats', 'Flies over everything and can\'t be swept away by water.'], armoured: ['Armoured', 'Attacks do less damage to it. Collisions and fire get through.'], stunned: ['Stunned', 'Skips its attack this turn.'] };
-const keyOf = w => { w = w.toLowerCase(); const k = UT.KEYALIAS[w] || w; return NOTIP.has(k) ? null : UT.KEY[k] ? k : UKEY[w] ? w : null; };
-const kw = s => { const seen = {}; return s.replace(/[A-Za-z]+/g, w => { const k = keyOf(w); if (!k || seen[k]) return w; seen[k] = 1; return `<button class="kw" data-key="${k}">${w}</button>`; }); };
-const showKey = e => { const [t, d] = UKEY[e.dataset.key] || UT.KEY[e.dataset.key]; showTip(`<div><h4>${t}</h4>${d}</div>`, e.getBoundingClientRect()); };
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-key]'); if (b) showKey(b); });
+const keyOf = w => { w = w.toLowerCase(); const k = UT.KEYALIAS[w] || w; return UKEY[w] ? w : UT.KEY[k] || UKEY[k] ? k : null; };
+const mark = (s, tag) => s.replace(/[{}]/g, '').replace(/[A-Za-z]+/g, w => { const k = keyOf(w); return k ? `<${tag} class="kw" data-key="${k}">${w}</${tag}>` : w; });
+const kw = s => mark(s, 'button'), kwIn = s => mark(s, 'u');
+const relicTip = r => { const s = RELICS[r].d, ks = [...new Set((s.match(/[A-Za-z]+/g) || []).map(keyOf))].filter(k => UT.KEY[k] && !NOTIP.has(k) && k !== 'beacon'); return `<div><h4>${RELICS[r].n}</h4>${s}</div>${keyTip(ks)}`; };
+const showKey = e => { const [t, d] = UKEY[e.dataset.key] || UT.KEY[e.dataset.key]; const cd = !touch && e.closest('.card'); showTip(`<div><h4>${t}</h4>${d}</div>`, (cd || e).getBoundingClientRect(), !!cd); };
+let touch = false;   // was the last press a finger?
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-key]'); if (!b || b.closest('#hand')) return;   // cards in hand: see pointerup
+  // inside something that does its own thing when pressed (a reward, a shop item, a choice): a finger on the word
+  // explains it instead, and a mouse, which has already read it by hovering, goes through
+  const p = b.closest('.card,button:not(.kw)');
+  if (p && p.onclick) { if (!touch) return; e.stopPropagation(); e.preventDefault(); }
+  showKey(b);
+}, true);
 const cardText = c => CARDS[c.id].d(UT.val(c), c.up);
 
 function cardEl(c, o) {
@@ -74,7 +85,7 @@ document.addEventListener('pointerover', e => {
   const t = e.target.closest && e.target.closest('[data-tip],[data-relic],[data-bottle],[data-card],[data-key]');
   if (!t) return hideTip();
   if (t.dataset.key) return showKey(t);
-  if (t.dataset.relic) return showTip(`<div><h4>${RELICS[t.dataset.relic].n}</h4>${RELICS[t.dataset.relic].d}</div>`, t.getBoundingClientRect());
+  if (t.dataset.relic) return showTip(relicTip(t.dataset.relic), t.getBoundingClientRect());
   if (t.dataset.bottle) { const b = BOTTLES[t.dataset.bottle]; return showTip(`<div><h4>${b.n}</h4>${fmt(b.d)}</div>${keyTip(keysIn(b.d))}`, t.getBoundingClientRect()); }
   if (t.dataset.card) {
     const ks = keysIn(CARDS[t.dataset.card].d(UT.val({ id: t.dataset.card, up: +t.dataset.up }), +t.dataset.up));
@@ -84,7 +95,7 @@ document.addEventListener('pointerover', e => {
   if (TIPS[t.dataset.tip] && R) showTip(TIPS[t.dataset.tip](), t.getBoundingClientRect());
 });
 document.addEventListener('pointerdown', ev => {
-  SND.wake(); if (!tip.hidden) hideTip();
+  SND.wake(); touch = ev.pointerType === 'touch'; if (!tip.hidden) hideTip();
   // any press outside the enemy card closes it; pressing the same enemy again leaves it closed
   if (!(ev.target.closest && ev.target.closest('#foe'))) { foeWas = foeId; closeFoe(); }
   if (ev.pointerType === 'touch' && !drag && C && R && R.scr.k === 'fight' && !busy) hover(null);
@@ -185,10 +196,10 @@ function sidebar() {
   let rows = '', chips = '';
   if (node.bounty) {
     const b = UT.BOUNTY[node.bounty], [a, z] = b.f(C), done = a >= z && !b.end, miss = b.end && !a;
-    rows += `<div class="row${done ? ' done' : ''}"><img src="${prizeIcon(node.prize)}" alt=""><span><b>${b.d}</b><br>${done ? 'Done' : b.end ? (miss ? 'Missed' : 'Bounty') : `${Math.min(a, z)} of ${z}`}</span></div>`;
+    rows += `<div class="row${done ? ' done' : ''}"><img src="${prizeIcon(node.prize)}" alt=""><span><b>${kwIn(b.d)}</b><br>${done ? 'Done' : b.end ? (miss ? 'Missed' : 'Bounty') : `${Math.min(a, z)} of ${z}`}</span></div>`;
     chips += `<span class="gi${done ? ' done' : ''}"><img src="${prizeIcon(node.prize)}" alt=""><i>${done ? '✓' : miss ? '✗' : b.end ? '' : `${Math.min(a, z)}/${z}`}</i></span>`;
   }
-  if (C.weather) { rows += `<div class="row"><img src="${img('m', C.weather)}" alt=""><span><b>${UT.WEATHER[C.weather][0]}</b><br>${UT.WEATHER[C.weather][1]}</span></div>`; chips += `<span class="gi"><img src="${img('m', C.weather)}" alt=""></span>`; }
+  if (C.weather) { rows += `<div class="row"><img src="${img('m', C.weather)}" alt=""><span><b>${UT.WEATHER[C.weather][0]}</b><br>${kwIn(UT.WEATHER[C.weather][1])}</span></div>`; chips += `<span class="gi"><img src="${img('m', C.weather)}" alt=""></span>`; }
   else if (C.env && C.env.rise) { rows += `<div class="row"><img src="${img('m', 'tide')}" alt=""><span><b>Rising tide</b><br>Marked tiles go under when you end your turn.</span></div>`; chips += `<span class="gi"><img src="${img('m', 'tide')}" alt=""></span>`; }
   const open = !!meta.seen.goalOpen, G = $('#goal');
   G.classList.toggle('open', open);
@@ -287,7 +298,7 @@ function grab(ev, c) {
   if (ev.button) return;
   ev.preventDefault(); ev.stopPropagation(); SND.wake(); hideTip();
   if (busy) { B.rush(true); return; }
-  drag = { c, x: ev.clientX, y: ev.clientY, was: sel && sel.uid === c.uid, moved: false, id: ev.pointerId };
+  drag = { c, x: ev.clientX, y: ev.clientY, was: sel && sel.uid === c.uid, key: ev.target.closest && ev.target.closest('[data-key]'), moved: false, id: ev.pointerId };
 }
 addEventListener('pointermove', ev => {
   if (!drag || ev.pointerId !== drag.id) return;
@@ -297,7 +308,12 @@ addEventListener('pointermove', ev => {
 addEventListener('pointerup', ev => {
   if (!drag || ev.pointerId !== drag.id) return;
   const d = drag; drag = null;
-  if (!d.moved) { press(d.c); return; }
+  if (!d.moved) {
+    const r = d.key && d.key.getBoundingClientRect(); press(d.c);
+    // pressing a keyword picks the card as usual and says what the word means
+    if (r && sel && sel.uid === d.c.uid && !busy) { const [t, x] = UKEY[d.key.dataset.key] || UT.KEY[d.key.dataset.key]; showTip(`<div><h4>${t}</h4>${x}</div>`, { left: r.left, width: r.width, top: Math.min(r.top, ...[...hand.children].filter(e => e.classList.contains('sel')).map(e => e.getBoundingClientRect().top - 8)), bottom: innerHeight }); }
+    return;
+  }
   const onHand = ev.clientY > innerHeight - (innerWidth >= 1000 ? 120 : 100);
   const t = onHand ? null : resolve(ev.clientX, ev.clientY);
   if (t) commit(t); else if (sel) { select(sel); }
@@ -454,7 +470,7 @@ function unitInfo(u, d0) {
   let h = `${u ? `<span class="hp${foe ? '' : ' w'}">${u.hp}/${u.max}</span>` : ''}<h3>${d.n}</h3>`;
   if (d.t) h += `<p><em>${d.t}.</em> ${kw(d.d)}</p><p>Walks ${u && C ? UT.moveOf(C, u) : d.mv}.${u && UT.sunk(C, u) ? ' Standing in water: no Attacks from here.' : ''}</p>`;
   else h += `<p>${kw(d.d)}</p>`;
-  if (foe && u.intent && !u.stun && u.intent.ult) h += `<p><em>${d.ult.n}</em> this turn. ${d.ult.d}</p>`;
+  if (foe && u.intent && !u.stun && u.intent.ult) h += `<p><em>${d.ult.n}</em> this turn. ${kw(d.ult.d)}</p>`;
   else if (foe && u.intent && !u.stun && u.intent.d) h += `<p><em>${u.intent.d} damage</em> this turn.</p>`;
   if (st.length) h += `<p>${st.map(kw).join(', ')}</p>`;
   return h;
@@ -474,21 +490,21 @@ const ATK = {
 function foeCard(u) {
   const d = UT.E[u.type], row = (l, t) => `<p><em>${l}:</em> ${t}</p>`, it = u.intent;
   let h = `<span class="hp">${u.hp}/${u.max}</span><h4>${d.n}</h4><p>${kw(d.d)}</p>`;
-  if (u.stun) h += row('This turn', 'stunned, so it won\'t attack.');
-  else if (it && it.ult) h += row('This turn', `<b>${d.ult.n}.</b> ${d.ult.d}`);
+  if (u.stun) h += row('This turn', kw('stunned, so it won\'t attack.'));
+  else if (it && it.ult) h += row('This turn', `<b>${d.ult.n}.</b> ${kw(d.ult.d)}`);
   else if (it && ATK[it.k]) {
     const dmg = it.d && it.k !== 'egg' ? `${it.d} damage` : '';
     // monsters with one attack already have it described above; the rest say which one is coming
-    if (!d.atk) h += row('This turn', `${ATK[it.k](it)}${dmg ? ` for ${dmg}` : ''}.`);
+    if (!d.atk) h += row('This turn', `${kw(ATK[it.k](it))}${dmg ? ` for ${dmg}` : ''}.`);
     else if (dmg) h += row('This turn', `${dmg}.`);
   }
-  if (d.ult && !(it && it.ult)) { const n = UT.ultIn(C) || 4; h += row('Ultimate', `<b>${d.ult.n}</b>, in ${n} turn${n === 1 ? '' : 's'}. ${d.ult.d}`); }
+  if (d.ult && !(it && it.ult)) { const n = UT.ultIn(C) || 4; h += row('Ultimate', `<b>${d.ult.n}</b>, in ${n} turn${n === 1 ? '' : 's'}. ${kw(d.ult.d)}`); }
   h += row('Moves', d.mv ? `${tiles(d.mv)}${d.leap ? ', over anything' : ''}.` : 'never on its own.');
-  if (u.heavy) h += row('Heavy', UT.KEY.heavy[1]);
+  if (u.heavy) h += row('Heavy', kw(UT.KEY.heavy[1]));
   if (u.fly) h += row('Floats', 'can\'t be swept away by water.');
-  if (UT.amph(u)) h += row('Amphibious', UT.KEY.amphibious[1]);
-  if (u.armor) h += row('Armour', `attacks do ${u.armor} less. Collisions and fire get through.`);
-  for (const [k, l] of [['shield', 'Bubbled'], ['burn', 'Burning'], ['crack', 'Cracked']]) if (u[k]) h += row(l, UT.KEY[UT.KEYALIAS[l.toLowerCase()] || k][1]);
+  if (UT.amph(u)) h += row('Amphibious', kw(UT.KEY.amphibious[1]));
+  if (u.armor) h += row('Armour', kw(`attacks do ${u.armor} less. Collisions and fire get through.`));
+  for (const [k, l] of [['shield', 'Bubbled'], ['burn', 'Burning'], ['crack', 'Cracked']]) if (u[k]) h += row(l, kw(UT.KEY[UT.KEYALIAS[l.toLowerCase()] || k][1]));
   return h;
 }
 function openFoe(u) {
@@ -509,7 +525,7 @@ function turnList() {
   const e = C.env, last = !C.boss && C.turn >= C.limit, name = u => (UT.W[u.type] || UT.E[u.type] || UT.O[u.type]).n, L = [];
   const step = (t, now, none) => L.push(`<li${now ? '' : ' class="none"'}><b>${t}</b>${now || none ? `<span>${now || none}</span>` : ''}</li>`);
   step('Fire', burn.map(name).join(', '));
-  if (e) step(e.rise ? 'Rising tide' : UT.WEATHER[e.k][0], e.k === 'lightning' ? 'Strikes the marked tiles for 3.' : e.k === 'gale' ? 'Wind pushes everything 1 tile.' : 'The marked tiles fall into the sea.');
+  if (e) step(e.rise ? 'Rising tide' : UT.WEATHER[e.k][0], e.k === 'lightning' ? 'Strikes the marked tiles for 3.' : e.k === 'gale' ? kw('Wind pushes everything 1 tile.') : 'The marked tiles fall into the sea.');
   step('Enemies act', acts.length && acts.map((m, i) => `<i>${i + 1}</i> ${name(m)}${m.intent.ult ? `: ${UT.E[m.type].ult.n}` : ''}`).join('<br>'), 'No enemy has an action.');
   step('Enemies emerge', C.spawns.map(q => UT.E[q.type].n).join(', '));
   if (C.under && C.under.length) step('Back from underground', `${C.under.map(name).join(', ')}: comes up where it can strike the most divers and houses.`);
@@ -535,9 +551,9 @@ function inspectAt(p) {
   if (!t || pin !== null) return inspect(null);   // tiles don't take the box from a chosen diver
   const i = ix(t[0], t[1]), T = C.T[i], s = C.spawns.find(q => q.x === t[0] && q.y === t[1]);
   if (s) return inspect(`<h3>Burrow</h3><p>${/^[AEIOU]/.test(UT.E[s.type].n) ? 'An' : 'A'} <em>${UT.E[s.type].n}</em> comes up when you end your turn. Stand something on it to stop it, for 1 damage.</p>`);
-  if (T === UT.HOUSE) { const lm = C.bld && (C.bld.tiles || [C.bld.i]).includes(i) && UT.BLD[C.bld.id]; return inspect(`<span class="hp w">${C.H[i]}</span><h3>${lm ? lm.n : C.H[i] > 1 ? 'Boarding house' : 'Cottage'}</h3><p>Every point of damage dims the Beacon by ${UT.bldPer(C, i)}.${lm ? ' Keep it standing for the bounty.' : ''}${C.SH[i] ? ' <em>Bubbled.</em>' : ''}</p>`); }
-  if (C.F[i]) return inspect('<h3>Fire</h3><p>Anything that stops here starts to burn.</p>');
-  if (T === UT.WATER) return inspect('<h3>Deep water</h3><p>Monsters pushed in are <em>swept away</em>. Divers can stand here but not attack. <em>Amphibious</em> units are safe here and can attack.</p>');
+  if (T === UT.HOUSE) { const lm = C.bld && (C.bld.tiles || [C.bld.i]).includes(i) && UT.BLD[C.bld.id]; return inspect(`<span class="hp w">${C.H[i]}</span><h3>${lm ? lm.n : C.H[i] > 1 ? 'Boarding house' : 'Cottage'}</h3><p>Every point of damage dims the ${kw('Beacon')} by ${UT.bldPer(C, i)}.${lm ? ' Keep it standing for the bounty.' : ''}${C.SH[i] ? ` ${kw('Bubbled.')}` : ''}</p>`); }
+  if (C.F[i]) return inspect(`<h3>Fire</h3><p>${kw('Anything that stops here starts to burn.')}</p>`);
+  if (T === UT.WATER) return inspect('<h3>Deep water</h3><p>' + kw('Monsters pushed in are swept away. Divers can stand here but not attack. Amphibious units are safe here and can attack.') + '</p>');
   if (T === UT.ROCK) return inspect(`<span class="hp w">${C.H[i]}</span><h3>Rock</h3><p>Blocks the way. Good for running monsters into.</p>`);
   if (T === UT.REEDS) return inspect('<h3>Dry reeds</h3><p>Catch fire when anything here is hit.</p>');
   inspect(null);
@@ -548,12 +564,12 @@ const STEPS = [
   ['look', () => 'Monsters show their attacks <b>before</b> they happen. Red tiles get hit when you end your turn. Your job is to keep the houses standing.', () => false, 'Got it'],
   ['move', () => 'Each diver walks once a turn. Pick one, then tap a pale tile.', () => UT.wardens(C).some(w => w.moved)],
   ['card', () => 'Now pick a card. <b>Any diver can play any card</b>, so where you stand decides what it can do.', () => !!sel || C.st.cards > 0],
-  ['aim', () => 'Hold over a yellow tile to see exactly what will happen. Attacks move with the monster, so a <b>push</b> makes it miss. Or hit its friend.', () => C.st.cards > 0],
+  ['aim', () => 'Hold over a yellow tile to see exactly what will happen. Attacks move with the monster, so a ' + kwIn('push') + ' makes it miss. Or hit its friend.', () => C.st.cards > 0],
   ['cast', () => 'Red tiles and blinking health show how the turn will end. When it looks good, end the turn.', () => !!meta.seen.ended],
   ['clear', () => 'Last thing: monsters shoved into the <b>sea</b> are gone, however tough. More keep coming until the last turn, so <b>hold out</b>.', () => false, 'Right']
 ];
 function coach() { const e = $('#coach'), was = e.offsetHeight; coachStep(e); if (innerWidth < 1000 && e.offsetHeight !== was) layout(); }
-const bottleInfo = id => { const b = BOTTLES[id]; return fmt(b.d) + keysIn(b.d).map(k => ` <small><b>${UT.KEY[k][0]}:</b> ${UT.KEY[k][1]}</small>`).join(''); };
+const bottleInfo = id => { const b = BOTTLES[id]; return kwIn(b.d) + keysIn(b.d).map(k => ` <small><b>${UT.KEY[k][0]}:</b> ${UT.KEY[k][1]}</small>`).join(''); };
 // A picked bottle says what it does here, and is only used once you confirm or choose a target.
 function brew(e) {
   const id = R.bottles[selBottle], glob = isGlob(), can = UT.wardens(C).some(u => UT.targets(C, u, curTg()).length);
@@ -616,7 +632,7 @@ function showCards(title, list, sub, pick, relics) {
   }
   if (!list.length) items.push(el('sub', 'Nothing here.'));
   const b = el('btn', pick ? 'Back' : 'Close', 'button'); b.onclick = () => { over.hidden = true; hideTip(); snd('ui'); };
-  (relics || []).forEach((q, i) => { if (!i) { const h = brk(); h.dataset.page = 1; items.push(h); } items.push(el('loot', `<img src="${img('r', q)}" alt=""><div><b>${RELICS[q].n}</b><span>${RELICS[q].d}</span></div>`)); });
+  (relics || []).forEach((q, i) => { if (!i) { const h = brk(); h.dataset.page = 1; items.push(h); } items.push(el('loot', `<img src="${img('r', q)}" alt=""><div><b>${RELICS[q].n}</b><span>${kwIn(RELICS[q].d)}</span></div>`)); });
   const pg = pager(over, g, items); s.append(g, pg, b); over.append(s); pg.fit();
 }
 // One card up close, over the list it came from (from: that list's sheet), with a box to tick for its upgraded text.
@@ -626,7 +642,6 @@ function viewCard(c, from) {
   const s = el('sheet cardview'), r = el('row cards big'), b = el('btn', 'Back', 'button');
   const draw = up => {
     const e = cardEl({ id: c.id, up }); r.replaceChildren(e);
-    for (const w of e.querySelectorAll('.tx b')) { const k = keyOf(w.textContent.split(' ')[0]); if (k) w.dataset.key = k; }   // keywords can be pressed here
   };
   draw(c.up ? 1 : 0); s.append(r);
   if (CARDS[c.id].ty !== 'X') {
@@ -700,7 +715,7 @@ function resume(sv) {
 function how() {
   over.hidden = false; over.scrollTop = 0;
   const I = [['m', 'fight', 'Read the red tiles', 'Monsters show exactly what they will hit. Nothing is random once you can see it, and blinking health shows who gets hurt. The number above each monster is the order they act in.'], ['m', 'beacon', 'Guard the houses', 'Each hit on a house dims the Beacon. It carries over between battles. At 0, the run is over.'], ['m', 'card', 'Any diver, any card', 'Play cards through whoever is best placed. Each diver also walks once a turn and has a talent of their own.'], ['m', 'push', 'Push beats punch', 'Attacks move with the monster. Push it and it misses, or bites its neighbour. Run it into something and both get hurt.'], ['m', 'swept', 'Use the sea', 'A monster pushed into deep water is gone, whatever its health. Floating ones don\'t care.'], ['m', 'map', 'Build a deck', 'Win cards, relics and bottles on the way along three coasts. Hold out until the turn limit, or clear the shore to win early.'], ['m', 'coin', 'Earn coins', 'Finishing a run, completing bounties and ticking off objectives all pay coins. Coins are yours to keep, win or lose, and unlock new crews.'], ['m', 'lock', 'Eight crews', 'Three are ready now. The other five each bring their own divers, talents, relic and starting deck.']];
-  over.innerHTML = ''; const s = el('sheet', '<h1>How to play</h1>'), g = el('how'), items = I.map(i => el('', `<img src="${img(i[0], i[1])}" alt=""><span><b>${i[2]}</b>${i[3]}</span>`));
+  over.innerHTML = ''; const s = el('sheet', '<h1>How to play</h1>'), g = el('how'), items = I.map(i => el('', `<img src="${img(i[0], i[1])}" alt=""><span><b>${i[2]}</b>${kwIn(i[3])}</span>`));
   items.push(el('sub', `Keys: 1 to 9 pick a card, Q W E pick a diver, Space ends the turn, Z undoes, Esc lets go. You can also drag cards onto the shore.`, 'p'));
   const b = el('btn red', 'Close', 'button');
   b.onclick = () => { over.hidden = true; snd('ui'); }; const pg = pager(over, g, items); s.append(g, pg, b); over.append(s); pg.fit();
@@ -759,9 +774,9 @@ function crewSelect() {
     }
     const c = UT.CREWS.find(q => q.id === crewPick), own = UT.hasCrew(meta, c.id), n = {};
     for (const id of c.deck) n[id] = (n[id] || 0) + 1;
-    about.innerHTML = `<h2>${c.n}</h2><p>${c.d} <b>${c.lv}.</b></p><div class="rl"><img src="${img('r', c.relic)}" alt=""><span><b>${RELICS[c.relic].n}.</b> ${RELICS[c.relic].d}</span></div>`; ws.innerHTML = '';
+    about.innerHTML = `<h2>${c.n}</h2><p>${c.d} <b>${c.lv}.</b></p><div class="rl"><img src="${img('r', c.relic)}" alt=""><span><b>${RELICS[c.relic].n}.</b> ${kwIn(RELICS[c.relic].d)}</span></div>`; ws.innerHTML = '';
     about.append(el('dk', `Starts with ${Object.keys(n).map(id => `${n[id]} ${CARDS[id].n}`).join(', ')}.`));
-    for (const w of c.w) { const W = UT.W[w], r = el('wr', `<span><b>${W.n}</b><i>${W.hp} health, moves ${W.mv}${W.fly ? ', flies' : ''}</i>${W.d}</span>`); r.prepend(A.portrait(w, 70, 76, .68, -1)); ws.append(r); }
+    for (const w of c.w) { const W = UT.W[w], r = el('wr', `<span><b>${W.n}</b><i>${W.hp} health, moves ${W.mv}${W.fly ? ', flies' : ''}</i>${kwIn(W.d)}</span>`); r.prepend(A.portrait(w, 70, 76, .68, -1)); ws.append(r); }
     const short = own ? 0 : c.price - meta.coins;
     go.textContent = own ? 'Set out' : short > 0 ? plural(short, 'more coin') : `Unlock for ${c.price} coins`; go.disabled = short > 0; go.className = 'btn ' + (own ? 'red' : 'gold'); if (s.isConnected) pg.fit();
   }
@@ -810,11 +825,11 @@ function objectives() {
   const n = UT.OBJ.filter(o => meta.done[o.id]).length, s = el('sheet', `<h1>Objectives</h1><div class="earnrow">${coinChip(meta.coins)}<span>${n} of ${UT.OBJ.length} done. Finishing a run pays ${UT.COIN.win} coins, plus ${UT.COIN.storm} for each storm level. Every bounty pays ${UT.COIN.bounty}.</span></div>`), g = el('objs'), items = [];
   for (const o of UT.OBJ.slice().sort((a, b) => (meta.done[a.id] || 0) - (meta.done[b.id] || 0))) {
     const [a, z] = o.f(meta.ct), dn = meta.done[o.id];
-    items.push(el('obj' + (dn ? ' done' : ''), `<div><b>${o.n}</b><span>${o.d}</span>${!dn && z > 1 ? `<div class="bar"><i style="width:${a / z * 100}%"></i></div>` : ''}</div><div class="pay">${dn ? `<img src="${img('m', 'tick')}" alt="Done">` : `${coinChip(o.coins)}${z > 1 ? `<small>${a} / ${z}</small>` : ''}`}</div>`));
+    items.push(el('obj' + (dn ? ' done' : ''), `<div><b>${o.n}</b><span>${kwIn(o.d)}</span>${!dn && z > 1 ? `<div class="bar"><i style="width:${a / z * 100}%"></i></div>` : ''}</div><div class="pay">${dn ? `<img src="${img('m', 'tick')}" alt="Done">` : `${coinChip(o.coins)}${z > 1 ? `<small>${a} / ${z}</small>` : ''}`}</div>`));
   }
   const b = el('btn red', 'Close', 'button'); b.onclick = () => { over.hidden = true; snd('ui'); }; const pg = pager(over, g, items); s.append(g, pg, b); over.append(s); pg.fit();
 }
-const doneList = ids => ids.map(id => `<div class="obj new"><div><b>${UT.OBJBY[id].n}</b><span>${UT.OBJBY[id].d}</span></div><div class="pay">${coinChip('+' + UT.OBJBY[id].coins)}</div></div>`).join('');
+const doneList = ids => ids.map(id => `<div class="obj new"><div><b>${UT.OBJBY[id].n}</b><span>${kwIn(UT.OBJBY[id].d)}</span></div><div class="pay">${coinChip('+' + UT.OBJBY[id].coins)}</div></div>`).join('');
 
 // ---------- the chart
 const KN = { fight: 'Landing', elite: 'Something big', event: 'Unmarked', shop: 'Chandler', rest: 'Drydock', chest: 'Salvage', boss: '' };
@@ -849,7 +864,7 @@ function map(peek) {
   const info = el(''); info.id = 'nodeinfo';
   const tell = n => {
     const b = n.bounty && UT.BOUNTY[n.bounty];
-    info.innerHTML = `<h3>${n.k === 'boss' ? UT.E[UT.ACTS[R.act].boss].n : n.k === 'elite' ? UT.E[n.enc.start[0]].n : KN[n.k]}</h3><div>${KD[n.k]}</div>${b ? `<div class="li"><img src="${prizeIcon(n.prize)}" alt=""><span><b>Bounty:</b> ${b.d.toLowerCase()} for ${prizeText(n.prize)}.</span></div>` : ''}${n.enc && n.enc.weather ? `<div class="li"><img src="${img('m', n.enc.weather)}" alt=""><span><b>${UT.WEATHER[n.enc.weather][0]}.</b> ${UT.WEATHER[n.enc.weather][1]}</span></div>` : ''}`;
+    info.innerHTML = `<h3>${n.k === 'boss' ? UT.E[UT.ACTS[R.act].boss].n : n.k === 'elite' ? UT.E[n.enc.start[0]].n : KN[n.k]}</h3><div>${kwIn(KD[n.k])}</div>${b ? `<div class="li"><img src="${prizeIcon(n.prize)}" alt=""><span><b>Bounty:</b> ${kwIn(b.d.toLowerCase())} for ${kwIn(prizeText(n.prize))}.</span></div>` : ''}${n.enc && n.enc.weather ? `<div class="li"><img src="${img('m', n.enc.weather)}" alt=""><span><b>${UT.WEATHER[n.enc.weather][0]}.</b> ${kwIn(UT.WEATHER[n.enc.weather][1])}</span></div>` : ''}`;
   };
   let picked = null;
   const put = n => {
@@ -892,18 +907,18 @@ function reward(at) {
   const took = fx => { over.hidden = true; hideTip(); snd(fx); save(); reward(pg.at()); };
   const takeRelic = () => { rw.relicOpen = false; UT.addRelic(R, rw.relic); };
   if (!rw.fled) row(img('m', 'pearl'), `${rw.pearls} pearls`, 'Already in your purse.');
-  if (rw.relic) row(img('r', rw.relic), RELICS[rw.relic].n, RELICS[rw.relic].d, rw.relicOpen && (() => { takeRelic(); took('power'); }));
+  if (rw.relic) row(img('r', rw.relic), RELICS[rw.relic].n, kwIn(RELICS[rw.relic].d), rw.relicOpen && (() => { takeRelic(); took('power'); }));
   if (rw.choose) {
-    if (rw.chosen) row(img('r', rw.chosen), RELICS[rw.chosen].n, RELICS[rw.chosen].d);
+    if (rw.chosen) row(img('r', rw.chosen), RELICS[rw.chosen].n, kwIn(RELICS[rw.chosen].d));
     else row(img('m', 'chest'), 'Relic', `Choose 1 of ${rw.choose.length}.`, () => {
       const g = el('row');
-      for (const id of rw.choose) { const b = el('loot', `<img src="${img('r', id)}" alt=""><div><b>${RELICS[id].n}</b><span>${RELICS[id].d}</span></div>`, 'button'); b.onclick = () => { rw.chosen = id; UT.addRelic(R, id); took('power'); }; g.append(b); }
+      for (const id of rw.choose) { const b = el('loot', `<img src="${img('r', id)}" alt=""><div><b>${RELICS[id].n}</b><span>${kwIn(RELICS[id].d)}</span></div>`, 'button'); b.onclick = () => { rw.chosen = id; UT.addRelic(R, id); took('power'); }; g.append(b); }
       pickOver('Choose a relic', 'Take one of these with you.', g);
     });
   }
   if (rw.bottle) {
     const full = rw.bottleOpen && R.bottles.length >= R.slots;
-    row(img('b', rw.bottle), BOTTLES[rw.bottle].n, full ? 'Your rack is full. Pour one away to take it.' : fmt(BOTTLES[rw.bottle].d), rw.bottleOpen && (() => { if (!UT.giveBottle(R, R, rw.bottle)) { snd('no'); return; } rw.bottleOpen = false; took('pick'); }));
+    row(img('b', rw.bottle), BOTTLES[rw.bottle].n, full ? 'Your rack is full. Pour one away to take it.' : kwIn(BOTTLES[rw.bottle].d), rw.bottleOpen && (() => { if (!UT.giveBottle(R, R, rw.bottle)) { snd('no'); return; } rw.bottleOpen = false; took('pick'); }));
   }
   if (rw.cardDone) { if (rw.got) row(img('m', 'card'), CARDS[rw.got.id].n + (rw.got.up ? '+' : ''), 'Added to your deck.'); }
   else row(img('m', 'card'), 'Card reward', `Choose 1 of ${rw.cards.length} cards.`, () => {
@@ -946,7 +961,7 @@ function shop(at) {
   const tag = w => `<div class="price${R.pearls < w.p ? ' no' : w.sale ? ' sale' : ''}"><img src="${img('m', 'pearl')}" alt="">${w.p}${w.sale ? ' Sale!' : ''}</div>`;
   const g = el('cards'), items = []; for (const w of s.cards) { const q = el('ware' + (w.gone ? ' gone' : '')); const e = cardEl(w); e.onclick = () => buy(w, () => { UT.addCard(R, w.id, w.up); }); q.append(e); q.insertAdjacentHTML('beforeend', tag(w)); items.push(q); }
   items.push(brk());
-  const item = (w, kind, d, f) => { const e = el('loot', `<img src="${img(kind, w.id)}" alt=""><div><b>${d.n}</b><span>${fmt(d.d)}</span></div>${tag(w)}`, 'button'); e.disabled = !!w.gone; if (w.gone) e.style.visibility = 'hidden'; e.onclick = () => buy(w, f); return e; };
+  const item = (w, kind, d, f) => { const e = el('loot', `<img src="${img(kind, w.id)}" alt=""><div><b>${d.n}</b><span>${kwIn(d.d)}</span></div>${tag(w)}`, 'button'); e.disabled = !!w.gone; if (w.gone) e.style.visibility = 'hidden'; e.onclick = () => buy(w, f); return e; };
   for (const w of s.relics) items.push(item(w, 'r', RELICS[w.id], () => { UT.addRelic(R, w.id); }));
   items.push(brk());
   for (const w of s.bottles) items.push(item(w, 'b', BOTTLES[w.id], () => UT.giveBottle(R, R, w.id) ? true : (nudge('Your rack is full'), false)));
@@ -962,7 +977,7 @@ function scene(title, text, sprites, opts) {
   openScreen('dim'); B.clear();
   const s = el('scene', `<div class="pic"></div><div class="bd"><h1>${title}</h1><p>${text}</p><div class="opts"></div></div>`), o = s.querySelector('.opts'), p = s.querySelector('.pic');
   for (const t of sprites) p.append(typeof t === 'string' ? A.portrait(t, 150, 178, 1.3, -14) : t);
-  for (const [l, h, f, off] of opts) { const b = el('opt', `<b>${l}</b>${h ? `<span>${h}</span>` : ''}`, 'button'); b.disabled = !!off; b.onclick = () => { snd('ui'); f(); }; o.append(b); }
+  for (const [l, h, f, off] of opts) { const b = el('opt', `<b>${l}</b>${h ? `<span>${kwIn(h)}</span>` : ''}`, 'button'); b.disabled = !!off; b.onclick = () => { snd('ui'); f(); }; o.append(b); }
   scr.append(s); fitScene();
 }
 // The picture gives up its height, as far as it takes, so that a scene fits the screen.
@@ -984,7 +999,7 @@ function rest() {
 }
 function chest() {
   const r = RELICS[R.scr.id];
-  scene(r.n, `Wedged in the rocks, half full of sand. ${r.d}`, [pic('m', 'chest'), pic('r', R.scr.id)], [['Take it', '', () => { snd('power'); map(); }]]); snd('chest');
+  scene(r.n, `Wedged in the rocks, half full of sand. ${kwIn(r.d)}`, [pic('m', 'chest'), pic('r', R.scr.id)], [['Take it', '', () => { snd('power'); map(); }]]); snd('chest');
 }
 const EPIC = { diver: ['lineman'], tollgirl: ['fry', 'buoy'], wreck: ['barrel', 'buoy', 'barrel'], bellbuoy: ['buoy'], kiln: ['stoker'], gulls: [], twin: ['keeper', 'keeper'], widow: ['harpooner'], bargain: ['conch'], smugglers: ['barrel', 'barrel', 'barrel'] };
 // Cards before and after, side by side.

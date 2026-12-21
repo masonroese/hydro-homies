@@ -20,7 +20,7 @@ UT.KEY = {
   beacon: ['Beacon', 'Your life. Every point of damage to a house dims it by 1. At 0 the coast goes dark and the run ends.'],
   heavy: ['Heavy', 'Can\'t be moved, and pushes don\'t hurt it. Pushing something else into it does.']
 };
-UT.KEYALIAS = { pushes: 'push', pushed: 'push', collisions: 'collision', shocks: 'shock', burning: 'burn', ignites: 'ignite', bubbles: 'bubble', bubbled: 'bubble', pulls: 'pull' };
+UT.KEYALIAS = { pushes: 'push', pushed: 'push', collisions: 'collision', shocks: 'shock', burning: 'burn', ignites: 'ignite', bubbles: 'bubble', bubbled: 'bubble', pulls: 'pull', pulled: 'pull', stuns: 'stun', cracks: 'crack', cracked: 'crack', burns: 'burn', ignited: 'ignite', lobs: 'lob', lobbed: 'lob', flies: 'floats', floating: 'floats' };
 
 // ---------- divers
 UT.W = {

@@ -84,6 +84,10 @@ p{margin:0}
 #inspect em{font-style:normal;color:var(--gold)}
 .kw{font-weight:700;color:var(--gold);text-decoration:underline dotted;text-underline-offset:3px;touch-action:manipulation}
 .kw:hover{color:#fffbe0}
+#coach .kw,.opt .kw{color:#a32a1c}#coach .kw:hover,.opt .kw:hover{color:#5f130a}
+/* a finger needs more room than the word itself */
+[data-key]{position:relative;cursor:help}[data-key]:after{content:'';position:absolute;inset:-6px -4px}
+.card .tx b[data-key]:hover{text-decoration:underline;text-underline-offset:2px}
 #crew{position:fixed;left:14px;bottom:176px;display:grid;gap:7px;z-index:9}
 .war{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;width:172px;height:60px;background:rgba(10,36,42,.9);border:2.5px solid var(--ink);border-radius:9px;text-align:left;padding:0 8px 0 2px;overflow:hidden;transition:transform .12s,background .12s}
 .war:hover{background:var(--panel2)}

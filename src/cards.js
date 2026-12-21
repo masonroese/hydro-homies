@@ -142,7 +142,7 @@ ringfire: { n: 'Ring of Fire', a: 'ember', ty: 'A', r: 'u', c: 1, tg: SELF, v: [
   d: v => `${v[0] ? `Deal ${v[0]} to` : '{Ignite}'} everything beside you${v[0] ? ', {ignite} it' : ''} and {push} it away ${v[1]}.`,
   f: K => { ring(K, (x, y, dx, dy) => { const q = at(K.C, x, y); if (K.v[0]) H.atk(K, x, y, K.v[0]); if (!q || q.side !== 'w') UT.ignite(K.C, x, y); H.push(K, q, dx, dy, K.v[1]); }); } },
 detonate: { n: 'Backdraft', a: 'ember', ty: 'A', r: 'u', c: 1, tg: SELF, v: [2], vu: [3],
-  d: v => `Every {burning} monster takes ${v[0]} and stops burning.`,
+  d: v => `Every {burning} monster takes ${v[0]} and stops {burning}.`,
   f: K => { for (const q of foes(K.C)) if (q.burn && !q.dead) { UT.ev(K.C, 'boom', { x: q.x, y: q.y, n: 1 }); H.atk(K, q.x, q.y, K.v[0]); q.burn = 0; } } },
 furnace: { n: 'Stoke the Boiler', a: 'ember', ty: 'S', r: 'u', c: 0, tg: SELF, v: [0], vu: [1], x: 1,
   d: v => `Gain 1 energy for each {burning} monster.${v[0] ? ' Draw 1.' : ''} {Spent}.`, f: K => { K.C.energy += foes(K.C).filter(q => q.burn).length; if (K.v[0]) UT.drawCards(K.C, K.v[0]); } },
