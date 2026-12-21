@@ -65,7 +65,7 @@ function cardEl(c, o) {
 // ---------- tooltips
 const TIPS = {
   beacon: () => `<div><h4>Beacon ${R.beacon} of ${R.maxBeacon}</h4>${UT.KEY.beacon[1]} A battle where no house is touched restores 1.</div>`,
-  pearls: () => '<div><h4>Pearls</h4>Spend them with the chandler.</div>',
+  pearls: () => '<div><h4>Pearls</h4>Spend them at the shop.</div>',
   deck: () => '<div><h4>Your deck (D)</h4></div>', map: () => '<div><h4>Chart (M)</h4></div>', menu: () => '<div><h4>Menu</h4></div>',
   energy: () => '<div><h4>Energy</h4>Cards cost energy. It refills every turn.</div>',
   draw: () => '<div><h4>Draw pile</h4>Tap to look. The order is hidden.</div>', discard: () => '<div><h4>Discard pile</h4>Shuffled back in when the draw pile runs out.</div>',
@@ -699,7 +699,7 @@ function devMode() {
     };
     go(UT.E[a.boss].n, 'Boss', 'boss', a.boss);
     for (const id of UT.ELITES[act]) go(UT.E[id].n, 'Elite', 'elite', id);
-    go('The Chandler', 'Shop', 'shop');
+    go('The Shop', 'Shop', 'shop');
     const q = el('devact'); q.append(el('', `Coast ${act + 1}: ${a.n}`, 'h2'), g); items.push(q);
   });
   const bk = el('btn ghost', 'Back', 'button'); bk.onclick = () => { snd('ui'); title(); };
@@ -734,7 +734,7 @@ function settings() {
   // CC-BY 4.0 asks for this credit wherever the sounds ship
   s.append(el('sub', 'Sound effects: “Pirate Pack Vol 1” by JC Sounds, <a href="https://opengameart.org/content/jc-sounds-pirate-pack-vol-1" target="_blank" rel="noopener">OpenGameArt</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; converted to mono. '
     + 'Battle music from OpenGameArt: “Arex’s Beat” by Varon Kein, “Gang$tazz” by Alexandr Zhelanov, “New Hip Hop Beat” and “Lazy Saturday” by vandalorum (CC BY 4.0); “Trappist” by axtoncrolley, “Planet Man” by p0ss (CC BY 3.0); re-encoded and levelled. '
-    + 'Shore sounds: waves by jasinski and gulls by Rango Mango (CC0).'));
+    + 'Shore sounds: waves by jasinski and gulls by Rango Mango (CC0). More effects by bart, rubberduck and faxcorp (CC0).'));
   over.append(s);
 }
 function applySet() { const S = meta.set; SND.setOn(S.sound); SND.setMusic(S.music); B.speed = S.speed; B.calm = S.calm; }
@@ -832,7 +832,7 @@ function objectives() {
 const doneList = ids => ids.map(id => `<div class="obj new"><div><b>${UT.OBJBY[id].n}</b><span>${kwIn(UT.OBJBY[id].d)}</span></div><div class="pay">${coinChip('+' + UT.OBJBY[id].coins)}</div></div>`).join('');
 
 // ---------- the chart
-const KN = { fight: 'Landing', elite: 'Something big', event: 'Unmarked', shop: 'Chandler', rest: 'Drydock', chest: 'Salvage', boss: '' };
+const KN = { fight: 'Landing', elite: 'Something big', event: 'Unmarked', shop: 'Shop', rest: 'Drydock', chest: 'Salvage', boss: '' };
 const KD = { fight: 'Monsters coming ashore. Win pearls and a card.', elite: 'A hard fight. Kill it to win a relic too. If it outlasts the battle, you get nothing.', event: 'Could be anything.', shop: 'Cards, relics, bottles, and someone to take cards away.', rest: 'Mend the Beacon or upgrade a card.', chest: 'A relic, just sitting there.', boss: 'The end of this coast. It has to be killed; there is no waiting it out.' };
 function map(peek) {
   if (!peek) { R.scr = { k: 'map' }; C = null; save(); openScreen('full'); B.clear(); }
@@ -953,10 +953,10 @@ function pickOver(title, sub, body, act) {
   const pg = pager(over, body, [...body.children]); s.append(body, pg, q); over.append(s); pg.fit();
 }
 
-// ---------- chandler
+// ---------- shop
 function shop(at) {
   const s = R.scr.s; openScreen('dim'); B.clear();
-  const sh = el('sheet shop', '<h1>The Chandler</h1><p class="sub">“No refunds, no credit, and don\'t lean on the eel.”</p>');
+  const sh = el('sheet shop', '<h1>The Shop</h1><p class="sub">“No refunds, no credit, and don\'t lean on the eel.”</p>');
   const buy = (w, f) => { if (R.pearls < w.p) { snd('no'); return; } if (f() === false) { snd('no'); return; } R.pearls -= w.p; w.gone = 1; snd('coin'); save(); shop(pg.at()); };
   const tag = w => `<div class="price${R.pearls < w.p ? ' no' : w.sale ? ' sale' : ''}"><img src="${img('m', 'pearl')}" alt="">${w.p}${w.sale ? ' Sale!' : ''}</div>`;
   const g = el('cards'), items = []; for (const w of s.cards) { const q = el('ware' + (w.gone ? ' gone' : '')); const e = cardEl(w); e.onclick = () => buy(w, () => { UT.addCard(R, w.id, w.up); }); q.append(e); q.insertAdjacentHTML('beforeend', tag(w)); items.push(q); }
