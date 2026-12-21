@@ -959,7 +959,11 @@ function shop(at) {
   const sh = el('sheet shop', '<h1>The Shop</h1><p class="sub">“No refunds, no credit, and don\'t lean on the eel.”</p>');
   const buy = (w, f) => { if (R.pearls < w.p) { snd('no'); return; } if (f() === false) { snd('no'); return; } R.pearls -= w.p; w.gone = 1; snd('coin'); save(); shop(pg.at()); };
   const tag = w => `<div class="price${R.pearls < w.p ? ' no' : w.sale ? ' sale' : ''}"><img src="${img('m', 'pearl')}" alt="">${w.p}${w.sale ? ' Sale!' : ''}</div>`;
-  const g = el('cards'), items = []; for (const w of s.cards) { const q = el('ware' + (w.gone ? ' gone' : '')); const e = cardEl(w); e.onclick = () => buy(w, () => { UT.addCard(R, w.id, w.up); }); q.append(e); q.insertAdjacentHTML('beforeend', tag(w)); items.push(q); }
+  const g = el('cards'), items = []; for (const w of s.cards) { const q = el('ware' + (w.gone ? ' gone' : '')); const get = () => buy(w, () => { UT.addCard(R, w.id, w.up); });
+    let e = cardEl(w); e.onclick = get; const foot = el('foot', tag(w)); q.append(e, foot); items.push(q);
+    // the blue box shows what an upgrade would make of the card; what's for sale stays the same
+    if (UT.canUpgrade(w)) { const b = el('peek', '+', 'button'); let on = false; b.title = 'Preview the upgrade'; b.setAttribute('aria-label', `Preview ${CARDS[w.id].n} upgraded`); b.setAttribute('aria-pressed', 'false');
+      b.onclick = () => { on = !on; snd('ui'); hideTip(); const n = cardEl(on ? { id: w.id, up: 1 } : w); n.onclick = get; n.classList.toggle('peeking', on); e.replaceWith(n); e = n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }; foot.append(b); } }
   items.push(brk());
   const item = (w, kind, d, f) => { const e = el('loot', `<img src="${img(kind, w.id)}" alt=""><div><b>${d.n}</b><span>${kwIn(d.d)}</span></div>${tag(w)}`, 'button'); e.disabled = !!w.gone; if (w.gone) e.style.visibility = 'hidden'; e.onclick = () => buy(w, f); return e; };
   for (const w of s.relics) items.push(item(w, 'r', RELICS[w.id], () => { UT.addRelic(R, w.id); }));

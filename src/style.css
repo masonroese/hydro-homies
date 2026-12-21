@@ -221,6 +221,12 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 .price.no{color:#ff9a85}.price.sale{color:#a5f0a8}
 .ware{display:grid;justify-items:center}
 .ware.gone{visibility:hidden}
+/* the shop's upgrade preview: blue, so it isn't taken for a card that is sold upgraded (green) */
+.ware .foot{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:7px}.ware .foot .price{margin:0}
+.peek{position:relative;width:27px;height:27px;padding:0;border:2.5px solid #6cc4ff;border-radius:7px;background:rgba(20,70,110,.55);color:#a9ddff;font:400 21px/21px var(--head);cursor:pointer}
+.peek::before{content:'';position:absolute;inset:-9px}.peek:hover{background:#1d5f93}.peek.on{background:#6cc4ff;color:#0c2b40}
+.card.peeking{box-shadow:0 0 0 3px #6cc4ff,0 4px 14px rgba(0,0,0,.35)}.card.peeking .nm{color:#1668a8}
+.card.peeking::after{content:'Upgrade preview';position:absolute;top:6px;right:6px;padding:3px 6px 2px;border-radius:5px;background:#1668a8;color:#fff;font:400 11px/1 var(--head)}
 
 /* title */
 #title{position:absolute;inset:0;pointer-events:none}
