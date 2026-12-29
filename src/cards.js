@@ -51,7 +51,7 @@ toss: { n: 'Over the Shoulder', a: 'force', ty: 'A', r: 'c', c: 1, tg: { k: 'mel
   d: v => `Throw something next to you onto the tile behind you. Monsters take ${v[0]}.`,
   f: K => { const { C, u, t } = K, q = unitAt(K), x = u.x - t.dx, y = u.y - t.dy;
     if (!on(x, y)) { if (q.side === 'e') H.atk(K, q.x, q.y, K.v[0]); return; }
-    if (UT.blocked(C, x, y)) { UT.collide(C, q, x, y, u.type === 'bosun' ? { bump: 1 } : null); if (!q.dead && q.side === 'e') H.atk(K, q.x, q.y, K.v[0]); return; }
+    if (UT.blocked(C, x, y)) { UT.collide(C, q, x, y, { bump: UT.bumps(u) }); if (!q.dead && q.side === 'e') H.atk(K, q.x, q.y, K.v[0]); return; }
     q.x = x; q.y = y; UT.ev(C, 'hop', { id: q.id }); if (!UT.enter(C, q)) return; if (q.side === 'e') H.atk(K, x, y, K.v[0]); } },
 keelhaul: { n: 'Keelhaul', a: 'force', ty: 'A', r: 'c', c: 1, tg: STRIKE, v: [2, 4], vu: [3, 6],
   d: v => `Deal ${v[0]}. If something solid is right behind the target, deal ${v[1]} instead.`,
@@ -78,7 +78,7 @@ broadside: { n: 'Broadside', a: 'force', ty: 'A', r: 'r', c: 2, tg: SELF, v: [2,
     for (const { dx, dy, r } of hits) { const q = at(C, r[0], r[1]); if (q && q.side === 'w') continue; if (!q && !UT.solid(C, r[0], r[1])) continue; UT.ev(C, 'proj', { x: u.x, y: u.y, tx: r[0], ty: r[1], s: 'ball' }); H.atk(K, r[0], r[1], K.v[0]); H.push(K, q, dx, dy, K.v[1]); } } },
 swell: { n: 'Groundswell', a: 'force', ty: 'S', r: 'r', c: 2, cu: 1, tg: DIR, v: [1], x: 1,
   d: v => `{Push} every monster on the shore ${v[0]} in one direction. {Spent}.`,
-  f: K => { const { C, t, u } = K; UT.ev(C, 'gale', { dx: t.dx, dy: t.dy }); UT.pushAll(C, foes(C), t.dx, t.dy, K.v[0] + (u.type === 'bellows' ? 1 : 0), u.type === 'bosun' ? { bump: 1 } : null); } },
+  f: K => { const { C, t, u } = K; UT.ev(C, 'gale', { dx: t.dx, dy: t.dy }); UT.pushAll(C, foes(C), t.dx, t.dy, K.v[0] + UT.further(u), { bump: UT.bumps(u) }); if (UT.a2(u, 'bellows')) for (const q of foes(C)) if (!q.dead && !q.heavy) UT.burnUnit(C, q); } },
 maelstrom: { n: 'Maelstrom', a: 'force', ty: 'A', r: 'r', c: 2, tg: near(5, 'tile'), v: [1, 2], vu: [2, 2],
   d: v => `{Pull} every monster within 2 of a tile toward it, then deal ${v[0]} to each.`,
   f: K => { const { C, t } = K; UT.ev(C, 'whirl', { x: t.x, y: t.y });

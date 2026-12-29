@@ -211,6 +211,7 @@ const prizeText = p => ({ pearls: '20 pearls', bottle: 'a bottle', beacon: '1 Be
 const faces = {};
 // the pixel-art sheets load a moment after start: redraw any face made before them
 A.onPixels = () => { for (const t in faces) delete faces[t]; if (C && R && R.scr.k === 'fight') crewbar(); };
+const xpNow = t => C && C.xp ? C.xp[t] || 0 : R ? UT.diver(R, t).xp : 0, levelNow = t => UT.levelOf(xpNow(t));
 function crewbar() {
   const bx = $('#crew'); bx.innerHTML = '';
   UT.crewOf(R).w.forEach((t, i) => {
@@ -218,10 +219,10 @@ function crewbar() {
     const e = el('war' + (u && u.id === active ? ' on' : '') + (u ? '' : ' dead'), '', 'button');
     const inf = el('', `<b>${d.n}</b><div class="p">${u ? Array.from({ length: u.max }, (_, k) => `<i class="${k < u.hp ? '' : 'x'}"></i>`).join('') : ''}</div><small class="${u && !u.moved ? 'can' : ''}">${!u ? 'Down' : UT.sunk(C, u) ? 'In the water' : u.moved ? 'Has moved' : 'Can move'}</small>`);
     faces[t] = faces[t] || A.portrait(t, 52, 54, .56, 1);
-    e.append(faces[t], inf);
+    e.append(faces[t], inf, el('lv', `Lv ${levelNow(t)}`, 'span'));
     e.onclick = () => { if (u) { if (sel && curTg().k === 'self' && !isGlob()) return commit({ u, t: { x: u.x, y: u.y } }); pickWarden(u.id); } };
     e.onpointerenter = () => inspectUnit(u || null, d); e.onpointerleave = () => inspect(null);
-    e.setAttribute('aria-label', `${d.n}: ${d.t}`);
+    e.setAttribute('aria-label', `${d.n}, level ${levelNow(t)}`);
     bx.append(e);
   });
 }
@@ -465,12 +466,14 @@ function inspect(h) {
   if (u && !u.dead && foeId === null && !(small && (sel || selBottle >= 0 || busy))) h = unitInfo(u);
   h = h || ''; if (h !== shown) { shown = h; $('#inspect').innerHTML = h; }
 }
+// the abilities a diver has chosen so far, as [name, text]
+const learned = t => { const p = UT.diver(R, t).picks, d = UT.W[t]; return [p[0] === 'skill' && [d.t, d.d], p[1] === 'skill' && [d.t2, d.d2]].filter(Boolean); };
 const inspectUnit = (u, d0) => inspect(unitInfo(u, d0));
 function unitInfo(u, d0) {
   const d = d0 || UT.W[u.type] || UT.E[u.type] || UT.O[u.type], foe = u && u.side === 'e', st = [];
   if (u) { if (u.shield) st.push('Bubbled'); if (u.burn) st.push('Burning'); if (u.crack) st.push('Cracked'); if (u.stun) st.push('Stunned'); if (u.heavy && foe) st.push('Heavy'); if (u.fly && foe) st.push('Floats'); if (UT.amph(u) && foe) st.push('Amphibious'); if (u.armor) st.push('Armoured'); }
   let h = `${u ? `<span class="hp${foe ? '' : ' w'}">${u.hp}/${u.max}</span>` : ''}<h3>${d.n}</h3>`;
-  if (d.t) h += `<p><em>${d.t}.</em> ${kw(d.d)}</p><p>Walks ${u && C ? UT.moveOf(C, u) : d.mv}.${u && UT.sunk(C, u) ? ' Standing in water: no Attacks from here.' : ''}</p>`;
+  if (d.t) h += `${d.amph ? `<p>${kw('Amphibious')}.</p>` : ''}${learned(d.id).map(([n, x]) => `<p><em>${n}.</em> ${kw(x)}</p>`).join('')}<p><em>Level ${levelNow(d.id)}.</em> ${xpNow(d.id) < UT.XP[2] ? `${xpNow(d.id)}/${UT.XP[levelNow(d.id)]} XP` : 'Fully trained.'}</p><p>Walks ${u && C ? UT.moveOf(C, u) : d.mv}.${u && UT.sunk(C, u) ? ' Standing in water: no Attacks from here.' : ''}</p>`;
   else h += `<p>${kw(d.d)}</p>`;
   if (foe && u.intent && !u.stun && u.intent.ult) h += `<p><em>${d.ult.n}</em> this turn. ${kw(d.ult.d)}</p>`;
   else if (foe && u.intent && !u.stun && u.intent.d) h += `<p><em>${u.intent.d} damage</em> this turn.</p>`;
@@ -716,7 +719,7 @@ function resume(sv) {
 }
 function how() {
   over.hidden = false; over.scrollTop = 0;
-  const I = [['m', 'fight', 'Read the red tiles', 'Monsters show exactly what they will hit. Nothing is random once you can see it, and blinking health shows who gets hurt. The number above each monster is the order they act in.'], ['m', 'beacon', 'Guard the houses', 'Each hit on a house dims the Beacon. It carries over between battles. At 0, the run is over.'], ['m', 'card', 'Any diver, any card', 'Play cards through whoever is best placed. Each diver also walks once a turn and has a talent of their own.'], ['m', 'push', 'Push beats punch', 'Attacks move with the monster. Push it and it misses, or bites its neighbour. Run it into something and both get hurt.'], ['m', 'swept', 'Use the sea', 'A monster pushed into deep water is gone, whatever its health. Floating ones don\'t care.'], ['m', 'map', 'Build a deck', 'Win cards, relics and bottles on the way along three coasts. Hold out until the turn limit, or clear the shore to win early.'], ['m', 'coin', 'Earn coins', 'Finishing a run, completing bounties and ticking off objectives all pay coins. Coins are yours to keep, win or lose, and unlock new crews.'], ['m', 'lock', 'Eight crews', 'Three are ready now. The other five each bring their own divers, talents, relic and starting deck.']];
+  const I = [['m', 'fight', 'Read the red tiles', 'Monsters show exactly what they will hit. Nothing is random once you can see it, and blinking health shows who gets hurt. The number above each monster is the order they act in.'], ['m', 'beacon', 'Guard the houses', 'Each hit on a house dims the Beacon. It carries over between battles. At 0, the run is over.'], ['m', 'card', 'Any diver, any card', 'Play cards through whoever is best placed. Each diver also walks once a turn.'], ['m', 'tick', 'Level up', 'Divers earn 10 XP for a kill and 25 for an elite. If a monster gets itself killed, everyone earns 3. At levels 2 and 3, choose more health and movement or a special ability.'], ['m', 'push', 'Push beats punch', 'Attacks move with the monster. Push it and it misses, or bites its neighbour. Run it into something and both get hurt.'], ['m', 'swept', 'Use the sea', 'A monster pushed into deep water is gone, whatever its health. Floating ones don\'t care.'], ['m', 'map', 'Build a deck', 'Win cards, relics and bottles on the way along three coasts. Hold out until the turn limit, or clear the shore to win early.'], ['m', 'coin', 'Earn coins', 'Finishing a run, completing bounties and ticking off objectives all pay coins. Coins are yours to keep, win or lose, and unlock new crews.'], ['m', 'lock', 'Eight crews', 'Three are ready now. The other five each bring their own divers, abilities, relic and starting deck.']];
   over.innerHTML = ''; const s = el('sheet', '<h1>How to play</h1>'), g = el('how'), items = I.map(i => el('', `<img src="${img(i[0], i[1])}" alt=""><span><b>${i[2]}</b>${kwIn(i[3])}</span>`));
   items.push(el('sub', `Keys: 1 to 9 pick a card, Q W E pick a diver, Space ends the turn, Z undoes, Esc lets go. You can also drag cards onto the shore.`, 'p'));
   const b = el('btn red', 'Close', 'button');
@@ -778,7 +781,7 @@ function crewSelect() {
     for (const id of c.deck) n[id] = (n[id] || 0) + 1;
     about.innerHTML = `<h2>${c.n}</h2><p>${c.d} <b>${c.lv}.</b></p><div class="rl"><img src="${img('r', c.relic)}" alt=""><span><b>${RELICS[c.relic].n}.</b> ${kwIn(RELICS[c.relic].d)}</span></div>`; ws.innerHTML = '';
     about.append(el('dk', `Starts with ${Object.keys(n).map(id => `${n[id]} ${CARDS[id].n}`).join(', ')}.`));
-    for (const w of c.w) { const W = UT.W[w], r = el('wr', `<span><b>${W.n}</b><i>${W.hp} health, moves ${W.mv}${W.fly ? ', flies' : ''}</i>${kwIn(W.d)}</span>`); r.prepend(A.portrait(w, 70, 76, .68, -1)); ws.append(r); }
+    for (const w of c.w) { const W = UT.W[w], r = el('wr', `<span><b>${W.n}</b><i>${W.hp} health, moves ${W.mv}${W.amph ? `, ${kwIn('amphibious')}` : ''}</i><b class="l">Level 2: ${W.t}.</b> ${kwIn(W.d)}<br><b class="l">Level 3: ${W.t2}.</b> ${kwIn(W.d2)}</span>`); r.prepend(A.portrait(w, 70, 76, .68, -1)); ws.append(r); }
     const short = own ? 0 : c.price - meta.coins;
     go.textContent = own ? 'Set out' : short > 0 ? plural(short, 'more coin') : `Unlock for ${c.price} coins`; go.disabled = short > 0; go.className = 'btn ' + (own ? 'red' : 'gold'); if (s.isConnected) pg.fit();
   }
@@ -928,6 +931,17 @@ function reward(at) {
     for (const c of rw.cards) { const e = cardEl(c); e.onclick = () => { rw.got = UT.addCard(R, c.id, c.up); rw.cardDone = 1; took('card'); }; g.append(e); }
     pickOver('Card reward', 'Add one to your deck.', g);
   });
+  // a new level: more health and movement, or the ability that goes with it
+  const ups = rw.ups || [], up = ups.some(o => !o.got);
+  for (const o of ups) {
+    const W = UT.W[o.w], [t, d] = o.lv === 2 ? [W.t, W.d] : [W.t2, W.d2], body = ['Toughen up', '+1 health and +1 move.'];
+    row('', `${W.n} is level ${o.lv}`, o.got ? (o.got === 'body' ? body[1] : `<b>${t}.</b> ${kwIn(d)}`) : 'Choose what they learn.', !o.got && (() => {
+      const g = el('row');
+      for (const [p, n, x] of [['body', ...body], ['skill', t, d]]) { const b = el('loot', `<div><b>${n}</b><span>${kwIn(x)}</span></div>`, 'button'); b.prepend(p === 'body' ? A.portrait(o.w, 52, 52, .5, 1) : el('', `<img src="${img('m', 'energy')}" alt="">`).firstChild); b.onclick = () => { UT.levelUp(R, o.w, o.lv, p); o.got = p; took('power'); }; g.append(b); }
+      pickOver(`${W.n} is level ${o.lv}`, 'Choose one.', g);
+    }));
+    items[items.length - 1].querySelector('img').replaceWith(A.portrait(o.w, 52, 52, .5, 1));
+  }
   // a fallen diver's Dented Hull can't be refused: look at it, then take it
   const hulls = rw.hulls || [], hull = hulls.some(h => !h.got);
   for (const h of hulls) {
@@ -940,8 +954,8 @@ function reward(at) {
     items[items.length - 1].classList.add('curse');
   }
   // a relic is never left behind by accident, and a boss's relic has to be chosen
-  const left = !rw.cardDone || (rw.bottle && rw.bottleOpen), must = (rw.choose && !rw.chosen) || hull;
-  const next = el('btn ' + (left || must ? 'ghost' : 'red'), must ? (hull ? `Take the ${CARDS.dent.n} first` : 'Choose a relic first') : left ? 'Skip the rest' : boss ? 'Sail on' : 'Back to the chart', 'button'); next.disabled = !!must;
+  const left = !rw.cardDone || (rw.bottle && rw.bottleOpen), must = (rw.choose && !rw.chosen) || hull || up;
+  const next = el('btn ' + (left || must ? 'ghost' : 'red'), must ? (hull ? `Take the ${CARDS.dent.n} first` : up ? 'Level up first' : 'Choose a relic first') : left ? 'Skip the rest' : boss ? 'Sail on' : 'Back to the chart', 'button'); next.disabled = !!must;
   next.onclick = () => { snd('ui'); if (rw.relicOpen) takeRelic(); if (boss) { UT.nextAct(R); B.act = R.act; } map(); if (boss) B.banner(UT.ACTS[R.act].n, 'good'); };
   if (rw.earn) items.push(...el('', doneList(rw.earn.done)).children);
   const pg = pager(scr, list, items); s.append(list, pg, next); scr.append(s); pg.fit(at); if (!rw.rung) { rw.rung = 1; if (!rw.fled) snd('pearl'); }

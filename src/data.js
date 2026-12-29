@@ -25,34 +25,64 @@ UT.KEY = {
 UT.KEYALIAS = { pushes: 'push', pushed: 'push', collisions: 'collision', shocks: 'shock', burning: 'burn', ignites: 'ignite', bubbles: 'bubble', bubbled: 'bubble', pulls: 'pull', pulled: 'pull', stuns: 'stun', cracks: 'crack', cracked: 'crack', burns: 'burn', ignited: 'ignite', lobs: 'lob', lobbed: 'lob', flies: 'floats', floating: 'floats' };
 
 // ---------- divers
+// Everyone starts at level 1 with no ability. At level 2 a diver takes either +1 health and +1 move or the first ability (t, d);
+// at level 3, the same again or the second (t2, d2). amph is a trait, not an ability: those divers always have it.
+UT.XP = [0, 50, 150];   // the total needed for each level
 UT.W = {
-  bosun: { n: 'Bosun', hp: 3, mv: 3, t: 'Heavy Hands', d: 'Monsters take +1 from collisions caused by cards Bosun plays.' },
-  harpooner: { n: 'Harpooner', hp: 2, mv: 4, t: 'Long Eye', d: 'Attacks Harpooner plays deal +1 to targets 3 or more tiles away.' },
-  keeper: { n: 'Keeper', hp: 2, mv: 3, t: 'Steady Lamp', d: 'The first Skill Keeper plays each turn costs 1 less.' },
-  kite: { n: 'Kite', hp: 2, mv: 4, fly: 1, t: 'On the Wind', d: 'Flies over everything, and can fight from above water.' },
-  dynamo: { n: 'Dynamo', hp: 2, mv: 3, t: 'Grounded', d: 'The first Shock to reach Dynamo gives +1 energy.' },
-  lineman: { n: 'Lineman', hp: 3, mv: 3, t: 'Quick Splice', d: 'The first 0-cost card Lineman plays each turn draws 1.' },
-  stoker: { n: 'Stoker', hp: 3, mv: 3, t: 'Asbestos', d: 'Can\'t Burn. Attacks Stoker plays deal +1 to burning targets.' },
-  bellows: { n: 'Bellows', hp: 2, mv: 3, t: 'Big Lungs', d: 'Cards Bellows plays push 1 tile further.' },
-  wick: { n: 'Wick', hp: 2, mv: 4, t: 'Dripping Oil', d: 'The first time Wick walks each turn, the tile left behind catches fire.' },
-  selkie: { n: 'Selkie', hp: 2, mv: 4, amph: 1, t: 'Strong Current', d: 'Amphibious. Cards Selkie plays push or pull 1 tile further when the target is beside water.' },
-  drifter: { n: 'Drifter', hp: 2, mv: 4, t: 'Goes Under', d: 'Gains a Bubble after walking into water.' },
-  sluice: { n: 'Sluice', hp: 3, mv: 3, t: 'Finders Keepers', d: 'The first time each turn a card Sluice plays sweeps a monster away, draw 2.' },
-  sapper: { n: 'Sapper', hp: 3, mv: 3, t: 'Blast Suit', d: 'Blasts can\'t hurt Sapper.' },
-  fuse: { n: 'Fuse', hp: 2, mv: 4, t: 'Loves the Noise', d: 'The first blast each turn gives 1 energy, wherever it is.' },
-  mortar: { n: 'Mortar', hp: 2, mv: 3, t: 'High Arc', d: 'Lobbed Attacks Mortar plays deal +1.' },
-  mimic: { n: 'Mimic', hp: 2, mv: 3, t: 'Long Sleeves', d: 'Cards Mimic plays that say “within” reach 2 tiles further.' },
-  jester: { n: 'Jester', hp: 2, mv: 4, t: 'Stirs the Pot', d: 'Monsters take +1 when another monster hits them.' },
-  shade: { n: 'Shade', hp: 2, mv: 4, t: 'Slips Past', d: 'Walks straight through monsters.' },
-  drummer: { n: 'Drummer', hp: 3, mv: 3, t: 'Downbeat', d: 'The third card you play each turn gives 1 energy, whoever plays it.' },
-  bugler: { n: 'Bugler', hp: 2, mv: 4, t: 'Fanfare', d: 'Gains a Bubble after the first card Bugler plays each turn.' },
-  piper: { n: 'Piper', hp: 2, mv: 3, t: 'Second Verse', d: 'The first Skill Piper plays each turn draws 1.' },
-  bulkhead: { n: 'Bulkhead', hp: 5, mv: 2, t: 'Stands in the Door', d: 'When a house beside Bulkhead would be damaged, Bulkhead takes it instead.' },
-  rivet: { n: 'Rivet', hp: 3, mv: 3, t: 'Running Repairs', d: 'The first Skill Rivet plays each turn repairs 1 on your most damaged diver.' },
-  anchor: { n: 'Anchor', hp: 4, mv: 2, t: 'Spiked Hull', d: 'Monsters that hit Anchor take 2.' },
-  frogman: { n: 'Frogman', hp: 2, mv: 4, amph: 1, t: 'Ambush', d: 'Amphibious. Attacks Frogman plays from water deal +1.' },
-  walrus: { n: 'Walrus', hp: 4, mv: 3, amph: 1, t: 'Blubber', d: 'Amphibious. Repairs 1 at the start of your turn while in water.' },
-  otter: { n: 'Otter', hp: 2, mv: 4, amph: 1, t: 'Slippery', d: 'Amphibious. The first time Otter walks into water each turn, draw 1.' }
+  bosun: { n: 'Bosun', hp: 3, mv: 3, t: 'Heavy Hands', d: 'Monsters take +1 from collisions caused by cards Bosun plays.',
+    t2: 'Dock Boss', d2: 'Cards Bosun plays push 1 tile further, and monsters take +2 from the collisions they cause.' },
+  harpooner: { n: 'Harpooner', hp: 2, mv: 4, t: 'Long Eye', d: 'Attacks Harpooner plays deal +1 to targets 3 or more tiles away.',
+    t2: 'Dead Shot', d2: 'The first Attack Harpooner plays each turn deals double damage.' },
+  keeper: { n: 'Keeper', hp: 2, mv: 3, t: 'Steady Lamp', d: 'The first Skill Keeper plays each turn costs 1 less.',
+    t2: 'Bright Lamp', d2: 'Start every turn with 1 extra energy.' },
+  kite: { n: 'Kite', hp: 2, mv: 4, t: 'On the Wind', d: 'Flies over everything, and can fight from above water.',
+    t2: 'Tailwind', d2: 'Kite can move twice each turn.' },
+  dynamo: { n: 'Dynamo', hp: 2, mv: 3, t: 'Grounded', d: 'The first Shock to reach Dynamo gives +1 energy.',
+    t2: 'Live Wire', d2: 'The first Shock Dynamo plays each turn deals +2.' },
+  lineman: { n: 'Lineman', hp: 3, mv: 3, t: 'Quick Splice', d: 'The first 0-cost card Lineman plays each turn draws 1.',
+    t2: 'Spare Line', d2: 'Draw 1 more card every turn.' },
+  stoker: { n: 'Stoker', hp: 3, mv: 3, t: 'Asbestos', d: 'Can\'t Burn. Attacks Stoker plays deal +1 to burning targets.',
+    t2: 'Firebrand', d2: 'Attacks Stoker plays set monsters burning.' },
+  bellows: { n: 'Bellows', hp: 2, mv: 3, t: 'Big Lungs', d: 'Cards Bellows plays push 1 tile further.',
+    t2: 'Hot Air', d2: 'Monsters moved by cards Bellows plays start burning.' },
+  wick: { n: 'Wick', hp: 2, mv: 4, t: 'Dripping Oil', d: 'The first time Wick walks each turn, the tile left behind catches fire.',
+    t2: 'Trail of Fire', d2: 'Every tile Wick leaves behind on a walk catches fire.' },
+  selkie: { n: 'Selkie', hp: 2, mv: 4, amph: 1, t: 'Strong Current', d: 'Cards Selkie plays push or pull 1 tile further when the target is beside water.',
+    t2: 'Siren Song', d2: 'The first monster swept away by a card Selkie plays each turn gives 2 energy.' },
+  drifter: { n: 'Drifter', hp: 2, mv: 4, t: 'Goes Under', d: 'Gains a Bubble after walking into water.',
+    t2: 'Deep Breath', d2: 'Drifter starts every turn with a Bubble.' },
+  sluice: { n: 'Sluice', hp: 3, mv: 3, t: 'Finders Keepers', d: 'The first time each turn a card Sluice plays sweeps a monster away, draw 2.',
+    t2: 'Floodgates', d2: 'Attacks Sluice plays deal +2 to monsters in or beside deep water.' },
+  sapper: { n: 'Sapper', hp: 3, mv: 3, t: 'Blast Suit', d: 'Blasts can\'t hurt Sapper.',
+    t2: 'Packed Charges', d2: 'Blasts deal +2 to monsters.' },
+  fuse: { n: 'Fuse', hp: 2, mv: 4, t: 'Loves the Noise', d: 'The first blast each turn gives 1 energy, wherever it is.',
+    t2: 'Chain Reaction', d2: 'The first blast on your turn draws 2, wherever it is.' },
+  mortar: { n: 'Mortar', hp: 2, mv: 3, t: 'High Arc', d: 'Lobbed Attacks Mortar plays deal +1.',
+    t2: 'Big Shells', d2: 'Lobbed Attacks Mortar plays also deal 1 to monsters beside the target.' },
+  mimic: { n: 'Mimic', hp: 2, mv: 3, t: 'Long Sleeves', d: 'Cards Mimic plays that say “within” reach 2 tiles further.',
+    t2: 'Second Take', d2: 'The first Attack Mimic plays each turn goes back to your hand.' },
+  jester: { n: 'Jester', hp: 2, mv: 4, t: 'Stirs the Pot', d: 'Monsters take +1 when another monster hits them.',
+    t2: 'Slapstick', d2: 'Draw 1 extra next turn for each time a monster hurts another, up to 2.' },
+  shade: { n: 'Shade', hp: 2, mv: 4, t: 'Slips Past', d: 'Walks straight through monsters.',
+    t2: 'Backstab', d2: 'Attacks Shade plays deal +2 to monsters right beside Shade.' },
+  drummer: { n: 'Drummer', hp: 3, mv: 3, t: 'Downbeat', d: 'The third card you play each turn gives 1 energy, whoever plays it.',
+    t2: 'Big Finish', d2: 'The fourth card you play each turn gives 1 energy and draws 2, whoever plays it.' },
+  bugler: { n: 'Bugler', hp: 2, mv: 4, t: 'Fanfare', d: 'Gains a Bubble after the first card Bugler plays each turn.',
+    t2: 'Sound the Charge', d2: 'The first Attack you play each turn deals +2, whoever plays it.' },
+  piper: { n: 'Piper', hp: 2, mv: 3, t: 'Second Verse', d: 'The first Skill Piper plays each turn draws 1.',
+    t2: 'Encore', d2: 'The first Skill Piper plays each turn goes back to your hand.' },
+  bulkhead: { n: 'Bulkhead', hp: 5, mv: 2, t: 'Stands in the Door', d: 'When a house beside Bulkhead would be damaged, Bulkhead takes it instead.',
+    t2: 'Double Hull', d2: 'Armoured. Attacks do 1 less to Bulkhead.' },
+  rivet: { n: 'Rivet', hp: 3, mv: 3, t: 'Running Repairs', d: 'The first Skill Rivet plays each turn repairs 1 on your most damaged diver.',
+    t2: 'Good as New', d2: 'At the start of your turn, repairs 1 on every diver.' },
+  anchor: { n: 'Anchor', hp: 4, mv: 2, t: 'Spiked Hull', d: 'Monsters that hit Anchor take 2.',
+    t2: 'Razor Hull', d2: 'At the start of your turn, deals 2 to every monster beside Anchor.' },
+  frogman: { n: 'Frogman', hp: 2, mv: 4, amph: 1, t: 'Ambush', d: 'Attacks Frogman plays from water deal +1.',
+    t2: 'Silent Strike', d2: 'The first Attack Frogman plays from water each turn costs 0.' },
+  walrus: { n: 'Walrus', hp: 4, mv: 3, amph: 1, t: 'Blubber', d: 'Repairs 1 at the start of your turn while in water.',
+    t2: 'Thick Hide', d2: 'Gains a Bubble at the start of your turn while in water.' },
+  otter: { n: 'Otter', hp: 2, mv: 4, amph: 1, t: 'Slippery', d: 'The first time Otter walks into water each turn, draw 1.',
+    t2: 'Quick Paws', d2: 'When Otter kills a monster, draw 1 and Otter can move again.' }
 };
 // deck: the 8 starting cards, two of them the crew's own. pool: ordinary cards that suit the crew and turn up only for crews
 // that list them. With the crew's own cards (`by` in cards.js) they are its half of the rewards; the other half is every
@@ -96,6 +126,8 @@ UT.CREWS = [
     deck: ['bash', 'plate', 'shove', 'shove', 'harpoon', 'charge', 'sandbag', 'sandbag'],
     pool: ['haymaker', 'bulwark', 'buoy', 'brand', 'keelhaul', 'bullrush', 'barbs', 'provoke', 'stoke', 'pincer', 'night', 'steam', 'broadside'] }
 ];
+
+for (const k in UT.W) UT.W[k].id = k;
 
 // ---------- monsters. atk.k is the shape; d the damage.
 UT.E = {

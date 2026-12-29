@@ -97,6 +97,7 @@ p{margin:0}
 .war b{font:400 21px/1 var(--head);display:block}
 .war small{font-size:13px;font-weight:600;color:var(--foam);display:block;line-height:1.15;margin-top:3px;white-space:nowrap}
 .war small.can{color:#9fe4f6}
+.war{position:relative}.war .lv{position:absolute;right:7px;bottom:6px;font:400 14px/1 var(--head);color:var(--gold)}
 .war .p{display:flex;gap:2px;margin-top:4px}
 .war .p i{width:13px;height:7px;background:#8ff0a0;border:1.5px solid var(--ink)}
 .war .p i.x{background:#34474c}
@@ -274,6 +275,7 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 .wr{display:grid;grid-template-columns:70px 1fr;gap:10px;align-items:center}
 .wr b{font:400 22px/1.1 var(--head)}
 .wr i{font-style:normal;font-size:14px;margin-left:9px;opacity:.8}
+.wr b.l{font-family:inherit;font-size:inherit;font-weight:700;color:var(--gold)}
 .wr i::after{content:"";display:block}
 .crewact{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%}
 .crewact .btn:nth-last-child(2){margin-left:auto}
@@ -455,3 +457,5 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
   .endscr .sub{font-size:16px;line-height:1.3}.endscr .stats{gap:6px 22px}.endscr .stats b{font-size:28px}.endscr .stats div{font-size:14px}.endscr .earnrow{font-size:15px}
   .endscr .row.got img{width:30px;height:30px}.endscr .row{gap:8px}.endscr .btn{font-size:17px;padding:9px 12px 8px}
 }
+/* two abilities for each of three divers, on one phone page */
+@media(max-width:600px){.wr{grid-template-columns:42px 1fr;gap:8px;font-size:14px;line-height:1.16}.wr .face{width:42px!important;height:50px!important;object-fit:contain}.wr b{font-size:18px}.wr i{font-size:13px}}

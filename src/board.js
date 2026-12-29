@@ -256,6 +256,7 @@ const ANIM = {
   async blocked(e) { const [x, y] = at(e.x, e.y); snd('bump'); bang(3); add(x, y, 10, { c: ['#5f4a34', '#8a6b4a'], v: 130 }); float(x, y - 66 * k, 'Burrow blocked', '#ffe27a'); await wait(170); },
   async intent() { await wait(30); },
   async text(e) { const [x, y] = at(e.x, e.y); float(x, y - 74 * k, e.s, e.c === 'good' ? '#ffe27a' : e.c === 'bad' ? '#ff9a8a' : '#fffbe0'); await wait(120); },
+  async xp(e) { const [x, y] = at(e.x, e.y); float(x, y - 88 * k, `+${e.n} XP`, '#9fe4f6'); await wait(60); },
   async enemyphase() { snd('horn'); if (B.banner) B.banner('The sea moves', 'bad'); await wait(420); },
   async newturn() { await wait(160); },
   async turn(e) { const b = e.snap.units.find(u => u.intent && u.intent.ult); snd(b ? 'foghorn' : 'turn'); if (B.banner) B.banner('Turn ' + e.n + (b ? ': ' + UT.E[b.type].ult.n : ''), b ? 'bad' : 'good'); await wait(120); },

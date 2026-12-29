@@ -25,6 +25,7 @@ function playRun(crew, storm, seed, o) {
       if (o.meta) UT.metaBattle(o.meta, R, C, n, !!rw, R.st.bounties > had);
       if (!rw) { dead = `${R.act + 1}:${n.k}:${n.k === 'fight' ? 'r' + n.r : n.enc.start[0]}`; break; }
       R.pearls += rw.pearls;
+      for (const o of UT.owed(R)) UT.levelUp(R, o.w, o.lv, Math.random() < .5 ? 'body' : 'skill');
       if (rw.relic) UT.addRelic(R, rw.relic);
       if (rw.bottle) UT.giveBottle(R, R, rw.bottle);
       const c = rw.fled ? null : rw.cards.map(c => [CARDW[UT.CARDS[c.id].r] + Math.random() * 3, c]).sort((a, b) => b[0] - a[0])[0][1];

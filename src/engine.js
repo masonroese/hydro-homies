@@ -41,7 +41,7 @@ UT.clone = C => {
   D.spawns = C.spawns.slice(); D.under = (C.under || []).map(u => Object.assign({}, u));
   D.hand = C.hand.slice(); D.draw = C.draw.slice(); D.discard = C.discard.slice(); D.exhaust = C.exhaust.slice();
   D.pw = Object.assign({}, C.pw); D.fl = Object.assign({}, C.fl); D.st = Object.assign({}, C.st);
-  D.fallen = C.fallen.slice();
+  D.fallen = C.fallen.slice(); if (C.xp) D.xp = Object.assign({}, C.xp);
   D.log = null;
   return D;
 };
@@ -69,21 +69,39 @@ const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 UT.dist = dist;
 
 // Is a diver of this type still standing? (for talents that work from anywhere)
-const alive = (C, type) => C.units.some(u => u.type === type && !u.dead);
+// Has this diver learned its first (a1) or second (a2) ability? up: is one who has still standing?
+const a1 = (u, type) => u.type === type && !!u.a1, a2 = (u, type) => u.type === type && !!u.a2;
+const up1 = (C, type) => C.units.some(u => a1(u, type) && !u.dead), up2 = (C, type) => C.units.some(u => a2(u, type) && !u.dead);
+// Extra push and collision damage from the diver behind a card.
+UT.further = u => (a1(u, 'bellows') ? 1 : 0) + (a2(u, 'bosun') ? 1 : 0);
+UT.bumps = u => (a1(u, 'bosun') ? 1 : 0) + (a2(u, 'bosun') ? 2 : 0);
+UT.a2 = a2;
+// C.actor is the diver whose card, move or fire is being worked out: kills are theirs. With nobody behind it (monsters hitting
+// each other, charging into the sea, the weather) every diver learns a little.
+function learn(C, u) {
+  if (!C.xp) return;
+  const top = UT.XP[UT.XP.length - 1], give = (t, n) => {
+    const g = Math.min(n, top - C.xp[t]); if (g <= 0) return;
+    C.xp[t] += g; const w = C.units.find(q => q.type === t); if (w) ev(C, 'xp', { x: w.x, y: w.y, n: g });
+  };
+  if (C.actor in C.xp) give(C.actor, UT.E[u.type].elite || u.boss ? 25 : 10);
+  else for (const t in C.xp) give(t, 3);
+}
 
 // ---------- damage
 function hurt(C, u, n, src, by) {
   if (u.dead || n <= 0 || u.hp <= 0) return 0;
   if (u.side === 'w' && src === 'shock') {
-    if (u.type === 'dynamo') {
+    if (a1(u, 'dynamo')) {
       if (!C.fl.dyn) { C.fl.dyn = 1; C.energy++; ev(C, 'text', { x: u.x, y: u.y, s: '+1 energy', c: 'good' }); }
       return 0;
     }
     if (has(C, 'boots') || has(C, 'jar')) return 0;
   }
-  if (src === 'boom' && (u.type === 'sapper' || (u.side === 'w' && has(C, 'earplugs')))) { ev(C, 'tink', { x: u.x, y: u.y, id: u.id }); return 0; }
-  if (u.type === 'anchor' && by && !by.dead && by.side === 'e') hurt(C, by, 2, 'barb');
-  if (u.side === 'e' && src === 'enemy' && alive(C, 'jester')) n++;
+  if (src === 'boom' && (a1(u, 'sapper') || (u.side === 'w' && has(C, 'earplugs')))) { ev(C, 'tink', { x: u.x, y: u.y, id: u.id }); return 0; }
+  if (u.side === 'e' && src === 'boom' && up2(C, 'sapper')) n += 2;
+  if (a1(u, 'anchor') && by && !by.dead && by.side === 'e') { const was = C.actor; C.actor = 'anchor'; hurt(C, by, 2, 'barb'); C.actor = was; }
+  if (u.side === 'e' && src === 'enemy' && up1(C, 'jester')) n++;
   if (u.side === 'e' && src === 'enemy' && by && by !== u && by.side === 'e' && has(C, 'script')) crack(C, by);
   if (u.shield) {
     u.shield = 0;
@@ -152,7 +170,7 @@ function hurtHouse(C, x, y, n, by, tide) {
   if (grp.some(j => C.SH[j])) { for (const j of grp) C.SH[j] = 0; ev(C, 'unshield', { x, y }); barbs(C, by); return; }
   if (!tide) for (const [p, q] of DIRS) {
     const g = at(C, x + p, y + q);
-    if (g && g.type === 'bulkhead') { ev(C, 'text', { x, y, s: 'Bulkhead takes it', c: 'good' }); hurt(C, g, n, 'guard', by); return; }
+    if (g && a1(g, 'bulkhead')) { ev(C, 'text', { x, y, s: 'Bulkhead takes it', c: 'good' }); hurt(C, g, n, 'guard', by); return; }
   }
   if (has(C, 'tar') && !C.st.tar) { C.st.tar = 1; ev(C, 'text', { x, y, s: 'Tar Pot', c: 'good' }); return; }
   const loss = Math.min(n, C.H[i]);
@@ -199,6 +217,8 @@ function die(C, u, how) {
     return;
   }
   if (u.side === 'e') {
+    learn(C, u);
+    if (C.actor === 'otter' && !C.sim) { const w = C.units.find(q => a2(q, 'otter')); if (w) { w.moved = 0; draw(C, 1); } }
     C.st.kills++; C.fl.kills = (C.fl.kills || 0) + 1; C.st.spree = Math.max(C.st.spree || 0, C.fl.kills);
     if (how === 'bump') C.st.bumpKills++;
     if (how === 'bump' && has(C, 'manifest') && !C.fl.manifest && !C.fl.theirs && !C.sim) { C.fl.manifest = 1; C.energy++; draw(C, 1); ev(C, 'text', { x: u.x, y: u.y, s: '+1 energy', c: 'good' }); }
@@ -220,7 +240,8 @@ function die(C, u, how) {
   }
   if (u.boom && how !== 'swept') {
     ev(C, 'boom', { x: u.x, y: u.y, n: u.boom });
-    if (!C.fl.fuse && alive(C, 'fuse')) { C.fl.fuse = 1; C.energy++; ev(C, 'text', { x: u.x, y: u.y, s: '+1 energy', c: 'good' }); }
+    if (!C.fl.fuse && up1(C, 'fuse')) { C.fl.fuse = 1; C.energy++; ev(C, 'text', { x: u.x, y: u.y, s: '+1 energy', c: 'good' }); }
+    if (!C.fl.fuse2 && !C.fl.theirs && !C.sim && up2(C, 'fuse')) { C.fl.fuse2 = 1; draw(C, 2); }
     for (const [dx, dy] of DIRS) {
       const more = u.type === 'barrel' && on(u.x + dx, u.y + dy) && C.T[ix(u.x + dx, u.y + dy)] !== HOUSE ? C.pw.bigger || 0 : 0;
       hitTile(C, u.x + dx, u.y + dy, u.boom + more, 'boom', null);
@@ -237,10 +258,11 @@ Object.assign(UT, { hurt, hitTile, die, gainBeacon, hurtHouse });
 
 // ---------- statuses
 function burnUnit(C, u) {
-  if (!u || u.dead || u.burn || u.type === 'stoker') return;
+  if (!u || u.dead || u.burn || a1(u, 'stoker')) return;
   if (u.side === 'w' && has(C, 'asbestos')) return;
   if (C.T[ix(u.x, u.y)] === WATER && (!u.fly || u.side === 'w')) return;
   u.burn = 1;
+  u.lit = C.actor || (C.lit && C.F[ix(u.x, u.y)] && C.lit[ix(u.x, u.y)]) || null;   // whose fire it is
   ev(C, 'burn', { x: u.x, y: u.y, id: u.id });
 }
 function ignite(C, x, y) {
@@ -248,7 +270,7 @@ function ignite(C, x, y) {
   const i = ix(x, y), t = C.T[i];
   if (t === WATER || t === HOUSE || t === ROCK) { burnUnit(C, at(C, x, y)); return; }
   if (t === REEDS) C.T[i] = GROUND;
-  C.F[i] = 3;
+  C.F[i] = 3; C.lit = Object.assign({}, C.lit, { [i]: C.actor || null });
   ev(C, 'fire', { x, y });
   burnUnit(C, at(C, x, y));
 }
@@ -345,7 +367,7 @@ function reach(C, u, mv) {
         if (solid(C, a, b)) continue;
         if (u.side === 'e' && C.T[i] === WATER && !amph(u)) continue;
         const o = at(C, a, b);
-        if (o && o.side !== u.side && u.type !== 'shade') continue;
+        if (o && o.side !== u.side && !a1(u, 'shade')) continue;
       }
       prev.set(i, ix(x, y)); nq.push([a, b]);
     }
@@ -371,12 +393,15 @@ UT.moveWarden = (C, id, x, y) => {
   const r = reach(C, u, UT.moveOf(C, u));
   if (!r.has(ix(x, y))) return false;
   const ox = u.x, oy = u.y, path = UT.path(r, ix(x, y));
-  u.x = x; u.y = y; u.moved = 1;
+  u.x = x; u.y = y; u.moved = 1; C.actor = u.type;
+  if (a2(u, 'kite') && !C.fl.tail) { C.fl.tail = 1; u.moved = 0; }
   ev(C, 'walk', { id, path });
-  if (u.type === 'wick' && !C.fl.wick) { C.fl.wick = 1; ignite(C, ox, oy); }
+  if (a2(u, 'wick')) for (const [a, b] of path.slice(0, -1)) ignite(C, a, b);
+  if (a1(u, 'wick') && !C.fl.wick) { C.fl.wick = 1; if (!C.F[ix(ox, oy)]) ignite(C, ox, oy); }
   enter(C, u);
-  if (u.type === 'drifter' && !u.dead && C.T[ix(x, y)] === WATER) shieldUnit(C, u);
-  if (u.type === 'otter' && !u.dead && C.T[ix(x, y)] === WATER && !C.fl.otter) { C.fl.otter = 1; draw(C, 1); }
+  if (a1(u, 'drifter') && !u.dead && C.T[ix(x, y)] === WATER) shieldUnit(C, u);
+  if (a1(u, 'otter') && !u.dead && C.T[ix(x, y)] === WATER && !C.fl.otter) { C.fl.otter = 1; draw(C, 1); }
+  C.actor = null;
   duck(C);
   checkWin(C);
   return true;
@@ -730,7 +755,7 @@ function doEnv(C) {
 function resolve(C) {
   for (const u of C.units.slice()) if (u.burn && !u.dead) {
     const w = u.side === 'w';
-    hurt(C, u, w ? 1 : 1 + (C.pw.stoke || 0), 'burn');
+    C.actor = u.lit || null; hurt(C, u, w ? 1 : 1 + (C.pw.stoke || 0), 'burn'); C.actor = null;
   }
   duck(C);
   if (C.over) return;
@@ -784,7 +809,7 @@ UT.endTurn = C => {
   ev(C, 'newturn', { n: C.turn });
   for (const u of monsters(C)) if (u.type === 'egg') {
     C.units = C.units.filter(q => q !== u);
-    const f = addUnit(C, 'fry', u.x, u.y); f.burn = u.burn; f.crack = u.crack;
+    const f = addUnit(C, 'fry', u.x, u.y); f.burn = u.burn; f.lit = u.lit; f.crack = u.crack;
   }
   rollEnv(C); risingTide(C);
   const n = C.boss ? (C.turn % 2 === 0 ? C.perTurn : 0) : C.turn >= C.limit ? 0 : opening(C, C.stood);
@@ -799,13 +824,19 @@ function startTurn(C, left, leak) {
   const first = C.turn === 1;
   C.energy = Math.max(0, C.maxEnergy + (C.pw.capacitor ? left : 0) + (C.pw.steam || 0) - leak
     + (first && has(C, 'lantern') ? 1 : 0)
-    + (has(C, 'gauge') && monsters(C).filter(u => u.burn).length >= 2 ? 1 : 0));
+    + (has(C, 'gauge') && monsters(C).filter(u => u.burn).length >= 2 ? 1 : 0)
+    + (up2(C, 'keeper') ? 1 : 0));
   for (const u of wardens(C)) {
     u.moved = 0;
-    if (u.type === 'walrus' && u.hp < u.max && C.T[ix(u.x, u.y)] === WATER) { u.hp++; ev(C, 'heal', { x: u.x, y: u.y, id: u.id, n: 1 }); }
+    if (a2(u, 'drifter') || (a2(u, 'walrus') && C.T[ix(u.x, u.y)] === WATER)) shieldUnit(C, u);
+    if (a2(u, 'anchor')) { C.actor = 'anchor'; for (const [p, q] of DIRS) { const m = at(C, u.x + p, u.y + q); if (m && m.side === 'e') hurt(C, m, 2, 'barb'); } C.actor = null; }
+    if (u.hp < u.max && up2(C, 'rivet')) { u.hp++; ev(C, 'heal', { x: u.x, y: u.y, id: u.id, n: 1 }); }
+    if (a1(u, 'walrus') && u.hp < u.max && C.T[ix(u.x, u.y)] === WATER) { u.hp++; ev(C, 'heal', { x: u.x, y: u.y, id: u.id, n: 1 }); }
   }
   ev(C, 'turn', { n: C.turn });
   let n = 4 + (has(C, 'goldglass') ? 1 : 0) - (has(C, 'crate') ? 1 : 0) + (first && has(C, 'tobacco') ? 2 : 0);
+  if (up2(C, 'lineman')) n++;
+  if (up2(C, 'jester')) n += Math.min(2, C.st.ff - (C.ffSeen || 0));
   if (!first && has(C, 'battery') && left === 0) n++;
   n += Math.min(2, C.st.scrap || 0); C.st.scrap = 0;
   if (has(C, 'mirror') && C.st.ff > (C.ffSeen || 0)) { n++; C.energy++; }
@@ -857,10 +888,13 @@ UT.baseCost = c => { const n = UT.listCost(c); return n < 0 ? n : Math.max(0, n 
 UT.costOf = (C, c, u) => {
   let n = UT.baseCost(c);
   if (n < 0) return n;
-  if (C && u && u.type === 'keeper' && UT.CARDS[c.id].ty === 'S' && !C.fl.keeper) n--;
+  if (C && u && a1(u, 'keeper') && UT.CARDS[c.id].ty === 'S' && !C.fl.keeper) n--;
   if (C && u && knifed(C, c, u)) n--;
+  if (C && u && silent(C, c, u)) n = 0;
   return Math.max(0, n);
 };
+// Frogman's Silent Strike: the turn's first Attack of theirs from water that costs anything is free.
+const silent = (C, c, u) => a2(u, 'frogman') && !C.fl.silent && UT.CARDS[c.id].ty === 'A' && UT.baseCost(c) > 0 && C.T[ix(u.x, u.y)] === WATER;
 // Diver's Knife: the turn's first Attack from water that costs anything is 1 cheaper.
 const knifed = (C, c, u) => has(C, 'knife') && !C.fl.knife && UT.CARDS[c.id].ty === 'A' && UT.baseCost(c) > 0 && C.T[ix(u.x, u.y)] === WATER;
 // Attacks can be aimed at any tile in their pattern but your houses, so they can be played with
@@ -915,7 +949,7 @@ UT.targets = (C, u, tg) => {
     case 'line': for (const [dx, dy] of DIRS) { const r = ray(C, u.x, u.y, dx, dy, u); if (r && ok(r[0], r[1])) out.push({ x: r[0], y: r[1], dx, dy }); } break;
     case 'lob': for (const [dx, dy] of DIRS) for (let i = 2; i < N; i++) { const x = u.x + dx * i, y = u.y + dy * i; if (on(x, y) && ok(x, y)) out.push({ x, y, dx, dy }); } break;
     case 'dir': for (const [dx, dy] of DIRS) { const x = u.x + dx, y = u.y + dy; if (on(x, y) && (!tg.open || !blocked(C, x, y))) out.push({ x, y, dx, dy }); } break;
-    case 'near': for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (Math.abs(x - u.x) + Math.abs(y - u.y) <= tg.r + (u.type === 'mimic' ? 2 : 0) && ok(x, y)) out.push({ x, y, dx: Math.sign(x - u.x), dy: Math.sign(y - u.y) }); break;
+    case 'near': for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (Math.abs(x - u.x) + Math.abs(y - u.y) <= tg.r + (a1(u, 'mimic') ? 2 : 0) && ok(x, y)) out.push({ x, y, dx: Math.sign(x - u.x), dy: Math.sign(y - u.y) }); break;
   }
   return out;
 };
@@ -928,9 +962,13 @@ UT.play = (C, uid, userId, t) => {
   const tt = UT.targets(C, u, UT.tgOf(c)).find(q => q.x === t.x && q.y === t.y);
   if (!tt) return false;
   C.energy -= UT.costOf(C, c, u);
-  if (knifed(C, c, u)) C.fl.knife = 1;
-  if (u.type === 'keeper' && d.ty === 'S') C.fl.keeper = 1;
+  if (silent(C, c, u)) C.fl.silent = 1; else if (knifed(C, c, u)) C.fl.knife = 1;
+  if (a1(u, 'keeper') && d.ty === 'S') C.fl.keeper = 1;
   C.hand.splice(i, 1);
+  C.actor = u.type;
+  // Mimic's first Attack and Piper's first Skill each turn come back, unless the card is Spent
+  const again = !UT.exhausts(c) && !C.fl.again && ((a2(u, 'mimic') && d.ty === 'A') || (a2(u, 'piper') && d.ty === 'S'));
+  if (again) C.fl.again = 1;
   const echo = C.fl.echo && c.id !== 'echo' && d.ty !== 'P';
   if (echo) C.fl.echo = 0;
   ev(C, 'play', { id: u.id, card: c.id, ty: d.ty, tx: tt.x, ty2: tt.y });
@@ -938,22 +976,28 @@ UT.play = (C, uid, userId, t) => {
   // an attack aimed at a tile its effect has no use for misses: paid for and played, but it does nothing
   const hits = d.ty !== 'A' || UT.targets(C, u, UT.tgOf(c, true)).some(q => q.x === tt.x && q.y === tt.y);
   const K = { C, u, t: tt, v: UT.val(c), up: c.up, card: c, d };
+  if (d.ty === 'A' && a2(u, 'harpooner') && !C.fl.shot) { C.fl.shot = 1; K.twice = 1; }
+  // Mortar's Big Shells: who stood beside the target before the card threw anyone about
+  const beside = hits && d.ty === 'A' && a2(u, 'mortar') && UT.tgOf(c).k === 'lob' ? DIRS.map(([p, q]) => at(C, tt.x + p, tt.y + q)).filter(m => m && m.side === 'e') : [];
   if (hits) d.f(K);
   else ev(C, 'text', { x: tt.x, y: tt.y, s: 'Miss' });
+  for (const m of beside) if (!m.dead) hurt(C, m, 1, 'atk');
   C.fl.cards = (C.fl.cards || 0) + 1;
   C.st.cards++;
   C.st.most = Math.max(C.st.most, C.fl.cards);
   if (d.ty === 'A') { C.fl.atk = (C.fl.atk || 0) + 1; C.fl.sheet = 0; }
   if (has(C, 'sheet') && UT.baseCost(c) === 0) C.fl.sheet = (C.fl.sheet || 0) + 1;
-  if (u.type === 'lineman' && UT.baseCost(c) === 0 && !C.fl.line) { C.fl.line = 1; draw(C, 1); }
-  if (u.type === 'sluice' && C.st.swept > swept && !C.fl.sluice) { C.fl.sluice = 1; draw(C, 2); }
-  if (u.type === 'piper' && d.ty === 'S' && !C.fl.piper) { C.fl.piper = 1; draw(C, 1); }
-  if (u.type === 'bugler' && !C.fl.bugle) { C.fl.bugle = 1; shieldUnit(C, u); }
-  if (u.type === 'rivet' && d.ty === 'S' && !C.fl.rivet) {
+  if (a1(u, 'lineman') && UT.baseCost(c) === 0 && !C.fl.line) { C.fl.line = 1; draw(C, 1); }
+  if (a2(u, 'selkie') && C.st.swept > swept && !C.fl.siren) { C.fl.siren = 1; C.energy += 2; ev(C, 'text', { x: u.x, y: u.y, s: '+2 energy', c: 'good' }); }
+  if (a1(u, 'sluice') && C.st.swept > swept && !C.fl.sluice) { C.fl.sluice = 1; draw(C, 2); }
+  if (a1(u, 'piper') && d.ty === 'S' && !C.fl.piper) { C.fl.piper = 1; draw(C, 1); }
+  if (a1(u, 'bugler') && !C.fl.bugle) { C.fl.bugle = 1; shieldUnit(C, u); }
+  if (a1(u, 'rivet') && d.ty === 'S' && !C.fl.rivet) {
     const w = wardens(C).filter(q => q.hp < q.max).sort((a, b) => a.hp - a.max - b.hp + b.max)[0];
     if (w) { C.fl.rivet = 1; w.hp++; ev(C, 'heal', { x: w.x, y: w.y, id: w.id, n: 1 }); }
   }
-  if (C.fl.cards === 3 && alive(C, 'drummer')) { C.energy++; ev(C, 'text', { x: u.x, y: u.y, s: '+1 energy', c: 'good' }); }
+  if (C.fl.cards === 4 && up2(C, 'drummer')) { C.energy++; draw(C, 2); ev(C, 'text', { x: u.x, y: u.y, s: '+1 energy', c: 'good' }); }
+  if (C.fl.cards === 3 && up1(C, 'drummer')) { C.energy++; ev(C, 'text', { x: u.x, y: u.y, s: '+1 energy', c: 'good' }); }
   if (C.fl.cards === 4 && has(C, 'metronome')) draw(C, 2);
   if (C.fl.cards === 5 && has(C, 'baton')) for (const w of wardens(C)) shieldUnit(C, w);
   if (C.fl.cards === 5 && C.pw.setlist) { C.energy += C.pw.setlist; draw(C, C.pw.setlist); }
@@ -961,9 +1005,10 @@ UT.play = (C, uid, userId, t) => {
   if (d.practised) c = Object.assign({}, c, { played: (c.played || 0) + 1 });
   if (K.grow) { c = Object.assign({}, c, { grow: (c.grow || 0) + K.grow }); ev(C, 'text', { x: u.x, y: u.y, s: `+${K.grow} damage for good`, c: 'good' }); }
   if (d.ty === 'P') C.exhaust.push(c);
-  else if (echo) C.hand.push(c);
+  else if (echo || again) C.hand.push(c);
   else if (UT.exhausts(c)) C.exhaust.push(c);
   else C.discard.push(c);
+  C.actor = null;
   duck(C);
   checkWin(C);
   return true;
@@ -974,43 +1019,53 @@ UT.useBottle = (C, id, userId, t) => {
   const tt = UT.targets(C, u, d.tg).find(q => q.x === t.x && q.y === t.y);
   if (!tt) return false;
   ev(C, 'play', { id: u.id, card: id, ty: 'B', tx: tt.x, ty2: tt.y });
-  d.f({ C, u, t: tt, v: [], card: null, d });
+  C.actor = u.type; d.f({ C, u, t: tt, v: [], card: null, d }); C.actor = null;
   duck(C);
   checkWin(C);
   return true;
 };
 
+const nearSea = (C, x, y) => [[0, 0], ...DIRS].some(([a, b]) => on(x + a, y + b) && C.T[ix(x + a, y + b)] === WATER);
 // Helpers the card list uses. K = {C, u (diver), t (target), v (numbers)}
 const H = UT.H = {
   atk(K, x, y, n, src) {
     const { C, u } = K, q = at(C, x, y);
     if (K.d.ty === 'A') {
-      if (u.type === 'harpooner' && Math.abs(x - u.x) + Math.abs(y - u.y) >= 3) n++;
+      if (a1(u, 'harpooner') && Math.abs(x - u.x) + Math.abs(y - u.y) >= 3) n++;
       if (has(C, 'whet') && !C.fl.atk) n++;
-      if (u.type === 'stoker' && q && q.burn) n++;
-      if (u.type === 'mortar' && K.card && UT.tgOf(K.card).k === 'lob') n++;
-      if (u.type === 'frogman' && C.T[ix(u.x, u.y)] === WATER) n++;
+      if (up2(C, 'bugler') && !C.fl.atk) n += 2;
+      if (a2(u, 'shade') && Math.abs(x - u.x) + Math.abs(y - u.y) === 1) n += 2;
+      if (a2(u, 'sluice') && q && nearSea(C, x, y)) n += 2;
+      if (a1(u, 'stoker') && q && q.burn) n++;
+      if (a1(u, 'mortar') && K.card && UT.tgOf(K.card).k === 'lob') n++;
+      if (a1(u, 'frogman') && C.T[ix(u.x, u.y)] === WATER) n++;
       if (C.pw.pressure && C.T[ix(u.x, u.y)] === WATER) n += C.pw.pressure;
       if (C.pw.fists && u.shield) n += C.pw.fists;
       n += (C.fl.loud || 0) + (C.fl.sheet || 0);
-      if (has(C, 'whirl') && q && q.side === 'e' && [[0, 0], ...DIRS].some(([a, b]) => on(x + a, y + b) && C.T[ix(x + a, y + b)] === WATER)) n++;
+      if (has(C, 'whirl') && q && q.side === 'e' && nearSea(C, x, y)) n++;
+      if (K.twice) n *= 2;
     }
-    return hitTile(C, x, y, n, src || 'atk', null, { house: false });
+    const r = hitTile(C, x, y, n, src || 'atk', null, { house: false });
+    if (K.d.ty === 'A' && a2(u, 'stoker') && q && q.side === 'e' && !q.dead) burnUnit(C, q);
+    return r;
   },
   push(K, q, dx, dy, n, o) {
     const { C, u } = K;
     if (!q || q.dead || n <= 0) return 0;
     const opt = Object.assign({}, o);
-    if (u.type === 'bellows') n++;
-    if (u.type === 'selkie' && DIRS.some(([a, b]) => on(q.x + a, q.y + b) && C.T[ix(q.x + a, q.y + b)] === WATER)) n++;
-    if (u.type === 'bosun') opt.bump = (opt.bump || 0) + 1;
-    return push(C, q, dx, dy, n, opt);
+    n += UT.further(u);
+    if (a1(u, 'selkie') && DIRS.some(([a, b]) => on(q.x + a, q.y + b) && C.T[ix(q.x + a, q.y + b)] === WATER)) n++;
+    if (UT.bumps(u)) opt.bump = (opt.bump || 0) + UT.bumps(u);
+    const k = push(C, q, dx, dy, n, opt);
+    if (k && a2(u, 'bellows') && q.side === 'e') burnUnit(C, q);
+    return k;
   },
   // Hits a tile and everything chained to it edge to edge: units, houses and rocks all pass it on, except the diver using it.
   // Returns how many monsters it reached. how 'foes': it still travels through everything, but only monsters are hurt.
   shock(K, x, y, n, how) {
     const { C, u } = K, s = at(C, x, y);
     n += C.fl.prime || 0; C.fl.prime = 0;
+    if (a2(u, 'dynamo') && !C.fl.live) { C.fl.live = 1; n += 2; }
     if (has(C, 'coil') && !C.fl.coil) { C.fl.coil = 1; n++; }
     if (!s && !(on(x, y) && solid(C, x, y))) { H.atk(K, x, y, n, 'shock'); return 0; }
     const tiles = [[x, y]], from = [0, 0], seen = s ? [s] : [], walls = [], rock = (a, b) => C.T[ix(a, b)] === ROCK;
@@ -1028,7 +1083,7 @@ const H = UT.H = {
     const foes = seen.filter(a => a.side === 'e').length;
     n += C.pw.tempest || 0;
     // Dynamo can't be hurt by it, and still gets energy from it
-    for (const a of seen) if (!a.dead && (how !== 'foes' || a.side === 'e' || a.type === 'dynamo')) H.atk(K, a.x, a.y, n, 'shock');
+    for (const a of seen) if (!a.dead && (how !== 'foes' || a.side === 'e' || a1(a, 'dynamo'))) H.atk(K, a.x, a.y, n, 'shock');
     for (const [p, r] of walls) if (C.T[ix(p, r)] !== HOUSE || !has(C, 'stake')) hitTile(C, p, r, rock(p, r) ? 1 : n, 'shock', null);
     if (has(C, 'wire') && foes >= 3 && !C.fl.wire) { C.fl.wire = 1; C.energy++; }
     if (C.pw.grid && foes >= 2) draw(C, C.pw.grid);
@@ -1101,7 +1156,7 @@ UT.newCombat = o => {
   const e = o.enc;
   const C = {
     rng: o.seed | 0, nid: 1, turn: 1, limit: e.limit || 5, boss: e.boss ? 1 : 0, floodFrom: e.floodFrom || 5,
-    units: [], spawns: [], under: [], hand: [], draw: [], discard: [], exhaust: [], pw: {}, fl: {},
+    units: [], xp: {}, actor: null, spawns: [], under: [], hand: [], draw: [], discard: [], exhaust: [], pw: {}, fl: {},
     st: { kills: 0, swept: 0, bumpKills: 0, ff: 0, blocked: 0, house: 0, wardHurt: 0, cards: 0, most: 0, pearls: 0, tar: 0 },
     fallen: [], relics: o.relics.slice(), beacon: o.beacon, maxBeacon: o.maxBeacon,
     maxEnergy: 3 + ['flag', 'compass', 'idol', 'crate'].filter(r => o.relics.includes(r)).length,
@@ -1128,6 +1183,11 @@ UT.newCombat = o => {
   spots.sort((a, b) => a - b);
   o.crew.forEach((t, k) => {
     const u = addUnit(C, t, spots[k] % N, (spots[k] / N) | 0);
+    const v = (o.div || {})[t] || { xp: 0, picks: [] }, body = v.picks.filter(p => p === 'body').length;
+    C.xp[t] = v.xp; u.a1 = v.picks[0] === 'skill' ? 1 : 0; u.a2 = v.picks[1] === 'skill' ? 1 : 0;
+    u.max += body; u.hp = u.max; u.move += body;
+    if (a1(u, 'kite')) u.fly = 1;
+    if (a2(u, 'bulkhead')) u.armor = 1;
     if (has(C, 'plates')) u.hp = ++u.max;
     if (has(C, 'oilskin')) u.shield = 1;
     u.slot = k;

@@ -30,6 +30,7 @@ for (let k = 0; k < n; k++) {
   R.act = UT.ri(S, 3); R.map = UT.makeMap(R); R.beacon = R.maxBeacon = 40;
   for (let j = 0; j < 14; j++) UT.addCard(R, UT.pick(S, ids), UT.ri(S, 2));
   for (let j = 0; j < 6; j++) { const r = UT.pick(S, rel); if (!R.relics.includes(r)) R.relics.push(r); }
+  for (const w of crew.w) { const d = UT.diver(R, w); d.xp = UT.pick(S, [0, 60, 150]); for (const o of UT.owed(R)) UT.levelUp(R, o.w, o.lv, UT.pick(S, ['body', 'skill', 'skill'])); }
   const node = UT.pick(S, R.map.nodes.flat().filter(q => q && q.enc).concat([R.map.boss]));
   const C = UT.startFight(R, node), size = R.deck.length;
   let g = 0;

@@ -18,6 +18,12 @@ UT.newRun = (crewId, storm, seed) => {
   R.map = UT.makeMap(R);
   return R;
 };
+// ---------- levels. R.div: {diver: {xp, picks}}, picks holding 'body' or 'skill' for level 2, then level 3
+UT.diver = (R, t) => { R.div = R.div || {}; return R.div[t] = R.div[t] || { xp: 0, picks: [] }; };
+UT.levelOf = xp => UT.XP.filter(n => xp >= n).length;
+// The levels a diver has reached and not chosen anything for yet.
+UT.owed = R => UT.crewOf(R).w.flatMap(w => { const d = UT.diver(R, w), l = []; for (let lv = 2; lv <= UT.levelOf(d.xp); lv++) if (!d.picks[lv - 2]) l.push({ w, lv }); return l; });
+UT.levelUp = (R, w, lv, pick) => { UT.diver(R, w).picks[lv - 2] = pick; };
 UT.crewOf = R => UT.CREWS.find(c => c.id === R.crew);
 
 UT.makeMap = R => {
@@ -147,7 +153,7 @@ UT.startFight = (R, node) => {
   const enc = Object.assign({}, node.enc);
   if (node.k === 'fight' && R.relics.includes('tides')) enc.limit--;
   if (node.bld) enc.bld = node.bld;
-  const C = UT.newCombat({ seed: (R.rng ^ 0x5bd1e995) | 0, crew: UT.crewOf(R).w, deck: R.deck, relics: R.relics, beacon: R.beacon, maxBeacon: R.maxBeacon, enc });
+  const C = UT.newCombat({ seed: (R.rng ^ 0x5bd1e995) | 0, crew: UT.crewOf(R).w, deck: R.deck, div: R.div, relics: R.relics, beacon: R.beacon, maxBeacon: R.maxBeacon, enc });
   UT.rnd(R);
   C.bounty = node.bounty || null;
   return C;
@@ -160,9 +166,11 @@ UT.finishFight = (R, C, node) => {
   R.st.fights++; R.st.kills += C.st.kills; R.st.swept += C.st.swept; R.st.houses += C.st.house; R.st.turns += C.turn;
   // what the Notched Cutlass learned stays with it
   for (const c of [].concat(C.hand || [], C.draw || [], C.discard || [], C.exhaust || [])) if (c.grow) { const o = R.deck.find(q => q.cid === c.cid); if (o) o.grow = c.grow; }
+  if (C.xp) for (const w in C.xp) UT.diver(R, w).xp = C.xp[w];
   if (C.over !== 'win') return null;
   const S = R, rw = { kind: node.k, notes: [], pearls: 0, cards: [], bottle: null, relic: null };
   // each fallen diver leaves a Dented Hull, which joins the deck when it is taken on the rewards screen (takeHull)
+  rw.ups = UT.owed(R);
   rw.hulls = C.fallen.map(w => ({ w, got: 0 }));
   const fled = UT.eliteLeft(C);
   if (fled) { rw.fled = fled.type; rw.cardDone = 1; if (R.relics.includes('wickbox')) UT.heal(R, 1); return rw; }
@@ -242,6 +250,9 @@ UT.devRun = (crew, storm, act, what, foe, seed) => {
     if (n.enc) {
       const rw = UT.finishFight(R, { over: 'win', beacon: R.beacon, turn: 5, fallen: [], st: { kills: 0, swept: 0, house: 1, pearls: 0 } }, { k: n.k });
       R.pearls += rw.pearls;
+      // about what a battle teaches a crew, with the choices made at random
+      for (const w of UT.crewOf(R).w) { const d = UT.diver(R, w); d.xp = Math.min(150, d.xp + (n.k === 'fight' ? 15 : 25)); }
+      for (const o of UT.owed(R)) UT.levelUp(R, o.w, o.lv, UT.rnd(R) < .5 ? 'body' : 'skill');
       if (rw.relic) UT.addRelic(R, rw.relic);
       if (rw.bottle) UT.giveBottle(R, R, rw.bottle);
       const worth = c => 'bcur'.indexOf(UT.CARDS[c.id].r) + UT.rnd(R) * 3, c = rw.cards.map(c => [worth(c), c]).sort((a, b) => b[0] - a[0])[0][1];
