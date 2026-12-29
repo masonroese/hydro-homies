@@ -1,0 +1,662 @@
+{
+  "variant": "super",
+  "sheets": [
+    "roster-0.png",
+    "roster-1.png",
+    "roster-2.png"
+  ],
+  "cellWidth": 80,
+  "cellHeight": 80,
+  "enemies": {
+    "nipper": {
+      "name": "Nipper",
+      "rect": [
+        0,
+        240,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        2188,
+        167,
+        286,
+        143
+      ]
+    },
+    "spitter": {
+      "name": "Spitfish",
+      "rect": [
+        80,
+        240,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1785,
+        240,
+        412,
+        206
+      ]
+    },
+    "urchin": {
+      "name": "Mortar Urchin",
+      "rect": [
+        160,
+        240,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1960,
+        265,
+        454,
+        227
+      ]
+    },
+    "skipper": {
+      "name": "Mudskipper",
+      "rect": [
+        240,
+        240,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1610,
+        289,
+        496,
+        248
+      ]
+    },
+    "puffer": {
+      "name": "Puffer",
+      "rect": [
+        320,
+        240,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1785,
+        216,
+        370,
+        185
+      ]
+    },
+    "hermit": {
+      "name": "Hermit",
+      "rect": [
+        400,
+        240,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1960,
+        240,
+        412,
+        206
+      ]
+    },
+    "sawfish": {
+      "name": "Sawfish",
+      "rect": [
+        480,
+        240,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1610,
+        265,
+        454,
+        227
+      ]
+    },
+    "jelly": {
+      "name": "Lantern Jelly",
+      "rect": [
+        560,
+        240,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1785,
+        289,
+        496,
+        248
+      ]
+    },
+    "eel": {
+      "name": "Conger",
+      "rect": [
+        0,
+        320,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1960,
+        216,
+        370,
+        185
+      ]
+    },
+    "angler": {
+      "name": "Angler",
+      "rect": [
+        80,
+        320,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1610,
+        240,
+        412,
+        206
+      ]
+    },
+    "conch": {
+      "name": "Siren Conch",
+      "rect": [
+        160,
+        320,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1785,
+        265,
+        454,
+        227
+      ]
+    },
+    "brood": {
+      "name": "Broodmother",
+      "rect": [
+        240,
+        320,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1960,
+        289,
+        496,
+        248
+      ]
+    },
+    "kelper": {
+      "name": "Kelp Hurler",
+      "rect": [
+        320,
+        320,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1610,
+        216,
+        370,
+        185
+      ]
+    },
+    "worm": {
+      "name": "Bristleworm",
+      "rect": [
+        400,
+        320,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1785,
+        240,
+        412,
+        206
+      ]
+    },
+    "egg": {
+      "name": "Egg",
+      "rect": [
+        480,
+        320,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1960,
+        265,
+        454,
+        227
+      ]
+    },
+    "fry": {
+      "name": "Fry",
+      "rect": [
+        560,
+        320,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1610,
+        289,
+        496,
+        248
+      ]
+    },
+    "oldpincers": {
+      "name": "Old Pincers",
+      "rect": [
+        0,
+        400,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1785,
+        216,
+        370,
+        185
+      ]
+    },
+    "matron": {
+      "name": "The Matron",
+      "rect": [
+        80,
+        400,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1960,
+        240,
+        412,
+        206
+      ]
+    },
+    "stormray": {
+      "name": "Storm Ray",
+      "rect": [
+        160,
+        400,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1610,
+        265,
+        454,
+        227
+      ]
+    },
+    "gulper": {
+      "name": "Gulper",
+      "rect": [
+        240,
+        400,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1785,
+        289,
+        496,
+        248
+      ]
+    },
+    "ironsaw": {
+      "name": "Ironsaw",
+      "rect": [
+        320,
+        400,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1960,
+        216,
+        370,
+        185
+      ]
+    },
+    "choir": {
+      "name": "The Choir",
+      "rect": [
+        400,
+        400,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1610,
+        240,
+        412,
+        206
+      ]
+    },
+    "dredger": {
+      "name": "The Dredger",
+      "rect": [
+        480,
+        400,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1785,
+        265,
+        454,
+        227
+      ]
+    },
+    "bell": {
+      "name": "The Bellyfish",
+      "rect": [
+        560,
+        400,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1960,
+        289,
+        496,
+        248
+      ]
+    },
+    "mother": {
+      "name": "Old Mother Low",
+      "rect": [
+        80,
+        480,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1785,
+        240,
+        412,
+        206
+      ]
+    },
+    "tentacle": {
+      "name": "Tentacle",
+      "rect": [
+        0,
+        480,
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        72
+      ],
+      "playOrder": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "durationMs": [
+        1610,
+        216,
+        370,
+        185
+      ]
+    }
+  }
+}
