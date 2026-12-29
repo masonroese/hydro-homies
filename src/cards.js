@@ -161,8 +161,9 @@ phoenix: { n: 'Ashes to Embers', a: 'ember', ty: 'S', r: 'r', c: 1, cu: 0, tg: S
   f: K => { const { C } = K; let n = 0; for (let i = 0; i < 64; i++) if (C.F[i]) { C.F[i] = 0; n++; } for (const q of C.units) if (q.burn) { q.burn = 0; n++; } UT.ev(C, 'douse', {}); UT.drawCards(C, Math.min(5, n)); } },
 
 // ===== TIDE: protect, position, outwit =====
-sandbag: { n: 'Sandbags', a: 'tide', ty: 'S', r: 'b', c: 1, tg: near(3, 'guard'), tgu: near(ANY, 'guard'),
-  d: (v, up) => `{Bubble} a house or diver ${up ? 'anywhere' : 'within 3'}.`, f: K => { UT.shieldTile(K.C, K.t.x, K.t.y); } },
+sandbag: { n: 'Sandbags', a: 'tide', ty: 'S', r: 'b', c: 1, tg: near(1, 'guard'), tgu: SELF,
+  d: (v, up) => up ? `{Bubble} every house and diver within 1.` : `{Bubble} a house or diver within 1.`,
+  f: K => { UT.shieldTile(K.C, K.t.x, K.t.y); if (K.up) ring(K, (x, y) => UT.shieldTile(K.C, x, y)); } },
 opener: { n: 'Shell Cracker', a: 'tide', ty: 'A', r: 'c', c: 1, tg: MELEE, v: [1], vu: [2],
   d: v => `{Crack} the target, then deal ${v[0]}.`, f: K => { const q = unitAt(K); UT.crack(K.C, q); H.atk(K, K.t.x, K.t.y, K.v[0]); } },
 bulwark: { n: 'Breakwater', a: 'tide', ty: 'S', r: 'c', c: 2, cu: 1, tg: SELF, v: [0], vu: [1],
