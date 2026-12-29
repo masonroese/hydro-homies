@@ -221,7 +221,7 @@ const ANIM = {
   async shock(e) {
     snd('shock'); bang(3, .14, '#cdeeff');
     const ts = e.tiles.map(([a, b]) => at(a, b)), seg = [];
-    for (let i = 1; i < ts.length; i++) { let best = 0, bd = 1e9; for (let j = 0; j < i; j++) { const d = Math.abs(e.tiles[i][0] - e.tiles[j][0]) + Math.abs(e.tiles[i][1] - e.tiles[j][1]); if (d < bd || (d === bd && j)) { bd = d; best = j; } } seg.push([ts[best], ts[i]]); }
+    for (let i = 1; i < ts.length; i++) { let best = e.from ? e.from[i] : 0, bd = 1e9; if (!e.from) for (let j = 0; j < i; j++) { const d = Math.abs(e.tiles[i][0] - e.tiles[j][0]) + Math.abs(e.tiles[i][1] - e.tiles[j][1]); if (d < bd || (d === bd && j)) { bd = d; best = j; } } seg.push([ts[best], ts[i]]); }
     fx(420, t => { for (const [a, b] of seg) arc(a, b, t); });
     await wait(220);
   },
@@ -499,17 +499,17 @@ function draw() {
 const burrowStrip = new Image();
 burrowStrip.src = 'data:image/png;base64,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';
 
-// src/sprites/shock.png: the lightning between shocked things. 96x96 frames (striking, full, fading), leading down to the
-// right in the top row and up to the right in the bottom one. ARC has the middle of each row's two sparks: x, y, x, y.
+// src/sprites/shock.png: the lightning between shocked things. 64x40 frames (striking, full, fading), leading down to the
+// right in the top row and up to the right in the bottom one. ARC has the two ends of each row's bolt: x, y, x, y.
 const shockSheet = new Image(); shockSheet.src = 'src/sprites/shock.png';
-const ARC = [[16, 26, 78, 73], [13, 71, 78, 22]], PAD = 14, arcs = [];
+const ARC = [[10, 9, 55, 31], [10, 31, 55, 9]], PAD = 14, arcs = [];
 // A frame laid out flat, for links that aren't one tile long: the ends keep their size and only the middle stretches.
 function flatArc(f) {
   if (!arcs[f]) {
     const [x1, y1, x2, y2] = ARC[0], cv = document.createElement('canvas'), g = cv.getContext('2d');
-    cv.width = Math.round(Math.hypot(x2 - x1, y2 - y1)) + PAD * 2; cv.height = 56;
-    g.imageSmoothingEnabled = false; g.translate(PAD, 28); g.rotate(-Math.atan2(y2 - y1, x2 - x1));
-    g.drawImage(shockSheet, f * 96, 0, 96, 96, -x1, -y1, 96, 96);
+    cv.width = Math.round(Math.hypot(x2 - x1, y2 - y1)) + PAD * 2; cv.height = 40;
+    g.imageSmoothingEnabled = false; g.translate(PAD, 20); g.rotate(-Math.atan2(y2 - y1, x2 - x1));
+    g.drawImage(shockSheet, f * 64, 0, 64, 40, -x1, -y1, 64, 40);
     arcs[f] = cv;
   }
   return arcs[f];
@@ -521,9 +521,9 @@ function arc([a, b], [p, q], t) {
   c.save(); c.imageSmoothingEnabled = false; c.translate(a, b - up);
   if (Math.abs(Math.abs(dx) - hw) < 1 && Math.abs(Math.abs(dy) - hh) < 1) {
     const row = dy > 0 ? 0 : 1, [x1, y1, x2, y2] = ARC[row];
-    c.scale(dx / (x2 - x1), dy / (y2 - y1)); c.drawImage(shockSheet, f * 96, row * 96, 96, 96, -x1, -y1, 96, 96);
+    c.scale(dx / (x2 - x1), dy / (y2 - y1)); c.drawImage(shockSheet, f * 64, row * 40, 64, 40, -x1, -y1, 64, 40);
   } else {
-    const m = flatArc(f), z = hw / 62, len = Math.hypot(dx, dy) / z, w = m.width, e = Math.min(PAD + 10, PAD + len / 2), h = m.height;
+    const m = flatArc(f), z = hw / 45, len = Math.hypot(dx, dy) / z, w = m.width, e = Math.min(PAD + 10, PAD + len / 2), h = m.height;
     c.rotate(Math.atan2(dy, dx)); c.scale(z, z);
     c.drawImage(m, 0, 0, e, h, -PAD, -h / 2, e, h);
     c.drawImage(m, e, 0, w - e * 2, h, e - PAD, -h / 2, len + PAD * 2 - e * 2, h);

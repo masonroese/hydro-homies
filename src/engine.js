@@ -1005,22 +1005,23 @@ const H = UT.H = {
     n += C.fl.prime || 0; C.fl.prime = 0;
     if (has(C, 'coil') && !C.fl.coil) { C.fl.coil = 1; n++; }
     if (!s && !(on(x, y) && solid(C, x, y))) { H.atk(K, x, y, n, 'shock'); return 0; }
-    const tiles = [[x, y]], seen = s ? [s] : [], walls = [];
-    for (let i = 0; i < tiles.length; i++) for (const [dx, dy] of DIRS) {
+    const tiles = [[x, y]], from = [0, 0], seen = s ? [s] : [], walls = [], rock = (a, b) => C.T[ix(a, b)] === ROCK;
+    // it goes through houses, but a rock takes 1 and ends it there. from: which tile each one was reached from, for the lightning
+    for (let i = 0; i < tiles.length; i++) if (!rock(...tiles[i])) for (const [dx, dy] of DIRS) {
       const p = tiles[i][0] + dx, r = tiles[i][1] + dy;
       if (!on(p, r) || tiles.some(([e, f]) => e === p && f === r)) continue;
       const b = at(C, p, r);
       if (b === u || (!b && !solid(C, p, r))) continue;
-      tiles.push([p, r]); if (b) seen.push(b);
+      tiles.push([p, r]); from.push(i + 1); if (b) seen.push(b);
     }
     // a big landmark is hit once, however many of its tiles are reached
     for (const [p, r] of tiles) if (solid(C, p, r) && (how !== 'foes' || (p === x && r === y)) && !walls.some(([e, f]) => grpOf(C, ix(e, f)).includes(ix(p, r)))) walls.push([p, r]);
-    ev(C, 'shock', { tiles: [[u.x, u.y]].concat(tiles) });
+    ev(C, 'shock', { tiles: [[u.x, u.y]].concat(tiles), from });
     const foes = seen.filter(a => a.side === 'e').length;
     n += C.pw.tempest || 0;
     // Dynamo can't be hurt by it, and still gets energy from it
     for (const a of seen) if (!a.dead && (how !== 'foes' || a.side === 'e' || a.type === 'dynamo')) H.atk(K, a.x, a.y, n, 'shock');
-    for (const [p, r] of walls) if (C.T[ix(p, r)] !== HOUSE || !has(C, 'stake')) hitTile(C, p, r, n, 'shock', null);
+    for (const [p, r] of walls) if (C.T[ix(p, r)] !== HOUSE || !has(C, 'stake')) hitTile(C, p, r, rock(p, r) ? 1 : n, 'shock', null);
     if (has(C, 'wire') && foes >= 3 && !C.fl.wire) { C.fl.wire = 1; C.energy++; }
     if (C.pw.grid && foes >= 2) draw(C, C.pw.grid);
     return foes;
