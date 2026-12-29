@@ -238,7 +238,7 @@ crane: { n: 'Harbour Crane', by: 'breakwater', a: 'force', ty: 'A', r: 'r', c: 2
 tether: { n: 'Copper Tether', by: 'stormwatch', a: 'storm', ty: 'A', r: 'b', c: 1, tg: LINEU, v: [1, 1], vu: [1, 2],
   d: v => `{Pull} the first thing in a line ${v[0]}, then {Shock} it ${v[1]}.`,
   f: K => { const q = unitAt(K); ev(K, 'line'); if (UT.dist(q, K.u) > 1) H.push(K, q, -K.t.dx, -K.t.dy, K.v[0]); if (!q.dead) H.shock(K, q.x, q.y, K.v[1]); } },
-telegraph: { n: 'Telegraph', by: 'stormwatch', a: 'storm', ty: 'S', r: 'b', c: 0, tg: SELF, v: [1], vu: [2],
+telegraph: { n: 'Telegraph', by: 'stormwatch', a: 'storm', ty: 'S', r: 'b', c: 0, tg: SELF, v: [2], vu: [3],
   d: v => `If two monsters are touching, draw ${v[0]}.`,
   f: K => { const l = foes(K.C); if (l.some(a => l.some(b => UT.dist(a, b) === 1))) UT.drawCards(K.C, K.v[0]); else UT.ev(K.C, 'text', { x: K.u.x, y: K.u.y, s: 'No signal' }); } },
 busbar: { n: 'Bus Bar', by: 'stormwatch', a: 'storm', ty: 'A', r: 'c', c: 1, tg: LINEU, v: [1], vu: [2],
