@@ -3,7 +3,7 @@
 // drawn in code (art.js) are used instead.
 (function (G) {
 'use strict';
-const A = G.UT.ART, base = A.sprite;
+const UT = G.UT, A = UT.ART, base = A.sprite;
 A.drawnSprite = base;
 // type: [cell x, cell y, rest ms, action ms]
 const CELLS = {frogman: [160, 480, 920, 590], walrus: [240, 480, 1120, 540], otter: [320, 480, 1020, 440], bosun: [0, 0, 900, 650], harpooner: [80, 0, 1020, 490], keeper: [160, 0, 1120, 540], kite: [240, 0, 920, 590], dynamo: [320, 0, 1020, 440], lineman: [400, 0, 1120, 490], stoker: [480, 0, 920, 540], bellows: [560, 0, 1020, 590], wick: [0, 80, 1120, 440], selkie: [80, 80, 920, 490], drifter: [160, 80, 1020, 540], sluice: [240, 80, 1120, 590], sapper: [320, 80, 920, 440], fuse: [400, 80, 1020, 490], mortar: [480, 80, 1120, 540], mimic: [560, 80, 920, 590], jester: [0, 160, 1020, 440], shade: [80, 160, 1120, 490], drummer: [160, 160, 920, 540], bugler: [240, 160, 1020, 590], piper: [320, 160, 1120, 440], bulkhead: [400, 160, 920, 490], rivet: [480, 160, 1020, 540], anchor: [560, 160, 1120, 590], nipper: [0, 240, 1250, 340], spitter: [80, 240, 1020, 490], urchin: [160, 240, 1120, 540], skipper: [240, 240, 920, 590], puffer: [320, 240, 1020, 440], hermit: [400, 240, 1120, 490], sawfish: [480, 240, 920, 540], jelly: [560, 240, 1020, 590], eel: [0, 320, 1120, 440], angler: [80, 320, 920, 490], conch: [160, 320, 1020, 540], brood: [240, 320, 1120, 590], kelper: [320, 320, 920, 440], worm: [400, 320, 1020, 490], egg: [480, 320, 1120, 540], fry: [560, 320, 920, 590], oldpincers: [0, 400, 1020, 440], matron: [80, 400, 1120, 490], stormray: [160, 400, 920, 540], gulper: [240, 400, 1020, 590], ironsaw: [320, 400, 1120, 440], choir: [400, 400, 920, 490], dredger: [480, 400, 1020, 540], bell: [560, 400, 1120, 590], tentacle: [0, 480, 920, 440], mother: [80, 480, 1020, 490], barrel: [0, 560, 1120, 540], buoy: [80, 560, 920, 590], rod: [160, 560, 1020, 440]};
@@ -21,17 +21,26 @@ Promise.all(sheets.map(im => im.decode ? im.decode() : new Promise((ok, no) => {
 A.pixelArt = () => ready;
 
 const cache = new Map();
-A.sprite = (type, px, tint, frame) => {
-  const cell = ready && CELLS[type];
+// The blue Super monsters: one strip of the same three frames each, at sprites/super/<type>.png. Fetched the first time one is
+// drawn; until then, or if it can't be, the ordinary sprite stands in.
+const supers = {};
+const strip = type => {
+  let im = supers[type];
+  if (!im) { im = supers[type] = new Image(); im.src = new URL('sprites/super/' + type + '.png', here).href; }
+  return im.complete && im.naturalWidth ? im : null;
+};
+A.sprite = (type, px, tint, frame, sup) => {
+  const cell = ready && CELLS[type], blue = sup && cell && UT.E[type] ? strip(type) : null;
   if (!cell) return base(type, px, tint);
-  const f = frame === 1 || frame === 2 ? frame : 0, key = type + '|' + f + '|' + (tint || '');
+  const f = frame === 1 || frame === 2 ? frame : 0, key = type + '|' + f + '|' + (tint || '') + (blue ? '|s' : '');
   let im = cache.get(key);
   if (im) return im;
   if (cache.size > 300) cache.clear();
   im = document.createElement('canvas'); im.width = W; im.height = H;
   const c = im.getContext('2d');
   c.imageSmoothingEnabled = false;
-  c.drawImage(sheets[f], cell[0], cell[1], CELL, CELL, OX, OY, CELL, CELL);
+  if (blue) c.drawImage(blue, f * CELL, 0, CELL, CELL, OX, OY, CELL, CELL);
+  else c.drawImage(sheets[f], cell[0], cell[1], CELL, CELL, OX, OY, CELL, CELL);
   if (tint) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = tint; c.fillRect(0, 0, W, H); }
   cache.set(key, im);
   return im;

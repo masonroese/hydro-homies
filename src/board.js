@@ -621,7 +621,7 @@ function unit(v, live, F) {
   c.globalAlpha = .3 * v.a; A.dot(c, X, Y - 2 * k, 23 * s * big, '#04141a', 10 * s * big); c.globalAlpha = 1;
   const bob = 0, lift = u.fly ? 8 * s : 0;  // standing units hold still; idle animations come later
   const can = u.side === 'w' && live && !u.moved;
-  const o = { flip: v.face < 0, sx: v.sx * (1 - bob * .012), sy: v.sy * (1 + bob * .02), rot: v.rot, alpha: v.a, frame: u.type === 'kite' && wet ? 2 : A.idle ? A.idle(u.type, now, v.ph) : 0 };   // Kite glides, feet up, over water
+  const o = { flip: v.face < 0, sx: v.sx * (1 - bob * .012), sy: v.sy * (1 + bob * .02), rot: v.rot, alpha: v.a, sup: u.sup, frame: u.type === 'kite' && wet ? 2 : A.idle ? A.idle(u.type, now, v.ph) : 0 };   // Kite glides, feet up, over water
   let y = Y - v.z - lift;
   if (sunk) { y += 24 * k; o.clip = -24 * k; }
   if (v.clip) o.clip = v.z;       // sinking or burrowing up
@@ -740,7 +740,7 @@ function overlays(U, C, base, F) {
     for (const u of C.units) {
       const d = after(D, u.id), gone = U.pre.dead[u.id], p = d || gone; if (!p) continue;
       const X = px(p.x, p.y), Y = py(p.x, p.y), moved = p.x !== u.x || p.y !== u.y;
-      if (moved) { arrowTo(px(u.x, u.y), py(u.x, u.y) - 4 * k, X, Y - 4 * k, '#fff', 5 * k); c.globalAlpha = .62; A.draw(c, u.type, X, Y + 6 * k, k * SPR, dpr, { flip: u.side !== 'w' }); c.globalAlpha = 1; }
+      if (moved) { arrowTo(px(u.x, u.y), py(u.x, u.y) - 4 * k, X, Y - 4 * k, '#fff', 5 * k); c.globalAlpha = .62; A.draw(c, u.type, X, Y + 6 * k, k * SPR, dpr, { flip: u.side !== 'w', sup: u.sup }); c.globalAlpha = 1; }
       if (gone) { c.save(); c.translate(X, Y - 24 * k); c.scale(k, k); if (gone.how === 'swept') fxProps(q => q.splash(0, 22, .8)); for (const [w, f] of [[11, INK], [6, u.side === 'w' ? '#ff6a50' : '#fff']]) { c.strokeStyle = f; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(-12, -12); c.lineTo(12, 12); c.moveTo(12, -12); c.lineTo(-12, 12); c.stroke(); } c.restore(); }
       else if (d.hp < u.hp) label(X + 22 * k, Y - 46 * k, '−' + (u.hp - d.hp), 22 * k, '#fff');
       if (d && D.under && D.under.includes(d)) label(X, Y + 4 * k, 'Goes under', 15 * k, '#ffe27a');
@@ -749,7 +749,7 @@ function overlays(U, C, base, F) {
       if (d && d.burn && !u.burn) { c.save(); c.translate(X - 14 * k, Y); c.scale(k, k); fxProps(q => q.flame(0, 0, .8)); c.restore(); }
       if (d && d.crack && !u.crack) { c.save(); c.globalAlpha = .55 + Math.sin(now * 6) * .3; crackBadge(X + barHalf(u.max) + 11 * k, Y + 6 * k - v0lift(u) - 4.5 * k); c.restore(); }
     }
-    for (const d of D.units) if (!C.units.some(q => q.id === d.id)) { c.globalAlpha = .62; A.draw(c, d.type, px(d.x, d.y), py(d.x, d.y) + 6 * k, k * SPR, dpr); c.globalAlpha = 1; }
+    for (const d of D.units) if (!C.units.some(q => q.id === d.id)) { c.globalAlpha = .62; A.draw(c, d.type, px(d.x, d.y), py(d.x, d.y) + 6 * k, k * SPR, dpr, { sup: d.sup }); c.globalAlpha = 1; }
     for (let i = 0; i < 64; i++) {
       const X = px(i % 8, i >> 3), Y = py(i % 8, i >> 3);
       if (D.SH[i] && !C.SH[i]) { c.save(); c.globalAlpha = .75; c.translate(X, Y); c.scale(k, k); houseBubble(C, i); c.restore(); }

@@ -150,7 +150,7 @@ UT.rollCards = (R, S, n, kind) => {
 
 // ---------- battles
 UT.startFight = (R, node) => {
-  const enc = Object.assign({}, node.enc);
+  const enc = Object.assign({}, node.enc, UT.superOdds(R, node));
   if (node.k === 'fight' && R.relics.includes('tides')) enc.limit--;
   if (node.bld) enc.bld = node.bld;
   const C = UT.newCombat({ seed: (R.rng ^ 0x5bd1e995) | 0, crew: UT.crewOf(R).w, deck: R.deck, div: R.div, relics: R.relics, beacon: R.beacon, maxBeacon: R.maxBeacon, enc });
@@ -173,7 +173,7 @@ UT.finishFight = (R, C, node) => {
   rw.ups = UT.owed(R);
   rw.hulls = C.fallen.map(w => ({ w, got: 0 }));
   const fled = UT.eliteLeft(C);
-  if (fled) { rw.fled = fled.type; rw.cardDone = 1; if (R.relics.includes('wickbox')) UT.heal(R, 1); return rw; }
+  if (fled) { rw.fled = fled.type; rw.fledN = UT.nameOf(fled); rw.cardDone = 1; if (R.relics.includes('wickbox')) UT.heal(R, 1); return rw; }
   const base = { fight: [14, 8], elite: [28, 10], boss: [70, 15] }[node.k];
   rw.pearls = base[0] + UT.ri(S, base[1]) + R.act * 3;
   if (R.relics.includes('purse')) rw.pearls = Math.round(rw.pearls * 4 / 3);

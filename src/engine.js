@@ -493,7 +493,7 @@ function attack(C, u) {
       if (!t) return;
       ev(C, 'lob', { x: u.x, y: u.y, tx: t[0], ty: t[1], s: 'egg' });
       if (blocked(C, t[0], t[1])) hitTile(C, t[0], t[1], 1, 'enemy', u);
-      else if (C.T[ix(t[0], t[1])] !== WATER) addUnit(C, 'egg', t[0], t[1]);
+      else if (C.T[ix(t[0], t[1])] !== WATER) addUnit(C, 'egg', t[0], t[1], { sup: u.sup || 0 });
       return;
     }
     case 'ward': {
@@ -513,7 +513,7 @@ function attack(C, u) {
       }
       break;
     case 'call': {
-      for (let i = 0; i < it.n; i++) { const t = freeSpot(C, u); if (t) addUnit(C, it.type, t[0], t[1]); }
+      for (let i = 0; i < it.n; i++) { const t = freeSpot(C, u); if (t) addUnit(C, it.type, t[0], t[1], { sup: u.sup || 0 }); }
       return;
     }
   }
@@ -575,7 +575,10 @@ function addUnit(C, type, x, y, extra) {
   }, extra);
   if (side === 'e') {
     const b = d.boss || d.elite ? C.bossHp || 0 : d.small ? 0 : C.tough || 0;
-    u.hp += b; u.max += b;
+    // an elite's or boss's extra health is the storm's (bossHp)
+    const s = !u.sup || d.boss || d.elite ? 0 : d.small ? 1 : 2;
+    u.hp += b + s; u.max += b + s;
+    if (u.sup && u.boom) u.boom++;
     u.n = C.enemyNo = (C.enemyNo || 0) + 1;
   }
   C.units.push(u);
@@ -678,7 +681,7 @@ function plan(C, u) {
     if (!enter(C, u)) return;
   }
   u.intent = Object.assign({}, it);
-  if (u.intent.d) u.intent.d += C.mean || 0;
+  if (u.intent.d) u.intent.d += (C.mean || 0) + (u.sup ? 1 : 0);
   ev(C, 'intent', { id: u.id });
 }
 UT.plan = plan; UT.claimed = claimed;
@@ -690,6 +693,7 @@ UT.arrivals = n => n === 0 ? 3 : n < 3 ? 2 : n < 5 ? 1 : 0;
 function opening(C, n) {
   return Math.max(0, Math.min(3, UT.arrivals(n) + (UT.rnd(C) < C.extra ? 1 : 0)) - C.spawns.length);
 }
+const rollSup = C => C.sup && UT.rnd(C) < C.sup ? 1 : 0;
 function markSpawns(C, n) {
   for (let k = 0; k < n; k++) {
     const c = [], env = envTiles(C);
@@ -700,7 +704,7 @@ function markSpawns(C, n) {
     }
     if (!c.length) return;
     const [x, y] = UT.weighted(C, c, t => t[0] >= 5 ? 3 : 1);
-    C.spawns.push({ x, y, type: UT.weighted(C, C.pool, p => p[1])[0] });
+    C.spawns.push({ x, y, type: UT.weighted(C, C.pool, p => p[1])[0], sup: rollSup(C) });
   }
   ev(C, 'holes', {});
 }
@@ -778,7 +782,7 @@ function resolve(C) {
       if (lim) C.spawns = C.spawns.filter(z => z !== s);
     } else {
       C.spawns = C.spawns.filter(z => z !== s);
-      const u = addUnit(C, s.type, s.x, s.y);
+      const u = addUnit(C, s.type, s.x, s.y, { sup: s.sup || 0 });
       if (has(C, 'coal') && !C.fl.coal) { C.fl.coal = 1; burnUnit(C, u); }
     }
     if (C.over) return;
@@ -809,7 +813,7 @@ UT.endTurn = C => {
   ev(C, 'newturn', { n: C.turn });
   for (const u of monsters(C)) if (u.type === 'egg') {
     C.units = C.units.filter(q => q !== u);
-    const f = addUnit(C, 'fry', u.x, u.y); f.burn = u.burn; f.lit = u.lit; f.crack = u.crack;
+    const f = addUnit(C, 'fry', u.x, u.y, { sup: u.sup || 0 }); f.burn = u.burn; f.lit = u.lit; f.crack = u.crack;
   }
   rollEnv(C); risingTide(C);
   const n = C.boss ? (C.turn % 2 === 0 ? C.perTurn : 0) : C.turn >= C.limit ? 0 : opening(C, C.stood);
@@ -1161,7 +1165,7 @@ UT.newCombat = o => {
     fallen: [], relics: o.relics.slice(), beacon: o.beacon, maxBeacon: o.maxBeacon,
     maxEnergy: 3 + ['flag', 'compass', 'idol', 'crate'].filter(r => o.relics.includes(r)).length,
     energy: 0, pool: e.pool, perTurn: e.perTurn, extra: e.extra || 0, weather: e.weather || null, env: null,
-    tough: e.tough || 0, mean: e.mean || 0, bossHp: e.bossHp || 0, over: null, log: null, kind: e.kind
+    tough: e.tough || 0, mean: e.mean || 0, bossHp: e.bossHp || 0, sup: e.sup || 0, over: null, log: null, kind: e.kind
   };
   const bd = e.bld && UT.BLD[e.bld], bo = { houses: (e.houses || 7) - (bd && bd.big ? 1 : 0), wet: (e.wet || 0) + (has(C, 'pump') ? 2 : 0), big: bd && bd.big ? bd.hp : 0 };
   const starts = UT.shuffle(C, UT.makeBoard(C, bo));
@@ -1198,7 +1202,7 @@ UT.newCombat = o => {
     for (let y = 0; y < N; y++) for (let x = 5; x < N; x++) if (!blocked(C, x, y) && C.T[ix(x, y)] !== WATER) c.push([x, y]);
     if (d.boss) c.sort((a, b) => Math.abs(a[0] - 6) + Math.abs(a[1] - 3.5) - Math.abs(b[0] - 6) - Math.abs(b[1] - 3.5));
     const [x, y] = d.boss ? c[0] : UT.pick(C, c);
-    return addUnit(C, type, x, y);
+    return addUnit(C, type, x, y, { sup: d.boss || d.elite || d.small ? e.supBig || 0 : rollSup(C) });
   };
   for (const t of e.start) put(t);
   if (has(C, 'flag')) put(UT.weighted(C, C.pool, p => p[1])[0]);

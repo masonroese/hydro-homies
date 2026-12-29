@@ -191,7 +191,7 @@ function update() {
 }
 function sidebar() {
   const last = C.turn === C.limit;
-  $('#turnbox').innerHTML = C.boss ? `<h2>Turn ${C.turn}</h2><span class="ult${UT.ultIn(C) ? '' : ' now'}">${UT.ultIn(C) ? `Ultimate in ${UT.ultIn(C)} turn${UT.ultIn(C) === 1 ? '' : 's'}` : 'Ultimate this turn!'}</span><span>${C.rage ? `Enraged: +${C.rage} damage` : C.turn < C.floodFrom ? `The tide rises on turn ${C.floodFrom}` : 'The tide is rising'}</span>` : `<h2>Turn ${C.turn} of ${C.limit}</h2>${last ? '<span>Last one</span>' : ''}${C.kind === 'elite' ? UT.eliteLeft(C) ? `<span class="ult${last ? ' now' : ''}">Kill ${UT.E[UT.eliteLeft(C).type].n} or get no rewards</span>` : '<span>Elite down: rewards are yours</span>' : ''}`;
+  $('#turnbox').innerHTML = C.boss ? `<h2>Turn ${C.turn}</h2><span class="ult${UT.ultIn(C) ? '' : ' now'}">${UT.ultIn(C) ? `Ultimate in ${UT.ultIn(C)} turn${UT.ultIn(C) === 1 ? '' : 's'}` : 'Ultimate this turn!'}</span><span>${C.rage ? `Enraged: +${C.rage} damage` : C.turn < C.floodFrom ? `The tide rises on turn ${C.floodFrom}` : 'The tide is rising'}</span>` : `<h2>Turn ${C.turn} of ${C.limit}</h2>${last ? '<span>Last one</span>' : ''}${C.kind === 'elite' ? UT.eliteLeft(C) ? `<span class="ult${last ? ' now' : ''}">Kill ${UT.nameOf(UT.eliteLeft(C))} or get no rewards</span>` : '<span>Elite down: rewards are yours</span>' : ''}`;
   // the bonus objective and weather: a small chip of icons that opens into the full text
   let rows = '', chips = '';
   if (node.bounty) {
@@ -468,13 +468,15 @@ function inspect(h) {
 }
 // the abilities a diver has chosen so far, as [name, text]
 const learned = t => { const p = UT.diver(R, t).picks, d = UT.W[t]; return [p[0] === 'skill' && [d.t, d.d], p[1] === 'skill' && [d.t2, d.d2]].filter(Boolean); };
+// a Super Puffer's burst is bigger than its description says
+const aboutFoe = (u, d) => u && u.sup && d.boom ? d.d.replace(`dealing ${d.boom}`, `dealing ${u.boom}`) : d.d;
 const inspectUnit = (u, d0) => inspect(unitInfo(u, d0));
 function unitInfo(u, d0) {
   const d = d0 || UT.W[u.type] || UT.E[u.type] || UT.O[u.type], foe = u && u.side === 'e', st = [];
   if (u) { if (u.shield) st.push('Bubbled'); if (u.burn) st.push('Burning'); if (u.crack) st.push('Cracked'); if (u.stun) st.push('Stunned'); if (u.heavy && foe) st.push('Heavy'); if (u.fly && foe) st.push('Floats'); if (UT.amph(u) && foe) st.push('Amphibious'); if (u.armor) st.push('Armoured'); }
-  let h = `${u ? `<span class="hp${foe ? '' : ' w'}">${u.hp}/${u.max}</span>` : ''}<h3>${d.n}</h3>`;
+  let h = `${u ? `<span class="hp${foe ? '' : ' w'}">${u.hp}/${u.max}</span>` : ''}<h3>${u ? UT.nameOf(u) : d.n}</h3>`;
   if (d.t) h += `${d.amph ? `<p>${kw('Amphibious')}.</p>` : ''}${learned(d.id).map(([n, x]) => `<p><em>${n}.</em> ${kw(x)}</p>`).join('')}<p><em>Level ${levelNow(d.id)}.</em> ${xpNow(d.id) < UT.XP[2] ? `${xpNow(d.id)}/${UT.XP[levelNow(d.id)]} XP` : 'Fully trained.'}</p><p>Walks ${u && C ? UT.moveOf(C, u) : d.mv}.${u && UT.sunk(C, u) ? ' Standing in water: no Attacks from here.' : ''}</p>`;
-  else h += `<p>${kw(d.d)}</p>`;
+  else h += `<p>${kw(aboutFoe(u, d))}</p>`;
   if (foe && u.intent && !u.stun && u.intent.ult) h += `<p><em>${d.ult.n}</em> this turn. ${kw(d.ult.d)}</p>`;
   else if (foe && u.intent && !u.stun && u.intent.d) h += `<p><em>${u.intent.d} damage</em> this turn.</p>`;
   if (st.length) h += `<p>${st.map(kw).join(', ')}</p>`;
@@ -494,7 +496,7 @@ const ATK = {
 };
 function foeCard(u) {
   const d = UT.E[u.type], row = (l, t) => `<p><em>${l}:</em> ${t}</p>`, it = u.intent;
-  let h = `<span class="hp">${u.hp}/${u.max}</span><h4>${d.n}</h4><p>${kw(d.d)}</p>`;
+  let h = `<span class="hp">${u.hp}/${u.max}</span><h4>${UT.nameOf(u)}</h4><p>${kw(aboutFoe(u, d))}</p>`;
   if (u.stun) h += row('This turn', kw('stunned, so it won\'t attack.'));
   else if (it && it.ult) h += row('This turn', `<b>${d.ult.n}.</b> ${kw(d.ult.d)}`);
   else if (it && ATK[it.k]) {
@@ -527,14 +529,14 @@ function closeFoe() { foeId = null; $('#foe').hidden = true; }
 // Steps with nothing to do this turn stay in the list, greyed out.
 function turnList() {
   const ms = UT.monsters(C).sort((a, b) => a.n - b.n), acts = ms.filter(m => m.intent && !m.stun), burn = C.units.filter(u => u.burn), eggs = ms.filter(m => m.type === 'egg').length;
-  const e = C.env, last = !C.boss && C.turn >= C.limit, name = u => (UT.W[u.type] || UT.E[u.type] || UT.O[u.type]).n, L = [];
+  const e = C.env, last = !C.boss && C.turn >= C.limit, name = UT.nameOf, L = [];
   const step = (t, now, none) => L.push(`<li${now ? '' : ' class="none"'}><b>${t}</b>${now || none ? `<span>${now || none}</span>` : ''}</li>`);
   step('Fire', burn.map(name).join(', '));
   if (e) step(e.rise ? 'Rising tide' : UT.WEATHER[e.k][0], e.k === 'lightning' ? 'Strikes the marked tiles for 3.' : e.k === 'gale' ? kw('Wind pushes everything 1 tile.') : 'The marked tiles fall into the sea.');
   step('Enemies act', acts.length && acts.map((m, i) => `<i>${i + 1}</i> ${name(m)}${m.intent.ult ? `: ${UT.E[m.type].ult.n}` : ''}`).join('<br>'), 'No enemy has an action.');
-  step('Enemies emerge', C.spawns.map(q => UT.E[q.type].n).join(', '));
+  step('Enemies emerge', C.spawns.map(UT.nameOf).join(', '));
   if (C.under && C.under.length) step('Back from underground', `${C.under.map(name).join(', ')}: comes up where it can strike the most divers and houses.`);
-  if (last) step('The battle ends', UT.eliteLeft(C) ? `If ${UT.E[UT.eliteLeft(C).type].n} is still alive, you get no rewards.` : 'You held out. The shore is safe.');
+  if (last) step('The battle ends', UT.eliteLeft(C) ? `If ${UT.nameOf(UT.eliteLeft(C))} is still alive, you get no rewards.` : 'You held out. The shore is safe.');
   else {
     if (eggs) step('Eggs hatch', `${eggs === 1 ? 'The egg becomes a Fry' : 'Eggs become Fry'}.`);
     L.push('<li><b>Enemies move</b></li>');
@@ -555,7 +557,7 @@ function inspectAt(p) {
   if (b) return b.id === foeId ? inspect(null) : inspectUnit(b);
   if (!t || pin !== null) return inspect(null);   // tiles don't take the box from a chosen diver
   const i = ix(t[0], t[1]), T = C.T[i], s = C.spawns.find(q => q.x === t[0] && q.y === t[1]);
-  if (s) return inspect(`<h3>Burrow</h3><p>${/^[AEIOU]/.test(UT.E[s.type].n) ? 'An' : 'A'} <em>${UT.E[s.type].n}</em> comes up when you end your turn. Stand something on it to stop it, for 1 damage.</p>`);
+  if (s) return inspect(`<h3>Burrow</h3><p>${/^[AEIOU]/.test(UT.nameOf(s)) ? 'An' : 'A'} <em>${UT.nameOf(s)}</em> comes up when you end your turn. Stand something on it to stop it, for 1 damage.</p>`);
   if (T === UT.HOUSE) { const lm = C.bld && (C.bld.tiles || [C.bld.i]).includes(i) && UT.BLD[C.bld.id]; return inspect(`<span class="hp w">${C.H[i]}</span><h3>${lm ? lm.n : C.H[i] > 1 ? 'Boarding house' : 'Cottage'}</h3><p>Every point of damage dims the ${kw('Beacon')} by ${UT.bldPer(C, i)}.${lm ? ' Keep it standing for the bounty.' : ''}${C.SH[i] ? ` ${kw('Bubbled.')}` : ''}</p>`); }
   if (C.F[i]) return inspect(`<h3>Fire</h3><p>${kw('Anything that stops here starts to burn.')}</p>`);
   if (T === UT.WATER) return inspect('<h3>Deep water</h3><p>' + kw('Monsters pushed in are swept away. Divers can stand here but not attack. Amphibious units are safe here and can attack.') + '</p>');
@@ -905,7 +907,7 @@ function enter(n) {
 // choice and the card reward open their own screens over the list; Back there leaves them for later.
 function reward(at) {
   const rw = R.scr.rw, boss = rw.kind === 'boss'; openScreen('dim'); C = null; B.clear();
-  const s = el('sheet', `<h1>${rw.fled ? 'It got away' : boss ? 'The coast is quiet' : 'Salvage'}</h1><ul class="notes">${rw.fled ? `<li>${UT.E[rw.fled].n} was still alive when the battle ended, so there are no rewards.</li>` : ''}${rw.notes.map(n => `<li>${n}</li>`).join('')}${rw.missed ? `<li>Bounty missed: ${rw.missed}.</li>` : ''}${rw.earn && rw.earn.coins ? `<li><b>+${rw.earn.coins} coins</b> for the bounty.</li>` : ''}</ul>`), items = [];
+  const s = el('sheet', `<h1>${rw.fled ? 'It got away' : boss ? 'The coast is quiet' : 'Salvage'}</h1><ul class="notes">${rw.fled ? `<li>${rw.fledN || UT.E[rw.fled].n} was still alive when the battle ended, so there are no rewards.</li>` : ''}${rw.notes.map(n => `<li>${n}</li>`).join('')}${rw.missed ? `<li>Bounty missed: ${rw.missed}.</li>` : ''}${rw.earn && rw.earn.coins ? `<li><b>+${rw.earn.coins} coins</b> for the bounty.</li>` : ''}</ul>`), items = [];
   const list = el('spoils'), tick = `<img class="tick" src="${img('m', 'tick')}" alt="Taken">`;
   // f takes it; without f it has already been taken
   const row = (icon, name, text, f) => { const b = el('loot' + (f ? '' : ' got'), `<img src="${icon}" alt=""><div><b>${name}</b><span>${text}</span></div>${f ? '' : tick}`, f ? 'button' : 'div'); if (f) b.onclick = f; items.push(b); };

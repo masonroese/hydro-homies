@@ -331,7 +331,11 @@ UT.encounter = (R, kind, row, S) => {
   if (kind === 'fight' && R.relics.includes('tides')) e.limit--;
   return e;
 };
-UT.STORM = ['Fair weather', 'More monsters in ordinary battles', 'Elites bring company', 'Elites and bosses are tougher', 'All monsters are tougher', 'The last coast hits harder'];
+// Super monsters (sup on the unit): blue, 2 more health (small ones 1) and 1 more damage. The chance for each ordinary monster
+// climbs through a run: none at the first two stops. Elites and bosses are Super from storm level 3.
+UT.superOdds = (R, node) => ({ sup: R.act === 0 ? (node.r <= 1 ? 0 : .15) : R.act === 1 ? .3 : .5, supBig: R.storm >= 3 ? 1 : 0 });
+UT.nameOf = u => { const n = (UT.W[u.type] || UT.E[u.type] || UT.O[u.type]).n; return u.sup ? 'Super ' + n.replace(/^The /, '') : n; };
+UT.STORM = ['Fair weather', 'More monsters in ordinary battles', 'Elites bring company', 'Elites and bosses are Super', 'All monsters are tougher', 'The last coast hits harder'];
 UT.WEATHER = {
   lightning: ['Lightning', 'Three marked tiles are struck for 3 when you end your turn.'],
   tide: ['Crumbling shore', 'Two marked tiles collapse into the sea when you end your turn.'],
