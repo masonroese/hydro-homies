@@ -187,7 +187,7 @@ function die(C, u, how) {
   // a unit whose death is held (see doomed) stays on the board until the card finishes; a sweep still counts as one
   if (C.hold === u) { if (!C.holdHow || how === 'swept') C.holdHow = how; return; }
   if (u.side === 'w' && has(C, 'door') && !C.st.door) {
-    C.st.door = 1; u.hp = 1; u.burn = 0;
+    C.st.door = 1; u.hp = 1;
     ev(C, 'text', { x: u.x, y: u.y, s: 'Watertight Door', c: 'good' }); shieldUnit(C, u); return;
   }
   u.dead = true;
@@ -239,7 +239,7 @@ Object.assign(UT, { hurt, hitTile, die, gainBeacon, hurtHouse });
 function burnUnit(C, u) {
   if (!u || u.dead || u.burn || u.type === 'stoker') return;
   if (u.side === 'w' && has(C, 'asbestos')) return;
-  if (C.T[ix(u.x, u.y)] === WATER && !u.fly) return;
+  if (C.T[ix(u.x, u.y)] === WATER && (!u.fly || u.side === 'w')) return;
   u.burn = 1;
   ev(C, 'burn', { x: u.x, y: u.y, id: u.id });
 }
@@ -273,6 +273,7 @@ const amph = u => !!(UT.E[u.type] || UT.W[u.type] || UT.O[u.type] || {}).amph;
 UT.amph = amph;
 function enter(C, u) {
   const i = ix(u.x, u.y);
+  if (C.T[i] === WATER && u.side === 'w') u.burn = 0;   // the only thing that puts a diver out; Kite dips in too
   if (C.T[i] === WATER && !u.fly) {
     u.burn = 0;
     if (u.side !== 'w' && !amph(u)) { die(C, u, 'swept'); return false; }
@@ -730,7 +731,6 @@ function resolve(C) {
   for (const u of C.units.slice()) if (u.burn && !u.dead) {
     const w = u.side === 'w';
     hurt(C, u, w ? 1 : 1 + (C.pw.stoke || 0), 'burn');
-    if (w && !u.dead) u.burn = 0;
   }
   duck(C);
   if (C.over) return;
@@ -894,7 +894,7 @@ UT.targets = (C, u, tg) => {
       case 'other': return !!q && q !== u && !q.heavy;
       case 'ally': return !!q && q.side === 'w';
       case 'moved': return !!q && q.side === 'w' && !!q.moved;
-      case 'hurt': return !!q && q.side === 'w' && (q.hp < q.max || !!q.burn);
+      case 'hurt': return !!q && q.side === 'w' && q.hp < q.max;
       case 'guard': return q ? q.side === 'w' && !q.shield : t === HOUSE && !C.SH[ix(x, y)];
       case 'empty': return !q && !solid(C, x, y) && t !== WATER;
       case 'dig': return !q && !solid(C, x, y) && t !== WATER && !C.spawns.some(s => s.x === x && s.y === y);

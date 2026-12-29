@@ -8,7 +8,7 @@ UT.KEY = {
   pull: ['Pull', 'A push toward you. The same collisions and the same sea.'],
   collision: ['Collision', 'A pushed unit that hits a house, rock or another unit takes 1, and so does what it hit. Houses too.'],
   shock: ['Shock', 'Hits the target and jumps to everything touching it, edge to edge, again and again, houses included. A rock takes 1 and stops it.'],
-  burn: ['Burn', 'Burning units take 1 when you end your turn. Monsters burn until they die; divers put themselves out after one hit.'],
+  burn: ['Burn', 'Burning units take 1 when you end your turn. Monsters burn until they die. Divers burn until they go into water.'],
   ignite: ['Ignite', 'Sets a tile on fire for 3 turns and whatever stands on it or enters it starts to Burn. Houses are stone and don\'t catch. Water puts it out.'],
   bubble: ['Bubble', 'Blocks the next damage completely, however big. Stays until used.'],
   stun: ['Stun', 'A stunned monster loses the attack it is about to make. Bosses can only be stunned once.'],
@@ -236,7 +236,7 @@ UT.BOTTLES = {
   fog: { n: 'Bottled Fog', d: '{Stun} every monster.', rare: 1, tg: SELF, f: K => { UT.ev(K.C, 'ring', { x: K.u.x, y: K.u.y }); for (const q of UT.monsters(K.C)) UT.stun(K.C, q); } },
   pitch: { n: 'Barrel Pitch', d: '{Bubble} every house.', rare: 1, tg: SELF, f: K => { for (let i = 0; i < 64; i++) if (K.C.T[i] === UT.HOUSE) UT.shieldHouse(K.C, i % 8, (i / 8) | 0); } },
   brine: { n: 'Pickling Brine', d: '{Crack} every monster.', tg: SELF, f: K => { for (const q of UT.monsters(K.C)) UT.crack(K.C, q); } },
-  tonic: { n: 'Ship\'s Tonic', d: 'Fully repair a diver, {bubble} it and let it move again.', tg: near(20, 'ally'), f: K => { const q = at(K.C, K.t.x, K.t.y); q.hp = q.max; q.burn = 0; q.moved = 0; UT.ev(K.C, 'heal', { x: q.x, y: q.y, id: q.id, n: 0 }); UT.shieldUnit(K.C, q); } },
+  tonic: { n: 'Ship\'s Tonic', d: 'Fully repair a diver, {bubble} it and let it move again.', tg: near(20, 'ally'), f: K => { const q = at(K.C, K.t.x, K.t.y); q.hp = q.max; q.moved = 0; UT.ev(K.C, 'heal', { x: q.x, y: q.y, id: q.id, n: 0 }); UT.shieldUnit(K.C, q); } },
   squall: { n: 'Bottled Squall', d: '{Push} everything around any tile away 2.', tg: near(20, 'tile'), f: K => { UT.ev(K.C, 'whirl', K.t); for (const [a, b] of UT.DIRS) { const q = at(K.C, K.t.x + a, K.t.y + b); if (q) UT.push(K.C, q, a, b, 2); } } },
   oil: { n: 'Whale Oil', d: 'Restore 2 {Beacon}.', tg: SELF, f: K => { UT.gainBeacon(K.C, 2); } }
 };
