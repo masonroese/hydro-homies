@@ -699,6 +699,13 @@ function pips(v, X, Y, F, can) {
   }
   if (can && U.active !== u.id) { const b = Math.sin(now * 4) * 2 * k; A.poly(c, [[X - 6 * k, Y - 22 * k + b], [X + 6 * k, Y - 22 * k + b], [X, Y - 15 * k + b]], '#9fe4f6', { s: 0, lw: 2 * k }); }
 }
+// A house's health, shown only when something is about to take some: now in C, after the picked card in D, after the turn in F.
+function houseBar(C, i, D, F) {
+  const n = C.H[i], now1 = Math.max(0, D.H[i]), end = F ? Math.min(now1, Math.max(0, F.H[i])) : now1, bl = Math.sin(now * 9) > 0;
+  const z = Math.max(.8, k), w = 12 * z, h = 11 * z, g = 2 * z, X = px(i % 8, i >> 3), Y = py(i % 8, i >> 3) - (n > 1 ? 80 : 62) * k, x0 = X - (n * (w + g) - g) / 2;
+  c.fillStyle = INK; c.fillRect(x0 - 2.6 * z, Y - h - 2.6 * z, n * (w + g) - g + 5.2 * z, h + 5.2 * z);
+  for (let j = 0; j < n; j++) { c.fillStyle = j < end ? '#8ff0a0' : j < now1 ? (bl ? '#ffb347' : '#7a3a22') : (bl ? '#fff' : '#8a9aa0'); c.fillRect(x0 + j * (w + g), Y - h, w, h); }
+}
 // Arrows, badges and ghosts drawn over the units
 function overlays(U, C, base, F) {
   const st = base;
@@ -716,7 +723,7 @@ function overlays(U, C, base, F) {
   }
   // what a house is about to lose, only while it is pointed at or tapped (it trembles either way)
   const i = U.house == null ? -1 : UT.grpOf(C, U.house).slice(-1)[0];
-  if (F && st && i >= 0 && st.T[i] === HOUSE && F.H[i] < st.H[i]) { const x = i % 8, y = i >> 3, X = px(x, y), Y = py(x, y) - (st.H[i] > 1 ? 80 : 62) * k + Math.sin(now * 5) * 2.5 * k; c.save(); c.translate(X, Y); c.scale(k, k); fxProps(p => p.boom(0, 0, 20, '#d8392b')); c.restore(); label(X, Y + k, '−' + (st.H[i] - F.H[i]), 19 * k, '#fff'); }
+  if (F && C && i >= 0 && C.T[i] === HOUSE && F.H[i] < C.H[i]) houseBar(C, i, st, F);
   const e = V.env;
   if (e && e.tiles) for (const [x, y] of e.tiles) { c.save(); c.translate(px(x, y), py(x, y) - 2 * k + Math.sin(now * 4 + x) * 2 * k); c.scale(k, k); if (e.k === 'lightning') fxProps(p => p.zap(0, 10, 26)); else { c.beginPath(); c.moveTo(-11, 0); c.quadraticCurveTo(-5.5, -8, 0, 0); c.quadraticCurveTo(5.5, 8, 11, 0); c.strokeStyle = INK; c.lineWidth = 7; c.stroke(); c.strokeStyle = '#bff4ff'; c.lineWidth = 3.4; c.stroke(); } c.restore(); }
   if (e && e.k === 'gale') for (const [a, b] of [[1.5, 1.5], [5.5, 1.5], [1.5, 5.5], [5.5, 5.5]]) { const q = (now * .8 + a * .1) % 1, x = a + e.dx * (q - .5) * 1.4, y = b + e.dy * (q - .5) * 1.4; c.globalAlpha = Math.sin(q * Math.PI) * .85; arrowTo(px(x - e.dx * .7, y - e.dy * .7), py(x - e.dx * .7, y - e.dy * .7), px(x + e.dx * .7, y + e.dy * .7), py(x + e.dx * .7, y + e.dy * .7), '#e6fbff', 8 * k); c.globalAlpha = 1; }
@@ -746,7 +753,8 @@ function overlays(U, C, base, F) {
       const X = px(i % 8, i >> 3), Y = py(i % 8, i >> 3);
       if (D.SH[i] && !C.SH[i]) { c.save(); c.globalAlpha = .75; c.translate(X, Y); c.scale(k, k); houseBubble(C, i); c.restore(); }
       if (D.F[i] && !C.F[i]) { c.save(); c.globalAlpha = .75; c.translate(X, Y + 8 * k); c.scale(k, k); fxProps(q => q.flame(0, 0, .9)); c.restore(); }
-      if (C.T[i] === HOUSE && D.H[i] < C.H[i]) label(X, Y - 30 * k, '−' + (C.H[i] - D.H[i]) + ' Beacon', 20 * k, '#ff8a6a');
+      // a house the card would hit: its health blinks, as a monster's does (one bar for a big landmark)
+      if (C.T[i] === HOUSE && D.H[i] < C.H[i] && UT.grpOf(C, i).slice(-1)[0] === i) houseBar(C, i, D, F);
     }
   }
 }

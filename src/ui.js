@@ -175,8 +175,6 @@ function pushUI() {
     const tg = curTg(), cs = casters(); U.targets = []; U.dim = [];
     if (isGlob()) U.targets = cs.map(q => ({ x: q.x, y: q.y }));
     else for (const q of cs) for (const t of UT.targets(C, q, tg)) (q.id === active || cs[0] !== UT.byId(C, active) ? U.targets : U.dim).push(t);
-    // with only one thing to aim at, its lightning shows before it is pointed at
-    if (!pre && sel && !isGlob() && cs[0]) { const ts = UT.targets(C, cs[0], UT.tgOf(sel, true)); if (ts.length === 1) { const p = preview({ u: cs[0], t: ts[0] }); U.zaps = p && p.zaps; } }
   }
 }
 function update() {
