@@ -705,8 +705,8 @@ function markSpawns(C, n) {
     if (!c.length) return;
     const [x, y] = UT.weighted(C, c, t => t[0] >= 5 ? 3 : 1);
     C.spawns.push({ x, y, type: UT.weighted(C, C.pool, p => p[1])[0], sup: rollSup(C) });
+    ev(C, 'hole', { x, y, i: k });
   }
-  ev(C, 'holes', {});
 }
 function rollEnv(C) {
   C.env = null;

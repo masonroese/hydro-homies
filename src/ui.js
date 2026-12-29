@@ -161,6 +161,8 @@ function openFight(fresh) {
   topbar(); update(); layout(); drawHand(true);
   if (fresh) { B.banner(node.k === 'boss' ? UT.E[node.enc.start[0]].n : node.k === 'elite' ? UT.E[node.enc.start[0]].n : C.limit < 99 ? `Hold for ${C.limit} turns` : 'Fight', node.k === 'fight' ? 'good' : 'bad'); if (node.k === 'boss') snd('bell'); }
   coach(); save();
+  // the first burrows wash up one at a time before the player can act
+  if (fresh && C.spawns.length) { const c0 = C; busy = true; B.reveal(C).then(() => { if (C === c0 && busy && R && R.scr.k === 'fight') settle(); }); }
 }
 const pack = () => ({ C: UT.clone(C), b: R.bottles.slice() });
 const unpack = p => { C = UT.clone(p.C); R.bottles = p.b.slice(); };

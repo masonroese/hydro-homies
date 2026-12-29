@@ -252,6 +252,11 @@ const ANIM = {
     applySnap(e.snap, true); const v = V.units.get(e.id); if (!v) return; const [x, y] = at(e.x, e.y); if (v.s.side === 'o') { snd('bump'); await tween(160, t => { v.z = (1 - t) * 60 * k; }); dust([e.x, e.y]); return; } snd('spawn');
     add(x, y, 14, { up: 1, c: ['#5f4a34', '#8a6b4a'], v: 170, w: 30 }); await tween(w ? 300 : 230, t => { v.z = (1 - ease(t)) * -50 * k; v.clip = 1; }); v.clip = 0; v.z = 0;
     if (w) { w.f = 3; tween(520, t => { w.a = Math.min(1, (1 - t) * 2); }).then(() => { const i = swells.indexOf(w); if (i >= 0) swells.splice(i, 1); }); } },
+  // a new burrow: a wave crashes over the tile and leaves the ground cracked. A second passes between one and the next.
+  async hole(e) {
+    if (e.i) { await wait(BURROW_GAP); if (!V) return; }
+    applySnap(e.snap, true); snd('wave'); const [x, y] = at(e.x, e.y);
+    add(x, y, 16, { up: 1, c: ['#e6fbff', '#8fd6d8', '#54b9cf'], v: 190, w: 40 }); fx(420, t => ringFx(x, y, 12 + t * 46, '#8fe9f2', 1 - t)); await wait(260); },
   async dive(e) { const v = V.units.get(e.id), [x, y] = at(e.x, e.y); snd('spawn'); float(x, y - 66 * k, 'Goes under', '#ffe27a'); add(x, y, 12, { up: 1, c: V.T[ix(e.x, e.y)] === WATER ? ['#e6fbff', '#8fd6d8'] : ['#5f4a34', '#8a6b4a'], v: 150, w: 30 }); if (v) await tween(260, t => { v.z = -t * t * 62 * k; v.clip = 1; }); },
   async blocked(e) { const [x, y] = at(e.x, e.y); snd('bump'); bang(3); add(x, y, 10, { c: ['#5f4a34', '#8a6b4a'], v: 130 }); float(x, y - 66 * k, 'Burrow blocked', '#ffe27a'); await wait(170); },
   async intent() { await wait(30); },
@@ -266,6 +271,7 @@ const dust = ([a, b]) => { const [x, y] = at(a, b); add(x, y, 4, { c: 'rgba(240,
 function ringFx(x, y, r, col, a) { c.save(); c.globalAlpha = Math.max(0, a); c.beginPath(); c.ellipse(x, y, r * k, r * .5 * k, 0, 0, TAU); c.lineWidth = 8 * k; c.strokeStyle = INK; c.stroke(); c.lineWidth = 4 * k; c.strokeStyle = col; c.stroke(); c.restore(); }
 
 let playing = null;
+const BURROW_GAP = 1000;   // ms between one burrow opening and the next
 const ENEMY_GAP = 1000;   // ms between one enemy's attack and the next, at normal animation speed
 B.playing = () => !!playing;
 B.play = log => {
@@ -275,6 +281,8 @@ B.play = log => {
   playing = p;
   return p;
 };
+// The burrows a battle starts with, opened one by one.
+B.reveal = C => { const s = UT.snap(C), all = s.spawns, some = n => Object.assign({}, s, { spawns: all.slice(0, n) }); applySnap(some(0)); return B.play(all.map((p, i) => ({ t: 'hole', x: p.x, y: p.y, i, snap: some(i + 1) }))); };
 B.rush = v => { B.hurry = v; };
 
 // ---------- frame
@@ -299,13 +307,15 @@ const beams = [paint('beam-0'), paint('beam-1'), paint('beam-2')];
 
 // The brush washes share a pivot at the tip. Crossfade a different wash on each sweep.
 function drawBeaconLight(x, y, scale, strength) {
-  const angle = now * .5, sweep = Math.cos(angle), reach = Math.abs(sweep) * W * 1.1;
+  // depth: 1 pointing straight at us, -1 straight out to sea. Perspective swells the beam as it comes round to the front.
+  const angle = now * .5, sweep = Math.cos(angle), depth = Math.sin(angle), near = 1 / (1 - .45 * depth);
+  const reach = Math.abs(sweep) * W * 1.1 * Math.max(1, near);
   const sweepsRight = sweep >= 0, pulse = .5 + .5 * Math.sin(now * (sweepsRight ? 2.1 : 3.2));
-  const height = (120 + 80 * Math.abs(sweep)) * (1 + .07 * pulse);
+  const height = (120 + 80 * Math.abs(sweep)) * (1 + .07 * pulse) * near;
   const base = beams[0], accent = beams[sweepsRight ? 1 : 2];
   if (reach > 1 && okIm(base)) {
     const mix = okIm(accent) ? .10 + .78 * smooth(pulse) : 0;
-    const alpha = (.16 + .46 * Math.min(1, strength)) * c.globalAlpha;
+    const alpha = (.16 + .46 * Math.min(1, strength)) * (1 + .3 * Math.min(0, depth)) * Math.min(1, reach / height) * c.globalAlpha;
     const x0 = -reach * 6 / 1440, y0 = -height * 270 / 478;
     c.save();
     c.translate(x, y);
@@ -318,6 +328,17 @@ function drawBeaconLight(x, y, scale, strength) {
       c.globalAlpha = alpha * mix;
       c.drawImage(accent, x0, y0, reach, height);
     }
+    c.restore();
+  }
+  // The open end of the cone: a thin oval that rounds into a full disc of light as the beam swings past us.
+  if (depth > 0) {
+    c.save();
+    c.translate(x, y); c.scale(sweepsRight ? 1 : -1, 1); c.rotate(.09 * depth); c.translate(reach * .86, 0);
+    c.scale(height * .46 * depth, height * .46);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, 'rgba(255,240,190,.95)'); g.addColorStop(.45, 'rgba(255,222,130,.6)'); g.addColorStop(.8, 'rgba(255,205,95,.25)'); g.addColorStop(1, 'rgba(255,200,90,0)');
+    c.globalAlpha *= (.2 + .6 * Math.min(1, strength)) * depth * depth; c.fillStyle = g;
+    c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill();
     c.restore();
   }
   // When the cone crosses edge-on, the lantern still gives a little soft light.
@@ -352,9 +373,9 @@ function backdrop() {
     const h = 76 * s, w = painted ? h * portrait.naturalWidth / portrait.naturalHeight : 0;
     const left = lx - w / 2, top = ly - 12 * s - h;
     // The glowing window is at (150, 197) in the 298 x 768 painting.
-    if (ls > 0) {
-      drawBeaconLight(painted ? left + w * 150 / 298 : lx, painted ? top + h * 197 / 768 : ly - 66 * s, s, ls);
-    }
+    // The beam passes behind the tower on its way out to sea, and in front of it on its way past us.
+    const front = Math.sin(now * .5) > 0, shine = () => { if (ls > 0) drawBeaconLight(painted ? left + w * 150 / 298 : lx, painted ? top + h * 197 / 768 : ly - 66 * s, s, ls); };
+    if (!front) shine();
     c.fillStyle = A.shade(P.far, -.35); c.beginPath(); c.moveTo(lx - 80 * s, ly + 10); c.quadraticCurveTo(lx - 50 * s, ly - 22 * s, lx - 10 * s, ly - 20 * s); c.quadraticCurveTo(lx + 36 * s, ly - 18 * s, lx + 92 * s, ly + 10); c.fill();
     if (painted) {
       c.save();
@@ -362,6 +383,7 @@ function backdrop() {
       c.drawImage(portrait, left, top, w, h);
       c.restore();
     }
+    if (front) shine();
   }
   // waves
   const n = B.calm ? 16 : 34; c.lineCap = 'round';
@@ -506,10 +528,6 @@ function draw() {
   rain();
   if (flashA > 0) { c.globalAlpha = flashA; c.fillStyle = flashC; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
 }
-// Embedded opening and idle poses also loads when the game is opened directly from disk.
-const burrowStrip = new Image();
-burrowStrip.src = 'data:image/png;base64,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';
-
 // src/sprites/shock.png: the lightning between shocked things. 64x40 frames (striking, full, fading), leading down to the
 // right in the top row and up to the right in the bottom one. ARC has the two ends of each row's bolt: x, y, x, y.
 const shockSheet = new Image(); shockSheet.src = 'src/sprites/shock.png';
@@ -560,28 +578,12 @@ function drawSwell(w) {
   c.drawImage(groundswell, w.f * 64, 0, 64, 80, px(w.x, w.y) - 32 * z, py(w.x, w.y) - 57.5 * z, 64 * z, 80 * z);
   c.restore();
 }
+// A burrow is the groundswell's first frame, waiting; it fades in as the wave that brings it breaks.
 function drawBurrow(x, y) {
-  const X = px(x, y), Y = py(x, y);
   const tile = ix(x, y);
-  if (!burrowStrip.naturalWidth) {
-    A.dot(c, X, Y, 4 * k, '#221624', 2 * k);
-    return;
-  }
+  if (!groundswell.naturalWidth) { A.dot(c, px(x, y), py(x, y), 4 * k, '#221624', 2 * k); return; }
   if (!V.burrowTimes.has(tile)) V.burrowTimes.set(tile, now);
-  const age = Math.round((now - V.burrowTimes.get(tile)) * 1000);
-  let frame = 3;
-  if (age < 180) frame = 0;
-  else if (age < 350) frame = 1;
-  else if (age < 530) frame = 2;
-  else if (!B.calm) {
-    const phase = ((age - 530) / (A.idleSlow || 1) + (x * 37 + y * 53) % 350) % 1340;
-    if ((phase >= 950 && phase < 1070) || phase >= 1220) frame = 4;
-  }
-  c.save();
-  c.imageSmoothingEnabled = false;
-  c.drawImage(burrowStrip, frame * 56, 0, 56, 30,
-    X - 28 * k, Y - 17 * k, 56 * k, 30 * k);
-  c.restore();
+  drawSwell({ x, y, f: 0, a: Math.min(1, (now - V.burrowTimes.get(tile)) / .25) });
 }
 
 // terrain sprites, cached

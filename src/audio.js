@@ -110,6 +110,7 @@ const FX = {
   dive: () => { tone(330, .7, { type: 'triangle', to: 65, v: .25 }); hiss(.5, { f: 600, to: 150, v: .3 }); },
   horn: () => { for (const f of [87.3, 130.8, 174.6]) tone(f, 1.1, { type: 'sawtooth', v: .07, a: .12, lp: 520 }); },
   turn: () => { tone(392, .4, { type: 'triangle', v: .12 }); tone(587, .5, { type: 'triangle', v: .1, at: .09 }); },
+  wave: () => { hiss(1.6, { type: 'lowpass', f: 700, to: 2600, v: .3, a: .3 }); hiss(1.2, { f: 2400, to: 700, v: .16, a: .1, at: .3 }); },
   gale: () => hiss(.8, { f: 400, to: 1300, v: .3, a: .25, q: .7 }),
   pearl: () => [1318, 1760, 2093].forEach((f, i) => tone(f, .16, { v: .07, at: i * .05 })),
   win: () => [[392, 0], [494, .12], [587, .24], [784, .38]].forEach(([f, t]) => { tone(f, .8, { type: 'triangle', v: .16, at: t }); tone(f / 2, .8, { v: .12, at: t }); }),
@@ -140,7 +141,7 @@ const REC = {
   yarr: [['yarr'], 1.1], hit: [['hit1', 'hit2', 'hit3'], .6], bump: [['bump1', 'bump2', 'bump3'], .7], tink: [['tink1', 'tink2'], .4], slide: [['slide'], .35],
   shock: [['shock1', 'shock2'], .6], strike: [['strike'], 1], fire: [['fire1', 'fire2', 'fire3'], .4], shield: [['bubble'], .5], unshield: [['pop'], .7],
   stun: [['stun'], .45], crack: [['crack1', 'crack2'], .5], heal: [['heal'], .35], power: [['power'], .45], spawn: [['rise1', 'rise2', 'rise3'], .6],
-  die: [['die1', 'die2', 'die3'], .6], house: [['house'], .95], dive: [['down'], .7], horn: [['gong'], .5], turn: [['turn'], .3], gale: [['gale'], .6],
+  die: [['die1', 'die2', 'die3'], .6], house: [['house'], .95], dive: [['down'], .7], horn: [['gong'], .5], turn: [['turn'], .3], gale: [['gale'], .6], wave: [['wave'], .7],
   bell: [['bell'], .8], no: [['locked'], .35], deal: [['deal1', 'deal2'], .2]
 };
 const buf = {};

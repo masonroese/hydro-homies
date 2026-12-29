@@ -60,4 +60,4 @@ Battle music in `src/music` (all from OpenGameArt, re-encoded to MP3 and levelle
 - [Trappist](https://opengameart.org/content/trappist) by axtoncrolley, CC BY 3.0
 - [Planet Man](https://opengameart.org/content/planet-man-music-futuristic-hip-hop) by p0ss, CC BY 3.0
 
-The title-screen shore loop (`src/music/sea.mp3`) is mixed from [Beach Ocean Waves](https://opengameart.org/content/beach-ocean-waves) by jasinski and [Solo Seagull Sound Effects](https://opengameart.org/content/solo-seagull-sound-effects) by Rango Mango, both CC0.
+The title-screen shore loop (`src/music/sea.mp3`), and the wave that brings a burrow (`src/sfx/wave.wav`, cut from it), are mixed from [Beach Ocean Waves](https://opengameart.org/content/beach-ocean-waves) by jasinski and [Solo Seagull Sound Effects](https://opengameart.org/content/solo-seagull-sound-effects) by Rango Mango, both CC0.
