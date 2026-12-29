@@ -1030,7 +1030,7 @@ const H = UT.H = {
 
 // ---------- board and battle setup
 UT.makeBoard = (C, o) => {
-  for (let tries = 0; tries < 400; tries++) {
+  for (let tries = 0; tries < 4000; tries++) {
     for (const k of ['T', 'H', 'F', 'SH', 'K']) C[k] = Array(64).fill(0);
     const set = (x, y, t, h) => { const i = ix(x, y); C.T[i] = t; C.H[i] = h || 0; C.K[i] = UT.ri(C, 4); };
     // the sea: one ragged coastline, plus a pool or two
@@ -1070,15 +1070,19 @@ UT.makeBoard = (C, o) => {
     for (let i = 0; i < 64; i++) if (C.T[i] === GROUND || C.T[i] === REEDS) land.push(i);
     const starts = land.filter(i => i % N >= 1 && i % N <= 3 && C.T[i] === GROUND), far = land.filter(i => i % N >= 5);
     if (starts.length < 6 || far.length < 12) continue;
-    const seen = new Set([starts[0]]), q = [starts[0]];
-    while (q.length) {
-      const i = q.pop(), x = i % N, y = (i / N) | 0;
-      for (const [dx, dy] of DIRS) { const a = x + dx, b = y + dy, j = ix(a, b); if (on(a, b) && !seen.has(j) && (C.T[j] === GROUND || C.T[j] === REEDS)) { seen.add(j); q.push(j); } }
-    }
-    if (seen.size < land.length - 3) continue;
+    // everywhere has to be reachable: all the land on foot, and no water shut in behind houses and rocks
+    const reach = ok => {
+      const seen = new Set([starts[0]]), q = [starts[0]];
+      while (q.length) {
+        const i = q.pop(), x = i % N, y = (i / N) | 0;
+        for (const [dx, dy] of DIRS) { const a = x + dx, b = y + dy, j = ix(a, b); if (on(a, b) && !seen.has(j) && ok(C.T[j])) { seen.add(j); q.push(j); } }
+      }
+      return seen.size;
+    };
+    if (reach(t => t === GROUND || t === REEDS) < land.length || reach(t => t !== HOUSE && t !== ROCK) < C.T.filter(t => t !== HOUSE && t !== ROCK).length) continue;
     const water = C.T.filter(t => t === WATER).length;
     if (water < 9 + (o.wet ? 4 : 0) || water > 19 + (o.wet ? 3 : 0)) continue;
-    return starts.filter(i => seen.has(i));
+    return starts;
   }
   throw new Error('no board');
 };
