@@ -592,12 +592,13 @@ A.rock = (c, hp, kind, act) => {
   line(c, [[4,1],[12,-7],[18,-6],[26,-13]], shade(f,.46), 2.5);
   if (hp < 2) { line(c, [[12, -32], [8, -16], [16, -8], [10, 4]], INK, 2.4); line(c, [[-14, -26], [-18, -10], [-10, -2]], INK, 2.4); }
 };
-A.reeds = (c, kind, act) => {
+// front: only the clumps nearer than whoever is standing in them; false: only the ones behind
+A.reeds = (c, kind, act, front) => {
   const f = [['#5f9a48', '#7fb85a'], ['#a08a3c', '#c8b05a'], ['#5a4a7a', '#8068a8']][act];
   // Back-to-front clumps of salt grass, with bent blades and copper seed heads.
-  for (let i = 0; i < 9; i++) {
+  for (let i = front ? 6 : 0; i < (front === false ? 6 : 9); i++) {
     const x = ((i * 17 + kind * 7) % 47) - 23;
-    const y = i * 2 - 8, h = 14 + (i * 7 + kind) % 13;
+    const y = i * 2 - 8, h = (14 + (i * 7 + kind) % 13) * (i < 6 ? 1 : .7);   // the front ones are short, so small monsters can be seen
     poly(c, [[x-3,y],[x-11,y-h*.65],[x-5,y-h*.49],[x,y-3],
       [x+1,y-h*.8],[x+7,y-h],[x+4,y-6],[x+10,y-11],[x+4,y+1]], f[i%2], {s:2,lw:1.6});
     if (i % 3 === 0) {
