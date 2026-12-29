@@ -170,11 +170,13 @@ function pushUI() {
   const U = B.ui, u = UT.byId(C, active);
   U.C = C; U.active = active; U.busy = busy; U.pre = pre; U.fc = pre ? pre.F : fc;
   U.moves = !busy && !sel && selBottle < 0 && u && !u.moved ? UT.reach(C, u, UT.moveOf(C, u)) : null;
-  U.targets = null; U.dim = null;
+  U.targets = null; U.dim = null; U.zaps = pre && pre.zaps || null;
   if (!busy && (sel || selBottle >= 0)) {
     const tg = curTg(), cs = casters(); U.targets = []; U.dim = [];
     if (isGlob()) U.targets = cs.map(q => ({ x: q.x, y: q.y }));
     else for (const q of cs) for (const t of UT.targets(C, q, tg)) (q.id === active || cs[0] !== UT.byId(C, active) ? U.targets : U.dim).push(t);
+    // with only one thing to aim at, its lightning shows before it is pointed at
+    if (!pre && sel && !isGlob() && cs[0]) { const ts = UT.targets(C, cs[0], UT.tgOf(sel, true)); if (ts.length === 1) { const p = preview({ u: cs[0], t: ts[0] }); U.zaps = p && p.zaps; } }
   }
 }
 function update() {
@@ -336,10 +338,10 @@ function preview(r) {
   const D = UT.clone(C); D.log = [];
   const ok = selBottle >= 0 ? UT.useBottle(D, R.bottles[selBottle], r.u.id, r.t) : UT.play(D, sel.uid, r.u.id, r.t);
   if (!ok) return null;
-  const dead = {};
+  const dead = {}, zaps = D.log.filter(e => e.t === 'shock');
   for (const e of D.log) if (e.t === 'die' || e.t === 'swept') dead[e.id] = { x: e.x, y: e.y, how: e.t };
   D.log = null;
-  return { D, F: D.over ? D : UT.forecast(D), dead, user: r.u.id, t: r.t, lob: curTg().k === 'lob' };
+  return { D, F: D.over ? D : UT.forecast(D), dead, zaps: zaps.length ? zaps : null, user: r.u.id, t: r.t, lob: curTg().k === 'lob' };
 }
 const syncHover = () => { if (lastHover && !busy) hover(lastHover); };
 function hover(pt) {

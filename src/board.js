@@ -220,8 +220,7 @@ const ANIM = {
   },
   async shock(e) {
     snd('shock'); bang(3, .14, '#cdeeff');
-    const ts = e.tiles.map(([a, b]) => at(a, b)), seg = [];
-    for (let i = 1; i < ts.length; i++) { let best = e.from ? e.from[i] : 0, bd = 1e9; if (!e.from) for (let j = 0; j < i; j++) { const d = Math.abs(e.tiles[i][0] - e.tiles[j][0]) + Math.abs(e.tiles[i][1] - e.tiles[j][1]); if (d < bd || (d === bd && j)) { bd = d; best = j; } } seg.push([ts[best], ts[i]]); }
+    const seg = links(e);
     fx(420, t => { for (const [a, b] of seg) arc(a, b, t); });
     await wait(220);
   },
@@ -514,11 +513,21 @@ function flatArc(f) {
   }
   return arcs[f];
 }
-// Lightning from one tile's thing to another's, t from 0 to 1 through the animation.
-function arc([a, b], [p, q], t) {
-  const up = 26 * k, dx = p - a, dy = q - b, f = t < .24 ? 0 : t < .7 ? 1 : 2;
-  if (!shockSheet.complete || !shockSheet.naturalWidth) { c.globalAlpha = 1 - t * .5; fxProps(z => z.bolt([[a, b - up], [p, q - up]], 4 * k)); return; }
-  c.save(); c.imageSmoothingEnabled = false; c.translate(a, b - up);
+// The bolts of one shock: pairs of tiles, each reached tile with the one it was reached from.
+function links(e) {
+  const seg = [];
+  for (let i = 1; i < e.tiles.length; i++) {
+    let best = e.from ? e.from[i] : 0, bd = 1e9;
+    if (!e.from) for (let j = 0; j < i; j++) { const d = Math.abs(e.tiles[i][0] - e.tiles[j][0]) + Math.abs(e.tiles[i][1] - e.tiles[j][1]); if (d < bd || (d === bd && j)) { bd = d; best = j; } }
+    seg.push([e.tiles[best], e.tiles[i]]);
+  }
+  return seg;
+}
+// Lightning from the middle of one tile to the middle of another, t from 0 to 1 through the animation.
+function arc([x1, y1], [x2, y2], t) {
+  const a = px(x1, y1), b = py(x1, y1), p = px(x2, y2), q = py(x2, y2), dx = p - a, dy = q - b, f = t < .24 ? 0 : t < .7 ? 1 : 2;
+  if (!shockSheet.complete || !shockSheet.naturalWidth) { c.globalAlpha = 1 - t * .5; fxProps(z => z.bolt([[a, b], [p, q]], 4 * k)); return; }
+  c.save(); c.imageSmoothingEnabled = false; c.translate(a, b);
   if (Math.abs(Math.abs(dx) - hw) < 1 && Math.abs(Math.abs(dy) - hh) < 1) {
     const row = dy > 0 ? 0 : 1, [x1, y1, x2, y2] = ARC[row];
     c.scale(dx / (x2 - x1), dy / (y2 - y1)); c.drawImage(shockSheet, f * 64, row * 40, 64, 40, -x1, -y1, 64, 40);
@@ -710,10 +719,14 @@ function overlays(U, C, base, F) {
   if (e && e.tiles) for (const [x, y] of e.tiles) { c.save(); c.translate(px(x, y), py(x, y) - 2 * k + Math.sin(now * 4 + x) * 2 * k); c.scale(k, k); if (e.k === 'lightning') fxProps(p => p.zap(0, 10, 26)); else { c.beginPath(); c.moveTo(-11, 0); c.quadraticCurveTo(-5.5, -8, 0, 0); c.quadraticCurveTo(5.5, 8, 11, 0); c.strokeStyle = INK; c.lineWidth = 7; c.stroke(); c.strokeStyle = '#bff4ff'; c.lineWidth = 3.4; c.stroke(); } c.restore(); }
   if (e && e.k === 'gale') for (const [a, b] of [[1.5, 1.5], [5.5, 1.5], [1.5, 5.5], [5.5, 5.5]]) { const q = (now * .8 + a * .1) % 1, x = a + e.dx * (q - .5) * 1.4, y = b + e.dy * (q - .5) * 1.4; c.globalAlpha = Math.sin(q * Math.PI) * .85; arrowTo(px(x - e.dx * .7, y - e.dy * .7), py(x - e.dx * .7, y - e.dy * .7), px(x + e.dx * .7, y + e.dy * .7), py(x + e.dx * .7, y + e.dy * .7), '#e6fbff', 8 * k); c.globalAlpha = 1; }
   if (U.walkTo) { const v = V.units.get(U.active); if (v) { c.globalAlpha = .55; A.draw(c, v.s.type, px(U.walkTo[0], U.walkTo[1]), py(U.walkTo[0], U.walkTo[1]) + 6 * k, k * SPR, dpr, { flip: v.face < 0 }); c.globalAlpha = 1; } }
+  // where the picked card's shock would go: the same lightning, over and over
+  // (a whole bolt nearly all the time, with a quick flicker, so the path can always be read)
+  if (U.zaps) { const q = now % 1, t = B.calm || (q > .08 && q < .9) ? .5 : q < .5 ? 0 : .9; for (const e of U.zaps) for (const [a, b] of links(e)) arc(a, b, t); }
+  c.globalAlpha = 1;
   // what the hovered card would do
   if (U.pre) {
     const D = U.pre.D;
-    if (U.pre.user !== undefined) { const a = C.units.find(q => q.id === U.pre.user); if (a && (a.x !== U.pre.t.x || a.y !== U.pre.t.y)) arrowTo(px(a.x, a.y), py(a.x, a.y) - 26 * k, px(U.pre.t.x, U.pre.t.y), py(U.pre.t.x, U.pre.t.y) - 22 * k, '#ffe25a', 4 * k, true, U.pre.lob ? 50 * k : 0); }
+    if (U.pre.user !== undefined && !U.zaps) { const a = C.units.find(q => q.id === U.pre.user); if (a && (a.x !== U.pre.t.x || a.y !== U.pre.t.y)) arrowTo(px(a.x, a.y), py(a.x, a.y) - 26 * k, px(U.pre.t.x, U.pre.t.y), py(U.pre.t.x, U.pre.t.y) - 22 * k, '#ffe25a', 4 * k, true, U.pre.lob ? 50 * k : 0); }
     for (const u of C.units) {
       const d = after(D, u.id), gone = U.pre.dead[u.id], p = d || gone; if (!p) continue;
       const X = px(p.x, p.y), Y = py(p.x, p.y), moved = p.x !== u.x || p.y !== u.y;
