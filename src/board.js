@@ -313,6 +313,7 @@ const paint = n => Object.assign(new Image(), { src: 'src/sprites/lighthouse/' +
 const okIm = im => im.complete && im.naturalWidth;
 const tower = paint('lighthouse'), darkTower = paint('lighthouse-dark');
 const beams = [paint('beam-0'), paint('beam-1'), paint('beam-2')];
+const crayonIsland = paint('crayon-island'), crayonWaves = paint('crayon-waves');
 
 // The brush washes share a pivot at the tip. Crossfade a different wash on each sweep.
 function drawBeaconLight(x, y, scale, strength) {
@@ -360,6 +361,32 @@ function drawBeaconLight(x, y, scale, strength) {
   c.fillRect(x - r, y - r, r * 2, r * 2);
   c.restore();
 }
+function drawBackgroundWaves(hz) {
+  const count = B.calm ? 16 : 34, textured = okIm(crayonWaves);
+  const frameH = textured ? crayonWaves.naturalHeight / 3 : 0;
+  c.save();
+  const alpha = c.globalAlpha;
+  c.imageSmoothingEnabled = true;
+  c.lineCap = 'round';
+  for (let i = 0; i < count; i++) {
+    const f = i / count, y = hz + 8 + f * f * (H - hz), L = 14 + 46 * f;
+    const x = ((i * 271 + now * (6 + 18 * f) + (i % 3) * 90) % (W + 160)) - 80;
+    if (textured) {
+      const bob = Math.sin(now * (1.2 + .4 * f) + i * 2.4) * (1 + 2 * f);
+      const width = 2 * L, height = 1.7 * width * frameH / crayonWaves.naturalWidth;
+      c.globalAlpha = alpha * (.38 + .33 * f) * (.9 + .1 * Math.cos(now * 1.5 + i * 1.7));
+      c.drawImage(crayonWaves, 0, (i % 3) * frameH, crayonWaves.naturalWidth, frameH,
+        x - L, y + bob - height / 2, width, height);
+    } else {
+      c.strokeStyle = 'rgba(200,235,230,' + (.08 + .1 * f) + ')';
+      c.lineWidth = 1.2 + 1.6 * f;
+      c.beginPath(); c.moveTo(x - L, y);
+      c.quadraticCurveTo(x - L / 2, y - 5 * f - 2, x, y);
+      c.quadraticCurveTo(x + L / 2, y - 5 * f - 2, x + L, y); c.stroke();
+    }
+  }
+  c.restore();
+}
 function backdrop() {
   const P = A.PAL[B.act];
   if (!back || back.act !== B.act || back.w !== cv.width || back.h !== cv.height) {
@@ -373,6 +400,7 @@ function backdrop() {
   }
   c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(back, 0, 0); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const hz = H * .2;
+  drawBackgroundWaves(hz);
   // the lighthouse: the run's health, always in sight, except in a battle with a lighthouse on the board itself
   const onBoard = B.ui.C && B.ui.C.bld && B.ui.C.bld.id === 'lighthouse';
   if (!onBoard) {
@@ -385,7 +413,16 @@ function backdrop() {
     // The beam passes behind the tower on its way out to sea, and in front of it on its way past us.
     const front = Math.sin(now * .5) > 0, shine = () => { if (ls > 0) drawBeaconLight(painted ? left + w * 150 / 298 : lx, painted ? top + h * 197 / 768 : ly - 66 * s, s, ls); };
     if (!front) shine();
-    c.fillStyle = A.shade(P.far, -.35); c.beginPath(); c.moveTo(lx - 80 * s, ly + 10); c.quadraticCurveTo(lx - 50 * s, ly - 22 * s, lx - 10 * s, ly - 20 * s); c.quadraticCurveTo(lx + 36 * s, ly - 18 * s, lx + 92 * s, ly + 10); c.fill();
+    if (okIm(crayonIsland)) {
+      const width = 104 * s, height = width * crayonIsland.naturalHeight / crayonIsland.naturalWidth;
+      // The shelf at the center begins a fifth of the way down the crayon art.
+      c.save();
+      c.imageSmoothingEnabled = true;
+      c.drawImage(crayonIsland, lx - width / 2, ly - 12.8 * s - height * .2, width, height);
+      c.restore();
+    } else {
+      c.fillStyle = A.shade(P.far, -.35); c.beginPath(); c.moveTo(lx - 80 * s, ly + 10); c.quadraticCurveTo(lx - 50 * s, ly - 22 * s, lx - 10 * s, ly - 20 * s); c.quadraticCurveTo(lx + 36 * s, ly - 18 * s, lx + 92 * s, ly + 10); c.fill();
+    }
     if (painted) {
       c.save();
       c.imageSmoothingEnabled = true;
@@ -394,9 +431,6 @@ function backdrop() {
     }
     if (front) shine();
   }
-  // waves
-  const n = B.calm ? 16 : 34; c.lineCap = 'round';
-  for (let i = 0; i < n; i++) { const f = i / n, y = hz + 8 + f * f * (H - hz), L = 14 + 46 * f, x = ((i * 271 + now * (6 + 18 * f) + (i % 3) * 90) % (W + 160)) - 80; c.strokeStyle = `rgba(200,235,230,${.08 + .1 * f})`; c.lineWidth = 1.2 + 1.6 * f; c.beginPath(); c.moveTo(x - L, y); c.quadraticCurveTo(x - L / 2, y - 5 * f - 2, x, y); c.quadraticCurveTo(x + L / 2, y - 5 * f - 2, x + L, y); c.stroke(); }
 }
 function rain() {
   if (B.calm) return;
