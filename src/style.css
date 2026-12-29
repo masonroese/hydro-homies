@@ -117,7 +117,7 @@ p{margin:0}
 
 /* cards */
 .card{--w:136px;position:relative;width:var(--w);height:calc(var(--w)*1.42);font-size:calc(var(--w)*.1065);background:var(--enamel);color:var(--ink);border:2.5px solid var(--ink);border-radius:10px;display:flex;flex-direction:column;text-align:center;box-shadow:0 3px 0 rgba(6,18,22,.55);cursor:pointer;flex:none}
-.card .art{height:calc(var(--w)*.545);border-radius:7px 7px 0 0;border-bottom:2.5px solid var(--ink);background-size:cover;background-position:center;flex:none}
+.card .art{height:calc(var(--w)*.545);background-color:#e9e4d8;border-radius:7px 7px 0 0;border-bottom:2.5px solid var(--ink);background-size:cover;background-position:center;flex:none}
 .card .nm{font:400 1.36em/1 var(--head);padding:.3em .2em .06em;white-space:nowrap}
 .card .nm.long{font-size:1.16em;padding-top:.45em}
 .card .tx{flex:1;display:grid;place-content:center;padding:0 .46em .1em;font-weight:600;line-height:1.14;text-wrap:balance}

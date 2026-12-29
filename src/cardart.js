@@ -255,8 +255,25 @@ A.cardArt = id => {
   }
   return shots.get(id);
 };
-// Painted art (src/sprites/cards/<id>.webp) goes on top; the drawn scene underneath shows if a painting fails to load.
-A.cardBg = id => `url(src/sprites/cards/${id}.webp), url(${A.cardArt(id)})`;
+// Painted art (src/sprites/cards/<id>.webp). A card with no painting, or whose painting won't load, gets the drawn scene
+// instead. The two are never layered, or the drawn one would flash up while the painting loads.
+const paintings = new Map();   // id -> { im, bad }
+function painting(id) {
+  let p = paintings.get(id);
+  if (!p) {
+    const url = `src/sprites/cards/${id}.webp`, im = new Image();
+    paintings.set(id, p = { im, bad: false });
+    p.done = new Promise(ok => {
+      im.onload = () => ok();
+      im.onerror = () => { p.bad = true; for (const e of document.querySelectorAll('.card .art')) if (e.style.backgroundImage.includes(url)) e.style.backgroundImage = `url(${A.cardArt(id)})`; ok(); };
+    });
+    im.src = url;
+  }
+  return p;
+}
+A.cardBg = id => painting(id).bad ? `url(${A.cardArt(id)})` : `url(src/sprites/cards/${id}.webp)`;
+// Fetch every painting in the background, a few at a time, so cards are ready before they are first dealt or offered.
+addEventListener('load', () => { const ids = Object.keys(UT.CARDS), next = () => { const id = ids.shift(); if (id) painting(id).done.then(next); }; for (let i = 0; i < 6; i++) next(); });
 A.SCENES = S;
 
 // ---------- small drawings on a 48 by 48 box
