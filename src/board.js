@@ -291,30 +291,22 @@ function frame(t, blind) {
 }
 
 let back = null;
-// Draw the rotating cone in blocks aligned to physical screen pixels.
+// The lighthouse behind the board and on the title: one painting, and three of its beam that fade into each other.
+const paint = n => Object.assign(new Image(), { src: 'src/sprites/lighthouse/' + n + '.webp' }), okIm = m => m.complete && m.naturalWidth;
+const tower = paint('lighthouse'), beams = [paint('beam-0'), paint('beam-1'), paint('beam-2')];
+// The beam sweeps round: it shortens to nothing as it turns edge-on, then opens out the other way.
 function drawBeaconLight(x, y, scale, strength) {
-  const step = Math.max(2, Math.round(3 * scale * dpr)) / dpr;
-  const originX = Math.round(x * dpr) / dpr;
-  const originY = Math.round(y * dpr) / dpr;
-  const sweep = Math.cos(now * .5);
-  const direction = Math.sign(sweep);
-  const length = Math.round(Math.abs(sweep) * W * 1.1 / step);
-  const visible = Math.ceil((direction > 0 ? W - originX : originX) / step);
-  c.save();
-  c.fillStyle = '#ffe896';
-  for (let column = 0; column < Math.min(visible, length); column++) {
-    const fraction = column / length;
-    const height = Math.round((60 + 40 * Math.abs(sweep)) * fraction / step);
-    const left = originX + (direction > 0 ? column : -column - 1) * step;
-    c.globalAlpha = (.07 + .3 * strength) * Math.ceil(12 * (1 - fraction)) / 12;
-    c.fillRect(left, originY - height * step, step, (2 * height + 1) * step);
+  const sweep = Math.cos(now * .5), len = Math.abs(sweep) * W * 1.1, half = 60 + 40 * Math.abs(sweep), a = .35 + .5 * strength;
+  c.save(); c.translate(x, y);
+  if (len > 2 && beams.every(okIm)) {
+    const t = now / .9, i = Math.floor(t) % 3, f = t % 1;
+    c.scale(Math.sign(sweep), 1);
+    // the paintings' point is 1.1% in and 53% down; the light spreads about 38% of the height either side
+    for (const [m, o] of [[beams[i], 1 - f], [beams[(i + 1) % 3], f]]) { const h = half / .38; c.globalAlpha = a * o; c.drawImage(m, -.011 * len, -.53 * h, len, h); }
   }
-  // A stepped halo keeps the lamp visible when the beam turns edge-on.
-  for (let row = -3; row <= 3; row++) {
-    const half = 4 - Math.abs(row);
-    c.globalAlpha = .12 + .15 * strength;
-    c.fillRect(originX - half * step, originY + row * step, 2 * half * step, step);
-  }
+  // a soft glow keeps the lamp lit while the beam is edge-on
+  const r = 20 * scale, g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, 'rgba(255,214,110,.75)'); g.addColorStop(1, 'rgba(255,190,70,0)');
+  c.globalAlpha = a; c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r);
   c.restore();
 }
 function backdrop() {
@@ -334,24 +326,12 @@ function backdrop() {
   const onBoard = B.ui.C && B.ui.C.bld && B.ui.C.bld.id === 'lighthouse';
   if (!onBoard) {
   const L = B.ui.lamp, lx = L ? L.x : Math.max(54, W * .09), ly = L ? L.y : hz + 14, s = L ? L.s : Math.min(1.5, Math.max(.8, H / 620)), ls = B.lit;
-  if (ls > 0) drawBeaconLight(lx, ly - 66 * s, s, ls);
+  if (ls > 0) drawBeaconLight(lx, ly - 68 * s, s, ls);
   c.fillStyle = A.shade(P.far, -.35); c.beginPath(); c.moveTo(lx - 80 * s, ly + 10); c.quadraticCurveTo(lx - 50 * s, ly - 22 * s, lx - 10 * s, ly - 20 * s); c.quadraticCurveTo(lx + 36 * s, ly - 18 * s, lx + 92 * s, ly + 10); c.fill();
   c.save(); c.translate(lx, ly - 14 * s); c.scale(s, s);
-  spr(ls > 0 ? 'beacon-on' : 'beacon-off', g => {
-    const face = (points, color) => A.poly(g, points, color, {s:0,lw:1.8});
-    face([[-14,2],[-8,-44],[8,-44],[14,2]], '#e6d5af');
-    face([[-11,-12],[-10,-23],[9,-28],[11,-17]], '#b64b40');
-    face([[5,-44],[8,-44],[14,2],[6,2]], '#897f72');
-    g.fillStyle = INK;
-    g.fillRect(-3,-8,6,10);
-    g.fillRect(-13,-47,26,4);
-    for (const x of [-11,-6,5,10]) g.fillRect(x,-52,2,6);
-    g.fillRect(-13,-52,26,2);
-    face([[-7,-48],[-7,-59],[7,-59],[7,-48]], ls > 0 ? '#ffd886' : '#365260');
-    g.fillRect(1,-59,2,11);
-    face([[-12,-59],[-2,-68],[3,-68],[12,-59]], '#aa4840');
-    g.fillRect(-1,-73,2,6);
-  });
+  // 75 units tall, standing on y = 2, with the lamp at y = -54
+  if (okIm(tower)) c.drawImage(tower, -14.3, -73.6, 29.3, 76.6);
+  if (ls <= 0) { c.fillStyle = 'rgba(38,58,72,.88)'; c.fillRect(-4.9, -57.9, 10, 7.9); }
   c.restore();
   }
   // waves
