@@ -79,7 +79,7 @@ function hurt(C, u, n, src, by) {
       if (!C.fl.dyn) { C.fl.dyn = 1; C.energy++; ev(C, 'text', { x: u.x, y: u.y, s: '+1 energy', c: 'good' }); }
       return 0;
     }
-    if (has(C, 'boots')) return 0;
+    if (has(C, 'boots') || has(C, 'jar')) return 0;
   }
   if (src === 'boom' && (u.type === 'sapper' || (u.side === 'w' && has(C, 'earplugs')))) { ev(C, 'tink', { x: u.x, y: u.y, id: u.id }); return 0; }
   if (u.type === 'anchor' && by && !by.dead && by.side === 'e') hurt(C, by, 2, 'barb');
@@ -798,14 +798,14 @@ function startTurn(C, left, leak) {
   C.fl = {};
   const first = C.turn === 1;
   C.energy = Math.max(0, C.maxEnergy + (C.pw.capacitor ? left : 0) + (C.pw.steam || 0) - leak
-    + (first && has(C, 'lantern') ? 1 : 0) + (first && has(C, 'jar') ? 1 : 0)
+    + (first && has(C, 'lantern') ? 1 : 0)
     + (has(C, 'gauge') && monsters(C).filter(u => u.burn).length >= 2 ? 1 : 0));
   for (const u of wardens(C)) {
     u.moved = 0;
     if (u.type === 'walrus' && u.hp < u.max && C.T[ix(u.x, u.y)] === WATER) { u.hp++; ev(C, 'heal', { x: u.x, y: u.y, id: u.id, n: 1 }); }
   }
   ev(C, 'turn', { n: C.turn });
-  let n = 4 + (has(C, 'goldglass') ? 1 : 0) - (has(C, 'crate') ? 1 : 0) + (first && has(C, 'tobacco') ? 2 : 0) + (first && has(C, 'jar') ? 1 : 0);
+  let n = 4 + (has(C, 'goldglass') ? 1 : 0) - (has(C, 'crate') ? 1 : 0) + (first && has(C, 'tobacco') ? 2 : 0);
   if (!first && has(C, 'battery') && left === 0) n++;
   n += Math.min(2, C.st.scrap || 0); C.st.scrap = 0;
   if (has(C, 'mirror') && C.st.ff > (C.ffSeen || 0)) { n++; C.energy++; }

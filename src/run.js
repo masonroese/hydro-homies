@@ -3,7 +3,7 @@
 'use strict';
 const UT = G.UT;
 UT.ROWS = 7; UT.COLS = 5;
-const START_BEACON = 12;
+const START_BEACON = 10;
 
 UT.newRun = (crewId, storm, seed) => {
   const crew = UT.CREWS.find(c => c.id === crewId);
@@ -97,9 +97,9 @@ UT.addRelic = (R, id) => {
   if (id === 'crate2') R.slots += 2;
 };
 UT.rollRelic = (R, S, rar) => {
-  const free = k => !R.relics.includes(k) && !R.seenRelics.includes(k), ours = k => !UT.RELICS[k].by || UT.RELICS[k].by === R.crew;
+  const free = k => !R.relics.includes(k) && !R.seenRelics.includes(k), ours = k => (!UT.RELICS[k].by || UT.RELICS[k].by === R.crew) && UT.RELICS[k].not !== R.crew;
   // the crew's own two get a third of the rolls until they have turned up; other crews' never do
-  const own = rar ? [] : Object.keys(UT.RELICS).filter(k => UT.RELICS[k].by === R.crew && free(k));
+  const own = rar ? [] : Object.keys(UT.RELICS).filter(k => UT.RELICS[k].by === R.crew && UT.RELICS[k].r !== 'b' && free(k));
   if (own.length && UT.rnd(S) < 1 / 3) return UT.pick(S, own);
   const r = rar || UT.weighted(S, [['c', 5], ['u', 3.5], ['r', 1.5]], p => p[1])[0];
   let l = Object.keys(UT.RELICS).filter(k => UT.RELICS[k].r === r && ours(k) && free(k));
@@ -185,7 +185,9 @@ UT.finishFight = (R, C, node) => {
   if (node.k === 'elite') rw.relic = UT.rollRelic(R, S);
   rw.cards = UT.rollCards(R, S, R.relics.includes('needle') ? 5 : 3, node.k);
   if (node.k === 'boss' && R.act < 2) {
-    const l = UT.shuffle(S, Object.keys(UT.RELICS).filter(k => UT.RELICS[k].r === 'b' && !R.relics.includes(k)));
+    const l = UT.shuffle(S, Object.keys(UT.RELICS).filter(k => UT.RELICS[k].r === 'b' && !R.relics.includes(k) && (UT.RELICS[k].by || R.crew) === R.crew));
+    // a crew's own boss relic is always one of the three after the first boss
+    if (!R.act) l.sort((a, b) => !!UT.RELICS[b].by - !!UT.RELICS[a].by);
     rw.choose = l.slice(0, 3);
   }
   return rw;
@@ -244,7 +246,7 @@ UT.devRun = (crew, storm, act, what, foe, seed) => {
       if (rw.bottle) UT.giveBottle(R, R, rw.bottle);
       const worth = c => 'bcur'.indexOf(UT.CARDS[c.id].r) + UT.rnd(R) * 3, c = rw.cards.map(c => [worth(c), c]).sort((a, b) => b[0] - a[0])[0][1];
       if (R.deck.length < 20 || UT.rnd(R) < .4) UT.addCard(R, c.id, c.up);
-      if (n.k === 'boss') { UT.addRelic(R, rw.choose[0]); UT.nextAct(R); }
+      if (n.k === 'boss') { UT.addRelic(R, UT.pick(R, rw.choose)); UT.nextAct(R); }
     } else if (n.k === 'rest') UT.upgradeRandom(R, R, 1);
     else if (n.k === 'chest') UT.giveRelic(R, R);
     else if (n.k === 'event') R.pearls += 30;
