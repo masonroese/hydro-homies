@@ -1,5 +1,6 @@
 // Hydro Homies: every card.
 //  n name · a family · ty A attack / S skill / P power / X dead weight · r basic, common, uncommon, rare
+//  returns: 1 less for each time this copy was drawn this battle · practised: 1 less for each time it was played
 //  c cost (cu upgraded) · tg target (tgu) · v numbers (vu) · x used up when played (xu) · d text · f effect
 // {Curly words} in the text are keywords and get a tooltip.
 (function (G) {
@@ -346,6 +347,62 @@ tsunami: { n: 'Tsunami', by: 'riptide', a: 'tide', ty: 'A', r: 'r', c: 2, tg: SE
 springtide: { n: 'Spring Tide', by: 'riptide', a: 'tide', ty: 'S', r: 'r', c: 1, cu: 0, tg: SELF, v: [], x: 1,
   d: () => `Every diver's tile, and every empty tile beside a diver, becomes deep water. {Spent}.`, f: K => { const { C } = K, l = []; for (const w of UT.wardens(C)) { l.push([w.x, w.y]); for (const [a, b] of DIRS) if (canDig(C, w.x + a, w.y + b)) l.push([w.x + a, w.y + b]); } dig(C, l); } },
 
+// ===== two per crew that start dear and get cheaper: Returning by being drawn, Practised by being played =====
+fullcargo: { n: 'Full Cargo', by: 'breakwater', returns: 1, a: 'force', ty: 'A', r: 'u', c: 4, tg: STRIKE, v: [5, 4], vu: [7, 5],
+  d: v => `Deal ${v[0]}. {Push} ${v[1]}. {Returning}.`,
+  f: K => { const q = unitAt(K); UT.doomed(K.C, q, () => { H.atk(K, K.t.x, K.t.y, K.v[0]); H.push(K, q, K.t.dx, K.t.dy, K.v[1]); }); } },
+heaveho: { n: 'Heave Ho', by: 'breakwater', practised: 1, a: 'force', ty: 'A', r: 'u', c: 3, tg: LINEU, v: [2, 4], vu: [3, 6],
+  d: v => `Hit the first thing in a line for ${v[0]} and {push} it ${v[1]}. {Practised}.`,
+  f: K => { const q = unitAt(K); ev(K, 'ball'); UT.doomed(K.C, q, () => { H.atk(K, K.t.x, K.t.y, K.v[0]); H.push(K, q, K.t.dx, K.t.dy, K.v[1]); }); } },
+stormfront: { n: 'Storm Front', by: 'stormwatch', returns: 1, a: 'storm', ty: 'A', r: 'u', c: 4, tg: near(4, 'foe'), v: [3], vu: [4],
+  d: v => `{Shock} ${v[0]} to any monster within 4. {Returning}.`, f: K => { H.shock(K, K.t.x, K.t.y, K.v[0]); } },
+rolling: { n: 'Rolling Thunder', by: 'stormwatch', practised: 1, a: 'storm', ty: 'A', r: 'u', c: 3, tg: LINEU, v: [2], vu: [3],
+  d: v => `{Shock} ${v[0]} to the first thing in a line. {Practised}.`, f: K => { H.shock(K, K.t.x, K.t.y, K.v[0]); } },
+backdraught: { n: 'Backdraught', by: 'furnace', returns: 1, a: 'ember', ty: 'A', r: 'u', c: 4, tg: SELF, v: [1], vu: [2],
+  d: v => `Deal ${v[0]} to every monster and set it {burning}. {Returning}.`,
+  f: K => { UT.ev(K.C, 'ring', { x: K.u.x, y: K.u.y }); for (const q of foes(K.C)) if (!q.dead) { H.atk(K, q.x, q.y, K.v[0]); UT.burnUnit(K.C, q); } } },
+cindershot: { n: 'Cinder Shot', by: 'furnace', practised: 1, a: 'ember', ty: 'A', r: 'u', c: 3, tg: LINE, v: [2], vu: [4],
+  d: v => `Hit the first thing in a line for ${v[0]} and {ignite}. {Practised}.`, f: K => { ev(K, 'ball'); H.atk(K, K.t.x, K.t.y, K.v[0]); UT.ignite(K.C, K.t.x, K.t.y); } },
+kingtide: { n: 'King Tide', by: 'sluicegate', returns: 1, a: 'tide', ty: 'A', r: 'u', c: 4, tg: SELF, v: [1], vu: [3],
+  d: v => `Deal ${v[0]} to every monster beside water, then {push} it in. {Returning}.`,
+  f: K => { const { C } = K; UT.ev(C, 'whirl', { x: K.u.x, y: K.u.y }); for (const q of foes(C)) { if (q.dead || wet(C, q.x, q.y)) continue; const g = DIRS.find(([a, b]) => on(q.x + a, q.y + b) && wet(C, q.x + a, q.y + b)); if (!g) continue; UT.doomed(C, q, () => { H.atk(K, q.x, q.y, K.v[0]); H.push(K, q, g[0], g[1], 1); }); } } },
+plughole: { n: 'Plughole', by: 'sluicegate', practised: 1, a: 'tide', ty: 'S', r: 'u', c: 3, tg: near(3, 'dig'), v: [],
+  d: (v, up) => `Turn an empty tile within 3 into deep water. It {pulls} in ${up ? 'every monster' : 'a monster'} beside it. {Practised}.`,
+  f: K => { const { C, t } = K, l = DIRS.map(([a, b]) => [on(t.x + a, t.y + b) && at(C, t.x + a, t.y + b), -a, -b]).filter(([q]) => q && q.side === 'e' && !q.heavy).sort((a, b) => !!UT.amph(a[0]) - !!UT.amph(b[0]) || b[0].hp - a[0].hp);
+    dig(C, [[t.x, t.y]]); for (const [q, dx, dy] of K.up ? l : l.slice(0, 1)) H.push(K, q, dx, dy, 1); } },
+deepstrike: { n: 'Deep Strike', by: 'riptide', returns: 1, a: 'tide', ty: 'A', r: 'u', c: 4, tg: near(4, 'strike'), v: [4, 6], vu: [5, 8],
+  d: v => `Strike anything within 4 for ${v[0]}, or ${v[1]} from water. {Returning}.`, f: K => { UT.ev(K.C, 'strike', { x: K.t.x, y: K.t.y }); H.atk(K, K.t.x, K.t.y, K.v[afloat(K) ? 1 : 0]); } },
+wolfpack: { n: 'Wolf Pack', by: 'riptide', practised: 1, a: 'tide', ty: 'A', r: 'u', c: 3, tg: SELF, v: [2], vu: [3],
+  d: v => `Monsters beside any of your divers in water take ${v[0]}. {Practised}.`,
+  f: K => { const { C } = K, ws = UT.wardens(C).filter(w => wet(C, w.x, w.y)); UT.ev(C, 'ring', { x: K.u.x, y: K.u.y }); for (const q of foes(C)) if (!q.dead && ws.some(w => UT.dist(w, q) === 1)) H.atk(K, q.x, q.y, K.v[0]); } },
+barrage: { n: 'Rolling Barrage', by: 'powder', returns: 1, a: 'ember', ty: 'A', r: 'u', c: 4, tg: lob(), v: [3], vu: [4],
+  d: v => `{Lob}. Deal ${v[0]} to a tile and everything beside it. Spares houses. {Returning}.`,
+  f: K => { lobEv(K, 'bomb'); UT.ev(K.C, 'boom', { x: K.t.x, y: K.t.y, n: 3 }); H.atk(K, K.t.x, K.t.y, K.v[0]); ring(K, (x, y) => H.atk(K, x, y, K.v[0])); } },
+blastdrill: { n: 'Blasting Drill', by: 'powder', practised: 1, a: 'ember', ty: 'A', r: 'u', c: 3, tg: lob(), v: [3, 2], vu: [5, 3],
+  d: v => `{Lob}. Deal ${v[0]}, then {push} everything beside it away ${v[1]}. {Practised}.`,
+  f: K => { lobEv(K, 'bomb'); H.atk(K, K.t.x, K.t.y, K.v[0]); ring(K, (x, y, dx, dy) => H.push(K, at(K.C, x, y), dx, dy, K.v[1])); } },
+curtain: { n: 'Curtain Call', by: 'masquerade', returns: 1, a: 'tide', ty: 'S', r: 'u', c: 4, tg: SELF, v: [4, 1], vu: [6, 2],
+  d: v => `Turn every monster within ${v[0]} a quarter turn clockwise. Their attacks deal +${v[1]}. {Returning}.`,
+  f: K => { for (const q of foes(K.C)) if (aims(q) && UT.dist(q, K.u) <= K.v[0]) turnTo(K, q, -q.intent.dy, q.intent.dx, K.v[1]); } },
+stagefight: { n: 'Stage Fight', by: 'masquerade', practised: 1, a: 'tide', ty: 'A', r: 'u', c: 3, tg: near(4, 'foe'), v: [2, 4], vu: [3, 6],
+  d: v => `Deal ${v[0]} to a monster within 4, or ${v[1]} if another is beside it. {Practised}.`,
+  f: K => { const q = unitAt(K); UT.ev(K.C, 'strike', { x: K.t.x, y: K.t.y }); H.atk(K, K.t.x, K.t.y, K.v[foes(K.C).some(m => m !== q && UT.dist(m, q) === 1) ? 1 : 0]); } },
+showstopper: { n: 'Showstopper', by: 'band', returns: 1, a: 'storm', ty: 'A', r: 'u', c: 4, tg: near(3, 'strike'), v: [3], vu: [5],
+  d: v => `Strike anything within 3 for ${v[0]}, +1 for each other card you've played this turn. {Returning}.`, f: K => { UT.ev(K.C, 'strike', { x: K.t.x, y: K.t.y }); H.atk(K, K.t.x, K.t.y, K.v[0] + (K.C.fl.cards || 0)); } },
+refrain: { n: 'Refrain', by: 'band', practised: 1, a: 'storm', ty: 'A', r: 'u', c: 3, tg: STRIKE, v: [3], vu: [5],
+  d: v => `Deal ${v[0]}. Draw 1. {Practised}.`, f: K => { H.atk(K, K.t.x, K.t.y, K.v[0]); UT.drawCards(K.C, 1); } },
+drophammer: { n: 'Drop Hammer', by: 'ironworks', returns: 1, a: 'force', ty: 'A', r: 'u', c: 4, tg: STRIKE, v: [5], vu: [7],
+  d: v => `Deal ${v[0]}. If the diver using this has a {Bubble}, {stun} the target. {Returning}.`, f: K => { const q = unitAt(K); H.atk(K, K.t.x, K.t.y, K.v[0]); if (K.u.shield && q && !q.dead) UT.stun(K.C, q); } },
+rivetstorm: { n: 'Rivet Storm', by: 'ironworks', practised: 1, a: 'tide', ty: 'A', r: 'u', c: 3, tg: SELF, v: [2], vu: [3],
+  d: v => `Gain a {Bubble}. Deal ${v[0]} to every monster beside you. {Practised}.`,
+  f: K => { UT.shieldUnit(K.C, K.u); UT.ev(K.C, 'ring', { x: K.u.x, y: K.u.y }); ring(K, (x, y) => { const q = at(K.C, x, y); if (q && q.side === 'e') H.atk(K, x, y, K.v[0]); }); } },
+
+// ===== only from an event, for any crew. Its damage grows for the rest of the run (K.grow, kept on the deck's card) =====
+cutlass: { n: 'Notched Cutlass', a: 'force', ty: 'A', r: 'e', c: 3, cu: 2, tg: DIR, v: [1, 2],
+  d: v => `Deal ${v[0]} to the next ${v[1]} tiles in a line. Each monster it kills raises this by 1 for good.`,
+  f: K => { const { C, u, t } = K, l = []; for (let i = 1; i <= K.v[1]; i++) { const x = u.x + t.dx * i, y = u.y + t.dy * i; if (on(x, y)) l.push([x, y]); }
+    const was = l.map(([x, y]) => at(C, x, y)).filter(q => q && q.side === 'e'); UT.ev(C, 'gust', { x: u.x, y: u.y, dx: t.dx, dy: t.dy }); for (const [x, y] of l) H.atk(K, x, y, K.v[0]); K.grow = was.filter(q => q.dead).length; } },
+
 // ===== dead weight =====
 dent: { n: 'Dented Hull', a: 'scrap', ty: 'X', r: 'x', c: -1, d: () => `Can't be played. A diver fell; this is what's left to carry.` },
 leak: { n: 'Slow Leak', a: 'scrap', ty: 'X', r: 'x', c: -1, leak: 1, d: () => `Can't be played. If it's in your hand when the turn ends, start the next with 1 less energy.` },
@@ -391,5 +448,5 @@ UT.FAM = {
   ember: { n: 'Ember', w: 'Fire and powder' }, tide: { n: 'Tide', w: 'Protect and outwit' }, scrap: { n: 'Scrap', w: 'Dead weight' }
 };
 UT.TYPE = { A: 'Attack', S: 'Skill', P: 'Power', X: 'Dead weight' };
-UT.RAR = { b: 'Basic', c: 'Common', u: 'Uncommon', r: 'Rare', x: '' };
+UT.RAR = { b: 'Basic', c: 'Common', u: 'Uncommon', r: 'Rare', e: 'Event', x: '' };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

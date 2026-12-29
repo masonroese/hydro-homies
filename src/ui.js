@@ -55,7 +55,7 @@ const cardText = c => CARDS[c.id].d(UT.val(c), c.up);
 
 function cardEl(c, o) {
   o = o || {};
-  const d = CARDS[c.id], tx = cardText(c), plain = tx.replace(/[{}]/g, ''), base = UT.baseCost(c), cost = o.u ? UT.costOf(C, c, o.u) : base;
+  const d = CARDS[c.id], tx = cardText(c), plain = tx.replace(/[{}]/g, ''), base = UT.listCost(c), cost = o.u ? UT.costOf(C, c, o.u) : UT.baseCost(c);
   const nm = d.n + (c.up ? '+' : '');
   const e = el(`card a-${d.a} r-${d.r}${c.up ? ' up' : ''}`, `${d.c >= 0 ? `<div class="co${cost < base ? ' less' : ''}">${cost}</div>` : ''}<div class="art" style="background-image:${A.cardBg(c.id)}"></div><div class="nm${nm.length > 15 ? ' long' : ''}">${nm}</div><div class="tx${plain.length > 78 ? ' long' : ''}"><span>${fmt(tx)}</span></div><div class="ty">${UT.TYPE[d.ty]}</div>`);
   e.dataset.card = c.id; e.dataset.up = c.up ? 1 : 0; e.tabIndex = 0;
@@ -156,7 +156,7 @@ function openFight(fresh) {
   SND.act = R.act; SND.mood = node.k === 'boss' ? 'boss' : 'fight';
   undo = []; if (fresh || !turnStart) turnStart = pack();
   sel = null; selBottle = -1; busy = false;
-  active = (UT.wardens(C)[0] || {}).id; pin = null;
+  active = null; pin = null;   // nobody is chosen until the player chooses, so a card never goes to the wrong diver
   B.ui.busy = false; B.ui.C = C;
   topbar(); update(); layout(); drawHand(true);
   if (fresh) { B.banner(node.k === 'boss' ? UT.E[node.enc.start[0]].n : node.k === 'elite' ? UT.E[node.enc.start[0]].n : C.limit < 99 ? `Hold for ${C.limit} turns` : 'Fight', node.k === 'fight' ? 'good' : 'bad'); if (node.k === 'boss') snd('bell'); }
@@ -189,7 +189,7 @@ function update() {
   const E = $('#bEnd'); E.disabled = busy; E.classList.toggle('ready', !busy && !can); E.classList.remove('doom'); E.textContent = 'End turn';
   if (fc && fc.over === 'lose' && !busy) { E.classList.add('doom'); }
   topbar(); if (selBottle >= 0 || $('#coach').classList.contains('brew')) coach();
-  for (const e of $$('#hand .card')) { const c = C.hand.find(q => q.uid === +e.dataset.uid); if (!c) continue; const w = casterFor(c); e.classList.toggle('off', !w); const co = e.querySelector('.co'); if (co) { const n = UT.costOf(C, c, w || u), b = UT.baseCost(c); co.textContent = n; co.classList.toggle('less', n < b); } }
+  for (const e of $$('#hand .card')) { const c = C.hand.find(q => q.uid === +e.dataset.uid); if (!c) continue; const w = casterFor(c); e.classList.toggle('off', !w); const co = e.querySelector('.co'); if (co) { const n = UT.costOf(C, c, w || u), b = UT.listCost(c); co.textContent = n; co.classList.toggle('less', n < b); } }
 }
 function sidebar() {
   const last = C.turn === C.limit;
@@ -227,10 +227,12 @@ function crewbar() {
     bx.append(e);
   });
 }
+// Pressing a diver chooses them and keeps their info up; pressing them again, or anywhere else, lets them go.
+function dropWarden() { if (busy || active === null) return; active = null; pin = null; sel = null; pre = null; hand.className = ''; for (const e of $$('#hand .card')) e.classList.remove('sel'); snd('ui'); hover(null); update(); }
 function pickWarden(id) {
   if (busy) return;
-  pin = pin === id ? null : id;   // their info stays up until they are pressed again, or an empty tile is
-  active = id; snd('ui');
+  if (active === id && !sel) return dropWarden();
+  pin = id; active = id; snd('ui');
   // a card the new diver can't play lets go; one it can stays picked
   if (sel && !casterFor(sel)) { sel = null; pre = null; hand.className = ''; for (const e of $$('#hand .card')) e.classList.toggle('sel', false); }
   hover(null); update();
@@ -283,7 +285,7 @@ function select(c) {
   if (c && !casterFor(c)) {
     snd('no');
     const u = UT.byId(C, active), d = CARDS[c.id];
-    nudge(d.c < 0 ? `${d.n} can't be played` : !u ? 'Pick a diver' : UT.costOf(C, c, u) > C.energy ? 'Not enough energy' : UT.canPlay(C, c, u) ? 'No target in reach' : `${UT.W[u.type].n} can't play that here`);
+    nudge(d.c < 0 ? `${d.n} can't be played` : !u ? 'Choose a diver first' : UT.costOf(C, c, u) > C.energy ? 'Not enough energy' : UT.canPlay(C, c, u) ? 'No target in reach' : `${UT.W[u.type].n} can't play that here`);
     c = null;
   } else snd('pick');
   sel = c;
@@ -385,7 +387,7 @@ cv.addEventListener('pointerup', ev => {
   if (t && u && !u.moved && UT.reach(C, u, UT.moveOf(C, u)).has(ix(t[0], t[1]))) return act(() => UT.moveWarden(C, u.id, t[0], t[1]), true);
   const b = p.body && UT.at(C, p.body[0], p.body[1]);
   if (b && b.side === 'w') return pickWarden(b.id);
-  if (t && !w && !b) pin = null;
+  if (!b && !(w && w.side === 'e') && active !== null) return dropWarden();
   hover(pt);
   const foe = w && w.side === 'e' ? w : b && b.side === 'e' ? b : null;
   if (foe && foe.id !== foeWas) openFoe(foe);
@@ -405,7 +407,7 @@ async function act(f, move) {
   C.log = []; const ok = f(), log = C.log; C.log = null;
   if (!ok) { snd('no'); update(); return; }
   if (!move || C.rng !== rng || C.revealed !== rev) undo = []; else undo.push(before);
-  if (!UT.byId(C, active)) active = (UT.wardens(C)[0] || {}).id;
+  if (!UT.byId(C, active)) active = null;
   pre = null; hov = null; busy = true; touchAt = ''; closeFoe();
   hand.className = ''; update(); drawHand(); if (C.hand.length >= n && C.revealed !== rev) { const l = $$('#hand .card').slice(-(C.revealed - rev)); l.forEach((e, i) => { e.classList.add('in'); e.style.animationDelay = i * 60 + 'ms'; }); snd('deal'); setTimeout(() => l.forEach(e => e.classList.remove('in')), 700); }
   B.ui.walkTo = null; B.ui.focus = null; B.ui.hover = null; B.ui.house = null;
@@ -432,12 +434,12 @@ async function endTurn() {
   await B.play(log);
   if (C.over) { busy = false; B.rush(false); return finish(); }
   turnStart = pack(); undo = [];
-  if (!UT.byId(C, active)) active = UT.wardens(C)[0].id;
+  active = null; pin = null;
   settle(); drawHand(true);
 }
 function doUndo() { if (busy || !undo.length) return; unpack(undo.pop()); afterJump(); }
 function doRewind() { if (busy || rewound || !turnStart) return; rewound = true; unpack(turnStart); undo = []; afterJump(); B.banner('From the top', 'good'); }
-function afterJump() { snd('whoosh'); sel = null; selBottle = -1; pre = null; if (!UT.byId(C, active)) active = UT.wardens(C)[0].id; B.refresh(C); B.shown = C.beacon; update(); drawHand(); syncHover(); save(); }
+function afterJump() { snd('whoosh'); sel = null; selBottle = -1; pre = null; if (!UT.byId(C, active)) active = null; B.refresh(C); B.shown = C.beacon; update(); drawHand(); syncHover(); save(); }
 $('#bEnd').onclick = endTurn; $('#bUndo').onclick = doUndo; $('#bRewind').onclick = doRewind;
 $('#pDraw').onclick = () => showCards('Draw pile', C.draw.slice().sort((a, b) => CARDS[a.id].n.localeCompare(CARDS[b.id].n)));
 $('#pDisc').onclick = () => showCards('Discard pile', C.discard.slice().reverse(), C.exhaust.length ? `${plural(C.exhaust.length, 'card')} spent or in play until the battle ends.` : '');
@@ -565,7 +567,7 @@ function inspectAt(p) {
 const STEPS = [
   ['look', () => 'Monsters show their attacks <b>before</b> they happen. Red tiles get hit when you end your turn. Your job is to keep the houses standing.', () => false, 'Got it'],
   ['move', () => 'Each diver walks once a turn. Pick one, then tap a pale tile.', () => UT.wardens(C).some(w => w.moved)],
-  ['card', () => 'Now pick a card. <b>Any diver can play any card</b>, so where you stand decides what it can do.', () => !!sel || C.st.cards > 0],
+  ['card', () => 'With a diver chosen, pick a card. <b>Any diver can play any card</b>, so where you stand decides what it can do.', () => !!sel || C.st.cards > 0],
   ['aim', () => 'Hold over a yellow tile to see exactly what will happen. Attacks move with the monster, so a ' + kwIn('push') + ' makes it miss. Or hit its friend.', () => C.st.cards > 0],
   ['cast', () => 'Red tiles and blinking health show how the turn will end. When it looks good, end the turn.', () => !!meta.seen.ended],
   ['clear', () => 'Last thing: monsters shoved into the <b>sea</b> are gone, however tough. More keep coming until the last turn, so <b>hold out</b>.', () => false, 'Right']
@@ -643,7 +645,7 @@ function viewCard(c, from) {
   hideTip(); from.style.display = 'none'; over.scrollTop = 0;
   const s = el('sheet cardview'), r = el('row cards big'), b = el('btn', 'Back', 'button');
   const draw = up => {
-    const e = cardEl({ id: c.id, up }); r.replaceChildren(e);
+    const e = cardEl(Object.assign({}, c, { up })); r.replaceChildren(e);
   };
   draw(c.up ? 1 : 0); s.append(r);
   if (CARDS[c.id].ty !== 'X') {
@@ -660,12 +662,12 @@ function chooseCard(kind, done) {
   const l = order(kind === 'upgrade' ? R.deck.filter(UT.canUpgrade) : R.deck);
   showCards(T[0], l, T[1], c => {
     over.innerHTML = ''; over.scrollTop = 0; const s = el('sheet', `<h1>${T[0]}</h1>`), r = el('row cards big' + (kind === 'upgrade' ? ' pair' : ''));
-    r.append(cardEl(c)); if (kind === 'upgrade') { r.append(el('arrowup', '→'), cardEl({ id: c.id, up: 1 })); }
+    r.append(cardEl(c)); if (kind === 'upgrade') { r.append(el('arrowup', '→'), cardEl(Object.assign({}, c, { up: 1 }))); }
     const q = el('row'), y = el('btn red', { upgrade: 'Upgrade it', remove: 'Remove it', copy: 'Copy it', transform: 'Change it' }[kind], 'button'), n = el('btn', 'Back', 'button');
     n.onclick = () => chooseCard(kind, done);
     y.onclick = () => {
       let res = null;
-      if (kind === 'upgrade') c.up = 1; if (kind === 'remove') UT.removeCard(R, c.cid); if (kind === 'copy') UT.addCard(R, c.id, c.up); if (kind === 'transform') res = UT.transform(R, c.cid);
+      if (kind === 'upgrade') c.up = 1; if (kind === 'remove') UT.removeCard(R, c.cid); if (kind === 'copy') { const k = UT.addCard(R, c.id, c.up); if (c.grow) k.grow = c.grow; } if (kind === 'transform') res = UT.transform(R, c.cid);
       snd(kind === 'remove' ? 'fire' : 'power'); over.hidden = true; topbar(); done(res);
     };
     q.append(y, n); s.append(r, q); over.append(s);
@@ -1007,7 +1009,7 @@ function chest() {
   const r = RELICS[R.scr.id];
   scene(r.n, `Wedged in the rocks, half full of sand. ${kwIn(r.d)}`, [pic('m', 'chest'), pic('r', R.scr.id)], [['Take it', '', () => { snd('power'); map(); }]]); snd('chest');
 }
-const EPIC = { diver: ['lineman'], tollgirl: ['fry', 'buoy'], wreck: ['barrel', 'buoy', 'barrel'], bellbuoy: ['buoy'], kiln: ['stoker'], gulls: [], twin: ['keeper', 'keeper'], widow: ['harpooner'], bargain: ['conch'], smugglers: ['barrel', 'barrel', 'barrel'] };
+const EPIC = { cutlass: ['barrel'], diver: ['lineman'], tollgirl: ['fry', 'buoy'], wreck: ['barrel', 'buoy', 'barrel'], bellbuoy: ['buoy'], kiln: ['stoker'], gulls: [], twin: ['keeper', 'keeper'], widow: ['harpooner'], bargain: ['conch'], smugglers: ['barrel', 'barrel', 'barrel'] };
 // Cards before and after, side by side.
 function swaps(l) {
   return l.map(([a, b]) => { const r = el('swap cards'); r.append(cardEl(a), el('arrowup', '→'), cardEl(b)); return r; });
@@ -1028,7 +1030,7 @@ function event() {
       const done = x => {
         S.res = o.run(R, R);
         // every card this changed, as [before, after]: upgrades keep their cid, a changed card is a new one
-        S.swap = was.map(a => [a, R.deck.find(c => c.cid === a.cid) || (o.pickCard === 'transform' && x)]).filter(([a, b]) => b && (a.id !== b.id || a.up !== b.up)).map(q => q.map(c => ({ id: c.id, up: c.up })));
+        S.swap = was.map(a => [a, R.deck.find(c => c.cid === a.cid) || (o.pickCard === 'transform' && x)]).filter(([a, b]) => b && (a.id !== b.id || a.up !== b.up)).map(q => q.map(c => ({ id: c.id, up: c.up, grow: c.grow })));
         // and every card it added, shown only now that the choice is made
         S.got = R.deck.filter(c => !was.some(a => a.cid === c.cid) && !(o.pickCard === 'transform' && c === x)).map(c => ({ id: c.id, up: c.up }));
         topbar(); snd('turn'); save(); event(); };
@@ -1073,7 +1075,7 @@ addEventListener('keydown', e => {
   else if (k === 'tab') { e.preventDefault(); const l = UT.wardens(C); pickWarden(l[(l.findIndex(u => u.id === active) + 1) % l.length].id); }
   else if (k === ' ') { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); endTurn(); }
   else if (k === 'z') doUndo();
-  else if (k === 'escape') { if (sel || selBottle >= 0) cancel(); else settings(); }
+  else if (k === 'escape') { if (sel || selBottle >= 0) cancel(); else if (active !== null) dropWarden(); else settings(); }
 });
 
 // The phone's Back button. Returns false when there is nowhere left to go back to.
@@ -1081,6 +1083,7 @@ UT.back = () => {
   if (!over.hidden) { over.hidden = true; hideTip(); return true; }
   if (!R) { if (scr.querySelector('.crewsheet, .devsheet')) { title(); return true; } return false; }
   if (R.scr.k === 'fight' && C && (sel || selBottle >= 0)) { cancel(); return true; }
+  if (R.scr.k === 'fight' && C && !busy && active !== null) { dropWarden(); return true; }
   if (R.scr.k === 'end') { title(); return true; }
   if (!busy) settings();
   return true;

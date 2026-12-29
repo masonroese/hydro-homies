@@ -841,15 +841,19 @@ function draw(C, n) {
       C.draw = UT.shuffle(C, C.discard); C.discard = [];
       ev(C, 'shuffle', {});
     }
-    C.hand.push(C.draw.pop());
+    let c = C.draw.pop();
+    if (UT.CARDS[c.id].returns) c = Object.assign({}, c, { drawn: (c.drawn || 0) + 1 });   // a new object: copies of the battle share the old one
+    C.hand.push(c);
     C.revealed = (C.revealed || 0) + 1;   // the UI uses this to know when undo would leak information
   }
 }
 UT.drawCards = draw;
 
 // ---------- cards
-UT.val = c => { const d = UT.CARDS[c.id]; return c.up && d.vu ? d.vu : d.v || []; };
-UT.baseCost = c => { const d = UT.CARDS[c.id]; return c.up && d.cu !== undefined ? d.cu : d.c; };
+UT.val = c => { const d = UT.CARDS[c.id], v = c.up && d.vu ? d.vu : d.v || []; return c.grow ? [v[0] + c.grow, ...v.slice(1)] : v; };
+// what is printed on the card, and what this copy costs by now: drawn and played count its own discounts this battle
+UT.listCost = c => { const d = UT.CARDS[c.id]; return c.up && d.cu !== undefined ? d.cu : d.c; };
+UT.baseCost = c => { const n = UT.listCost(c); return n < 0 ? n : Math.max(0, n - (c.drawn || 0) - (c.played || 0)); };
 UT.costOf = (C, c, u) => {
   let n = UT.baseCost(c);
   if (n < 0) return n;
@@ -918,7 +922,8 @@ UT.targets = (C, u, tg) => {
 UT.play = (C, uid, userId, t) => {
   const i = C.hand.findIndex(c => c.uid === uid);
   if (i < 0) return false;
-  const c = C.hand[i], d = UT.CARDS[c.id], u = byId(C, userId);
+  let c = C.hand[i];
+  const d = UT.CARDS[c.id], u = byId(C, userId);
   if (!UT.canPlay(C, c, u)) return false;
   const tt = UT.targets(C, u, UT.tgOf(c)).find(q => q.x === t.x && q.y === t.y);
   if (!tt) return false;
@@ -932,7 +937,8 @@ UT.play = (C, uid, userId, t) => {
   const swept = C.st.swept;
   // an attack aimed at a tile its effect has no use for misses: paid for and played, but it does nothing
   const hits = d.ty !== 'A' || UT.targets(C, u, UT.tgOf(c, true)).some(q => q.x === tt.x && q.y === tt.y);
-  if (hits) d.f({ C, u, t: tt, v: UT.val(c), up: c.up, card: c, d });
+  const K = { C, u, t: tt, v: UT.val(c), up: c.up, card: c, d };
+  if (hits) d.f(K);
   else ev(C, 'text', { x: tt.x, y: tt.y, s: 'Miss' });
   C.fl.cards = (C.fl.cards || 0) + 1;
   C.st.cards++;
@@ -952,6 +958,8 @@ UT.play = (C, uid, userId, t) => {
   if (C.fl.cards === 5 && has(C, 'baton')) for (const w of wardens(C)) shieldUnit(C, w);
   if (C.fl.cards === 5 && C.pw.setlist) { C.energy += C.pw.setlist; draw(C, C.pw.setlist); }
   if (has(C, 'tally') && C.st.cards % 6 === 0) C.energy++;
+  if (d.practised) c = Object.assign({}, c, { played: (c.played || 0) + 1 });
+  if (K.grow) { c = Object.assign({}, c, { grow: (c.grow || 0) + K.grow }); ev(C, 'text', { x: u.x, y: u.y, s: `+${K.grow} damage for good`, c: 'good' }); }
   if (d.ty === 'P') C.exhaust.push(c);
   else if (echo) C.hand.push(c);
   else if (UT.exhausts(c)) C.exhaust.push(c);
@@ -1143,7 +1151,7 @@ UT.newCombat = o => {
   }
   if (has(C, 'flint')) UT.pick(C, ms).burn = 1;
   if (has(C, 'tooth')) ms.slice().sort((a, b) => b.hp - a.hp)[0].crack = 1;
-  C.draw = UT.shuffle(C, o.deck.map(c => ({ uid: C.nid++, id: c.id, up: c.up ? 1 : 0 })));
+  C.draw = UT.shuffle(C, o.deck.map(c => Object.assign({ uid: C.nid++, id: c.id, up: c.up ? 1 : 0 }, c.id === 'cutlass' ? { cid: c.cid, grow: c.grow || 0 } : null)));
   rollEnv(C);
   for (const u of monsters(C).sort((a, b) => a.n - b.n)) if (!u.dead) plan(C, u);
   if (!C.boss) markSpawns(C, opening(C, monsters(C).length));

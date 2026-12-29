@@ -15,6 +15,8 @@ UT.KEY = {
   crack: ['Crack', 'A cracked monster takes 1 more from every single hit, for the rest of the battle.'],
   swept: ['Swept away', 'A land creature in deep water is gone, whatever its health. Your divers can stand in water but can\'t use Attacks there.'],
   amphibious: ['Amphibious', 'At home in deep water: can\'t be swept away, and can attack from there.'],
+  returning: ['Returning', 'Costs 1 less each time this card is drawn, for the rest of the battle. The first draw counts.'],
+  practised: ['Practised', 'Costs 1 less each time this card is played, for the rest of the battle.'],
   spent: ['Spent', 'Leaves your deck until the battle is over.'],
   lob: ['Lob', 'Hits a tile at least 2 away in a straight line, over anything in between.'],
   beacon: ['Beacon', 'Your life. Every point of damage to a house dims it by 1. At 0 the coast goes dark and the run ends.'],
@@ -306,6 +308,9 @@ UT.WEATHER = {
 
 // ---------- events. o: options; each has label l, hint h, optional need(R), and run(R, S) returning text.
 UT.EVENTS = {
+  cutlass: { n: 'The Notched Cutlass', t: 'A cutlass is sunk to the hilt in a broken mast. Somebody has cut neat little notches all along the blade. There is plenty of room for more.',
+    o: [{ l: 'Pull it free', h: 'Lose 1 Beacon. Gain Notched Cutlass, a card that grows with every kill.', need: R => R.beacon > 1, run: R => { R.beacon -= 1; UT.addCard(R, 'cutlass'); return 'It comes out easily, as if it had been waiting for somebody to try. It takes most of the evening to get home, and nobody was watching the houses.'; } },
+      { l: 'Prise the brass off the hilt', h: 'Gain 35 pearls.', run: R => { R.pearls += 35; return 'The blade hums while you work. You decide not to mention it to the others.'; } }] },
   diver: { n: 'The Empty Suit', t: 'A diving suit stands on the beach, visor facing the sea. Nobody is inside it. Something heavy rattles in the boot.',
     o: [{ l: 'Reach into the boot', h: 'Gain a relic. Add a Slow Leak to your deck.', run: (R, S) => { const r = UT.giveRelic(R, S); UT.addCard(R, 'leak'); return `You come up with ${UT.RELICS[r].n}. The suit's arm is now resting on your shoulder. It was not, before.`; } },
       { l: 'Bury it properly', h: 'Restore 2 Beacon.', run: R => { UT.heal(R, 2); return 'You dig until dusk. Behind you, up the cliff, the Beacon burns a shade brighter.'; } }] },

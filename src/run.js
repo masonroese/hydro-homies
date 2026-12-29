@@ -158,6 +158,8 @@ UT.eliteLeft = C => C.kind === 'elite' ? UT.monsters(C).find(u => UT.E[u.type].e
 UT.finishFight = (R, C, node) => {
   R.beacon = C.beacon;
   R.st.fights++; R.st.kills += C.st.kills; R.st.swept += C.st.swept; R.st.houses += C.st.house; R.st.turns += C.turn;
+  // what the Notched Cutlass learned stays with it
+  for (const c of [].concat(C.hand || [], C.draw || [], C.discard || [], C.exhaust || [])) if (c.grow) { const o = R.deck.find(q => q.cid === c.cid); if (o) o.grow = c.grow; }
   if (C.over !== 'win') return null;
   const S = R, rw = { kind: node.k, notes: [], pearls: 0, cards: [], bottle: null, relic: null };
   // each fallen diver leaves a Dented Hull, which joins the deck when it is taken on the rewards screen (takeHull)
