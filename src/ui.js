@@ -534,7 +534,7 @@ function turnList() {
   step('Fire', burn.map(name).join(', '));
   if (e) step(e.rise ? 'Rising tide' : UT.WEATHER[e.k][0], e.k === 'lightning' ? 'Strikes the marked tiles for 3.' : e.k === 'gale' ? kw('Wind pushes everything 1 tile.') : 'The marked tiles fall into the sea.');
   step('Enemies act', acts.length && acts.map((m, i) => `<i>${i + 1}</i> ${name(m)}${m.intent.ult ? `: ${UT.E[m.type].ult.n}` : ''}`).join('<br>'), 'No enemy has an action.');
-  step('Enemies emerge', C.spawns.map(UT.nameOf).join(', '));
+  step('Enemies emerge', C.spawns.length ? `${C.spawns.length} burrow${C.spawns.length === 1 ? '' : 's'}` : '');
   if (C.under && C.under.length) step('Back from underground', `${C.under.map(name).join(', ')}: comes up where it can strike the most divers and houses.`);
   if (last) step('The battle ends', UT.eliteLeft(C) ? `If ${UT.nameOf(UT.eliteLeft(C))} is still alive, you get no rewards.` : 'You held out. The shore is safe.');
   else {
@@ -557,7 +557,7 @@ function inspectAt(p) {
   if (b) return b.id === foeId ? inspect(null) : inspectUnit(b);
   if (!t || pin !== null) return inspect(null);   // tiles don't take the box from a chosen diver
   const i = ix(t[0], t[1]), T = C.T[i], s = C.spawns.find(q => q.x === t[0] && q.y === t[1]);
-  if (s) return inspect(`<h3>Burrow</h3><p>${/^[AEIOU]/.test(UT.nameOf(s)) ? 'An' : 'A'} <em>${UT.nameOf(s)}</em> comes up when you end your turn. Stand something on it to stop it, for 1 damage.</p>`);
+  if (s) return inspect(`<h3>Burrow</h3><p>A monster comes up when you end your turn. Stand something on it to stop it, for 1 damage.</p>`);
   if (T === UT.HOUSE) { const lm = C.bld && (C.bld.tiles || [C.bld.i]).includes(i) && UT.BLD[C.bld.id]; return inspect(`<span class="hp w">${C.H[i]}</span><h3>${lm ? lm.n : C.H[i] > 1 ? 'Boarding house' : 'Cottage'}</h3><p>Every point of damage dims the ${kw('Beacon')} by ${UT.bldPer(C, i)}.${lm ? ' Keep it standing for the bounty.' : ''}${C.SH[i] ? ` ${kw('Bubbled.')}` : ''}</p>`); }
   if (C.F[i]) return inspect(`<h3>Fire</h3><p>${kw('Anything that stops here starts to burn.')}</p>`);
   if (T === UT.WATER) return inspect('<h3>Deep water</h3><p>' + kw('Monsters pushed in are swept away. Divers can stand here but not attack. Amphibious units are safe here and can attack.') + '</p>');
