@@ -30,7 +30,7 @@ UT.W = {
   harpooner: { n: 'Harpooner', hp: 2, mv: 4, t: 'Long Eye', d: 'Attacks Harpooner plays deal +1 to targets 3 or more tiles away.' },
   keeper: { n: 'Keeper', hp: 2, mv: 3, t: 'Steady Lamp', d: 'The first Skill Keeper plays each turn costs 1 less.' },
   kite: { n: 'Kite', hp: 2, mv: 4, fly: 1, t: 'On the Wind', d: 'Flies over everything, and can fight from above water.' },
-  dynamo: { n: 'Dynamo', hp: 2, mv: 3, t: 'Grounded', d: 'Immune to Shock. The first Shock to reach Dynamo each turn gives 1 energy.' },
+  dynamo: { n: 'Dynamo', hp: 2, mv: 3, t: 'Grounded', d: 'The first Shock to reach Dynamo gives +1 energy.' },
   lineman: { n: 'Lineman', hp: 3, mv: 3, t: 'Quick Splice', d: 'The first 0-cost card Lineman plays each turn draws 1.' },
   stoker: { n: 'Stoker', hp: 3, mv: 3, t: 'Asbestos', d: 'Can\'t Burn. Attacks Stoker plays deal +1 to burning targets.' },
   bellows: { n: 'Bellows', hp: 2, mv: 3, t: 'Big Lungs', d: 'Cards Bellows plays push 1 tile further.' },
