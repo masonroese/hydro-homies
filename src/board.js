@@ -291,22 +291,43 @@ function frame(t, blind) {
 }
 
 let back = null;
-// The lighthouse behind the board and on the title: one painting, and three of its beam that fade into each other.
-const paint = n => Object.assign(new Image(), { src: 'src/sprites/lighthouse/' + n + '.webp' }), okIm = m => m.complete && m.naturalWidth;
-const tower = paint('lighthouse'), beams = [paint('beam-0'), paint('beam-1'), paint('beam-2')];
-// The beam sweeps round: it shortens to nothing as it turns edge-on, then opens out the other way.
+// Load the paintings once so the title and battles share the same background art.
+const paint = n => Object.assign(new Image(), { src: 'src/sprites/lighthouse/' + n + '.webp' });
+const okIm = im => im.complete && im.naturalWidth;
+const tower = paint('lighthouse'), darkTower = paint('lighthouse-dark');
+const beams = [paint('beam-0'), paint('beam-1'), paint('beam-2')];
+
+// The brush washes share a pivot at the tip. Crossfade a different wash on each sweep.
 function drawBeaconLight(x, y, scale, strength) {
-  const sweep = Math.cos(now * .5), len = Math.abs(sweep) * W * 1.1, half = 60 + 40 * Math.abs(sweep), a = .35 + .5 * strength;
-  c.save(); c.translate(x, y);
-  if (len > 2 && beams.every(okIm)) {
-    const t = now / .9, i = Math.floor(t) % 3, f = t % 1;
-    c.scale(Math.sign(sweep), 1);
-    // the paintings' point is 1.1% in and 53% down; the light spreads about 38% of the height either side
-    for (const [m, o] of [[beams[i], 1 - f], [beams[(i + 1) % 3], f]]) { const h = half / .38; c.globalAlpha = a * o; c.drawImage(m, -.011 * len, -.53 * h, len, h); }
+  const angle = now * .5, sweep = Math.cos(angle), reach = Math.abs(sweep) * W * 1.1;
+  const sweepsRight = sweep >= 0, pulse = .5 + .5 * Math.sin(now * (sweepsRight ? 2.1 : 3.2));
+  const height = (120 + 80 * Math.abs(sweep)) * (1 + .07 * pulse);
+  const base = beams[0], accent = beams[sweepsRight ? 1 : 2];
+  if (reach > 1 && okIm(base)) {
+    const mix = okIm(accent) ? .10 + .78 * smooth(pulse) : 0;
+    const alpha = (.16 + .46 * Math.min(1, strength)) * c.globalAlpha;
+    const x0 = -reach * 6 / 1440, y0 = -height * 270 / 478;
+    c.save();
+    c.translate(x, y);
+    c.scale(sweepsRight ? 1 : -1, 1);
+    c.rotate(.09 * Math.sin(angle));
+    c.imageSmoothingEnabled = true;
+    c.globalAlpha = alpha * (1 - mix);
+    c.drawImage(base, x0, y0, reach, height);
+    if (mix) {
+      c.globalAlpha = alpha * mix;
+      c.drawImage(accent, x0, y0, reach, height);
+    }
+    c.restore();
   }
-  // a soft glow keeps the lamp lit while the beam is edge-on
-  const r = 20 * scale, g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, 'rgba(255,214,110,.75)'); g.addColorStop(1, 'rgba(255,190,70,0)');
-  c.globalAlpha = a; c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r);
+  // When the cone crosses edge-on, the lantern still gives a little soft light.
+  const r = 10 * scale;
+  const glow = c.createRadialGradient(x, y, 0, x, y, r);
+  glow.addColorStop(0, 'rgba(255,232,172,' + (.18 + .22 * Math.min(1, strength)) + ')');
+  glow.addColorStop(1, 'rgba(255,232,172,0)');
+  c.save();
+  c.fillStyle = glow;
+  c.fillRect(x - r, y - r, r * 2, r * 2);
   c.restore();
 }
 function backdrop() {
@@ -325,14 +346,22 @@ function backdrop() {
   // the lighthouse: the run's health, always in sight, except in a battle with a lighthouse on the board itself
   const onBoard = B.ui.C && B.ui.C.bld && B.ui.C.bld.id === 'lighthouse';
   if (!onBoard) {
-  const L = B.ui.lamp, lx = L ? L.x : Math.max(54, W * .09), ly = L ? L.y : hz + 14, s = L ? L.s : Math.min(1.5, Math.max(.8, H / 620)), ls = B.lit;
-  if (ls > 0) drawBeaconLight(lx, ly - 68 * s, s, ls);
-  c.fillStyle = A.shade(P.far, -.35); c.beginPath(); c.moveTo(lx - 80 * s, ly + 10); c.quadraticCurveTo(lx - 50 * s, ly - 22 * s, lx - 10 * s, ly - 20 * s); c.quadraticCurveTo(lx + 36 * s, ly - 18 * s, lx + 92 * s, ly + 10); c.fill();
-  c.save(); c.translate(lx, ly - 14 * s); c.scale(s, s);
-  // 75 units tall, standing on y = 2, with the lamp at y = -54
-  if (okIm(tower)) c.drawImage(tower, -14.3, -73.6, 29.3, 76.6);
-  if (ls <= 0) { c.fillStyle = 'rgba(38,58,72,.88)'; c.fillRect(-4.9, -57.9, 10, 7.9); }
-  c.restore();
+    const L = B.ui.lamp, lx = L ? L.x : Math.max(54, W * .09), ly = L ? L.y : hz + 14;
+    const s = L ? L.s : Math.min(1.5, Math.max(.8, H / 620)), ls = B.lit;
+    const portrait = ls > 0 ? tower : darkTower, painted = okIm(portrait);
+    const h = 76 * s, w = painted ? h * portrait.naturalWidth / portrait.naturalHeight : 0;
+    const left = lx - w / 2, top = ly - 12 * s - h;
+    // The glowing window is at (150, 197) in the 298 x 768 painting.
+    if (ls > 0) {
+      drawBeaconLight(painted ? left + w * 150 / 298 : lx, painted ? top + h * 197 / 768 : ly - 66 * s, s, ls);
+    }
+    c.fillStyle = A.shade(P.far, -.35); c.beginPath(); c.moveTo(lx - 80 * s, ly + 10); c.quadraticCurveTo(lx - 50 * s, ly - 22 * s, lx - 10 * s, ly - 20 * s); c.quadraticCurveTo(lx + 36 * s, ly - 18 * s, lx + 92 * s, ly + 10); c.fill();
+    if (painted) {
+      c.save();
+      c.imageSmoothingEnabled = true;
+      c.drawImage(portrait, left, top, w, h);
+      c.restore();
+    }
   }
   // waves
   const n = B.calm ? 16 : 34; c.lineCap = 'round';
