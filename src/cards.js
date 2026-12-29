@@ -1,6 +1,7 @@
 // Hydro Homies: every card.
 //  n name · a family · ty A attack / S skill / P power / X dead weight · r basic, common, uncommon, rare
 //  returns: 1 less for each time this copy was drawn this battle · practised: 1 less for each time it was played
+//  need(C): can only be played while this is true, and no says why not
 //  c cost (cu upgraded) · tg target (tgu) · v numbers (vu) · x used up when played (xu) · d text · f effect
 // {Curly words} in the text are keywords and get a tooltip.
 (function (G) {
@@ -240,8 +241,9 @@ tether: { n: 'Copper Tether', by: 'stormwatch', a: 'storm', ty: 'A', r: 'b', c: 
   d: v => `{Pull} the first thing in a line ${v[0]}, then {Shock} it ${v[1]}.`,
   f: K => { const q = unitAt(K); ev(K, 'line'); if (UT.dist(q, K.u) > 1) H.push(K, q, -K.t.dx, -K.t.dy, K.v[0]); if (!q.dead) H.shock(K, q.x, q.y, K.v[1]); } },
 telegraph: { n: 'Telegraph', by: 'stormwatch', a: 'storm', ty: 'S', r: 'b', c: 0, tg: SELF, v: [2], vu: [3],
-  d: v => `If two monsters are touching, draw ${v[0]}.`,
-  f: K => { const l = foes(K.C); if (l.some(a => l.some(b => UT.dist(a, b) === 1))) UT.drawCards(K.C, K.v[0]); else UT.ev(K.C, 'text', { x: K.u.x, y: K.u.y, s: 'No signal' }); } },
+  d: v => `Draw ${v[0]}. Only works if two monsters are touching.`,
+  need: C => { const l = foes(C); return l.some(a => l.some(b => UT.dist(a, b) === 1)); }, no: 'No two monsters are touching',
+  f: K => { UT.drawCards(K.C, K.v[0]); } },
 busbar: { n: 'Bus Bar', by: 'stormwatch', a: 'storm', ty: 'A', r: 'c', c: 1, tg: LINEU, v: [1], vu: [2],
   d: v => `{Shock} ${v[0]} to the first thing in a line. If it reaches 2 or more monsters, gain 1 energy.`, f: K => { if (H.shock(K, K.t.x, K.t.y, K.v[0]) >= 2) K.C.energy++; } },
 prime: { n: 'Prime the Coil', by: 'stormwatch', a: 'storm', ty: 'S', r: 'c', c: 0, tg: SELF, v: [1], vu: [2],

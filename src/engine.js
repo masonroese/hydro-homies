@@ -878,7 +878,7 @@ UT.canPlay = (C, c, u) => {
   if (!u || u.dead || C.over || d.c < 0) return false;
   if (UT.costOf(C, c, u) > C.energy) return false;
   if (d.ty === 'A' && UT.sunk(C, u)) return false;
-  return true;
+  return !d.need || d.need(C);
 };
 UT.sunk = (C, u) => C.T[ix(u.x, u.y)] === WATER && !u.fly && !amph(u) && !has(C, 'cork');
 // Every legal target of a card or bottle for a given diver: {x, y, dx, dy}

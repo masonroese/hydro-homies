@@ -285,7 +285,7 @@ function select(c) {
   if (c && !casterFor(c)) {
     snd('no');
     const u = UT.byId(C, active), d = CARDS[c.id];
-    nudge(d.c < 0 ? `${d.n} can't be played` : !u ? 'Choose a diver first' : UT.costOf(C, c, u) > C.energy ? 'Not enough energy' : UT.canPlay(C, c, u) ? 'No target in reach' : `${UT.W[u.type].n} can't play that here`);
+    nudge(d.c < 0 ? `${d.n} can't be played` : !u ? 'Choose a diver first' : UT.costOf(C, c, u) > C.energy ? 'Not enough energy' : d.need && !d.need(C) ? d.no : UT.canPlay(C, c, u) ? 'No target in reach' : `${UT.W[u.type].n} can't play that here`);
     c = null;
   } else snd('pick');
   sel = c;
