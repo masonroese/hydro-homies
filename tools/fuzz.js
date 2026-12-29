@@ -32,7 +32,8 @@ for (let k = 0; k < n; k++) {
   for (let j = 0; j < 6; j++) { const r = UT.pick(S, rel); if (!R.relics.includes(r)) R.relics.push(r); }
   for (const w of crew.w) { const d = UT.diver(R, w); d.xp = UT.pick(S, [0, 60, 150]); for (const o of UT.owed(R)) UT.levelUp(R, o.w, o.lv, UT.pick(S, ['body', 'skill', 'skill'])); }
   const node = UT.pick(S, R.map.nodes.flat().filter(q => q && q.enc).concat([R.map.boss]));
-  const C = UT.startFight(R, node), size = R.deck.length;
+  const C = UT.startFight(R, node, k % 2), size = R.deck.length;
+  if (C.placing) { const l = UT.landings(C); if (l.length < 3 || !UT.deploy(C, UT.shuffle(S, l).slice(0, 3))) fail('could not land', C); check(C, size); }
   let g = 0;
   while (!C.over && g++ < 60) {
     for (let a = 0; a < 14 && !C.over; a++) {

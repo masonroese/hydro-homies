@@ -41,6 +41,7 @@ UT.clone = C => {
   D.spawns = C.spawns.slice(); D.under = (C.under || []).map(u => Object.assign({}, u));
   D.hand = C.hand.slice(); D.draw = C.draw.slice(); D.discard = C.discard.slice(); D.exhaust = C.exhaust.slice();
   D.pw = Object.assign({}, C.pw); D.fl = Object.assign({}, C.fl); D.st = Object.assign({}, C.st);
+  if (C.placing) D.placing = C.placing.map(u => Object.assign({}, u));
   D.fallen = C.fallen.slice(); if (C.xp) D.xp = Object.assign({}, C.xp);
   D.log = null;
   return D;
@@ -1195,7 +1196,6 @@ UT.newCombat = o => {
     if (has(C, 'plates')) u.hp = ++u.max;
     if (has(C, 'oilskin')) u.shield = 1;
     u.slot = k;
-    if (has(C, 'leaky')) { const i = ix(u.x, u.y); C.T[i] = WATER; C.H[i] = C.K[i] = 0; }
   });
   const put = type => {
     const d = UT.E[type], c = [];
@@ -1216,11 +1216,39 @@ UT.newCombat = o => {
   if (has(C, 'flint')) UT.pick(C, ms).burn = 1;
   if (has(C, 'tooth')) ms.slice().sort((a, b) => b.hp - a.hp)[0].crack = 1;
   C.draw = UT.shuffle(C, o.deck.map(c => Object.assign({ uid: C.nid++, id: c.id, up: c.up ? 1 : 0 }, c.id === 'cutlass' ? { cid: c.cid, grow: c.grow || 0 } : null)));
+  // the player picks where the divers land: they wait off the board, and the battle begins with UT.deploy
+  if (o.place) { C.placing = wardens(C); C.units = C.units.filter(u => u.side !== 'w'); } else begin(C);
+  return C;
+};
+// Everybody is in place: weather, the monsters' first plans, the first burrows and the first hand.
+function begin(C) {
+  if (has(C, 'leaky')) for (const u of wardens(C)) { const i = ix(u.x, u.y); C.T[i] = WATER; C.H[i] = C.K[i] = 0; }
   rollEnv(C);
   for (const u of monsters(C).sort((a, b) => a.n - b.n)) if (!u.dead) plan(C, u);
   if (!C.boss) markSpawns(C, opening(C, monsters(C).length));
   startTurn(C, 0, 0);
   C.revealed = 0;
-  return C;
+}
+// The sea tile a diver would leap from to land on x, y.
+const seaBy = (C, x, y) => DIRS.map(([a, b]) => [x + a, y + b]).find(([a, b]) => on(a, b) && C.T[ix(a, b)] === WATER);
+// Where divers can land: any empty dry tile beside water. A board with too little shore opens the rest of the land up.
+UT.landings = C => {
+  const dry = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (C.T[ix(x, y)] !== WATER && !blocked(C, x, y)) dry.push([x, y]);
+  const shore = dry.filter(([x, y]) => seaBy(C, x, y));
+  return shore.length >= C.placing.length ? shore : dry;
+};
+// Lands the waiting divers, one tile each in crew order, and starts the battle.
+UT.deploy = (C, tiles) => {
+  if (!C.placing || tiles.length !== C.placing.length || new Set(tiles.map(t => ix(t[0], t[1]))).size !== tiles.length) return false;
+  const l = UT.landings(C);
+  if (!tiles.every(t => l.some(q => q[0] === t[0] && q[1] === t[1]))) return false;
+  const crew = C.placing; delete C.placing;
+  crew.forEach((u, k) => {
+    [u.x, u.y] = tiles[k]; C.units.splice(k, 0, u);
+    ev(C, 'land', { id: u.id, x: u.x, y: u.y, from: seaBy(C, u.x, u.y) || tiles[k] });
+  });
+  begin(C);
+  return true;
 };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

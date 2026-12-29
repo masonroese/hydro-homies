@@ -18,6 +18,7 @@
     if (k === 'end') { A.log.push(`end won=${R.scr.won} act=${R.act} row=${R.row}`); break; }
     if (k === 'fight') {
       const C = dbg.C; if (dbg.busy || !C || C.over) continue;
+      if (C.placing) { dbg.drop(pick(UT.landings(C))); continue; }
       if (A.god) { C.beacon = Math.max(C.beacon, 9); for (const u of UT.wardens(C)) u.hp = u.max; if (C.boss && C.turn > 3) for (const b of UT.monsters(C)) if (b.boss) b.hp = Math.min(b.hp, 3); }
       if (A.pause && A.pause(C, R)) { A.log.push('paused'); A.on = false; break; }
       const plan = bot.turn(C, { beam: 2, miss: .5, plan: 1 });

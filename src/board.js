@@ -252,6 +252,17 @@ const ANIM = {
     applySnap(e.snap, true); const v = V.units.get(e.id); if (!v) return; const [x, y] = at(e.x, e.y); if (v.s.side === 'o') { snd('bump'); await tween(160, t => { v.z = (1 - t) * 60 * k; }); dust([e.x, e.y]); return; } snd('spawn');
     add(x, y, 14, { up: 1, c: ['#5f4a34', '#8a6b4a'], v: 170, w: 30 }); await tween(w ? 300 : 230, t => { v.z = (1 - ease(t)) * -50 * k; v.clip = 1; }); v.clip = 0; v.z = 0;
     if (w) { w.f = 3; tween(520, t => { w.a = Math.min(1, (1 - t) * 2); }).then(() => { const i = swells.indexOf(w); if (i >= 0) swells.splice(i, 1); }); } },
+  // a diver bursts out of the sea and lands on the shore
+  async land(e) {
+    applySnap(e.snap, true); const v = V.units.get(e.id); if (!v) return;
+    const [a, b] = e.from, [X, Y] = at(a, b), wet = V.T[ix(a, b)] === WATER;
+    v.leap = 1; v.face = (e.x - a) - (e.y - b) < 0 ? -1 : 1; snd(wet ? 'splash' : 'whoosh');
+    add(X, Y, 26, { up: 1, c: ['#e6fbff', '#8fd6d8', '#bfe8ee'], v: 270, r: 4.5, w: 30, m: .8 });
+    fx(460, t => { c.globalAlpha = 1 - t; fxProps(p => p.splash(X, Y + 2 * k, (.7 + t * .6) * k)); c.globalAlpha = 1; });
+    fx(420, t => ringFx(X, Y, 12 + t * 44, '#8fe9f2', 1 - t));
+    await tween(640, t => { v.x = a + (e.x - a) * t; v.y = b + (e.y - b) * t; v.z = ((t - 1) * 56 + Math.sin(t * Math.PI) * 104) * k; v.clip = v.z < 0 ? 1 : 0; });
+    v.leap = 0; v.z = v.clip = 0; snd('bump'); dust([e.x, e.y]); const [x, y] = at(e.x, e.y); add(x, y, 8, { up: 1, c: ['#e6fbff', '#8fd6d8'], v: 110, w: 26 });
+    await tween(150, t => { const p = Math.sin(t * Math.PI); v.sx = 1 + p * .16; v.sy = 1 - p * .16; }); },
   // a new burrow: a wave crashes over the tile and leaves the ground cracked. A second passes between one and the next.
   async hole(e) {
     if (e.i) { await wait(BURROW_GAP); if (!V) return; }
@@ -281,8 +292,6 @@ B.play = log => {
   playing = p;
   return p;
 };
-// The burrows a battle starts with, opened one by one.
-B.reveal = C => { const s = UT.snap(C), all = s.spawns, some = n => Object.assign({}, s, { spawns: all.slice(0, n) }); applySnap(some(0)); return B.play(all.map((p, i) => ({ t: 'hole', x: p.x, y: p.y, i, snap: some(i + 1) }))); };
 B.rush = v => { B.hurry = v; };
 
 // ---------- frame
@@ -484,6 +493,8 @@ function draw() {
   if (e && e.tiles) for (const [x, y] of e.tiles) { const p = .5 + Math.sin(now * 4) * .2; if (e.k === 'lightning') { tileFill(x, y, `rgba(255,226,90,${.22 + p * .2})`, '#ffe25a', .86, 3); } else { tileFill(x, y, `rgba(70,190,210,${.2 + p * .25})`, '#8fe0ee', .86, 3); } }
   // where the active diver can go
   if (live && U.moves) for (const i of U.moves.keys()) { const x = i % 8, y = i >> 3; tileFill(x, y, V.T[i] === WATER ? 'rgba(120,200,255,.2)' : 'rgba(190,235,255,.42)', 'rgba(235,250,255,.75)', .84, 1.8); }
+  // where a diver can surface, before the battle
+  if (live && U.place) for (const [x, y] of U.place.spots) tileFill(x, y, 'rgba(190,235,255,.42)', 'rgba(235,250,255,.75)', .84, 1.8);
   // what the monsters will hit
   if (C) {
     const st = live ? base : null;
@@ -627,12 +638,12 @@ function spr(key, f) {
   c.restore();
 }
 function unit(v, live, F) {
-  const u = v.s, X = px(v.x, v.y), i = ix(Math.max(0, Math.min(7, Math.round(v.x))), Math.max(0, Math.min(7, Math.round(v.y)))), wet = V.T[i] === WATER, sunk = wet && !u.fly;
+  const u = v.s, X = px(v.x, v.y), i = ix(Math.max(0, Math.min(7, Math.round(v.x))), Math.max(0, Math.min(7, Math.round(v.y)))), wet = V.T[i] === WATER && !v.leap, sunk = wet && !u.fly;
   const Y = py(v.x, v.y) + (wet ? 7 * k : 0) + 6 * k, big = A.WIDE[u.type] || 1, s = k * SPR;
   c.globalAlpha = .3 * v.a; A.dot(c, X, Y - 2 * k, 23 * s * big, '#04141a', 10 * s * big); c.globalAlpha = 1;
   const bob = 0, lift = u.fly ? 8 * s : 0;  // standing units hold still; idle animations come later
   const can = u.side === 'w' && live && !u.moved;
-  const o = { flip: v.face < 0, sx: v.sx * (1 - bob * .012), sy: v.sy * (1 + bob * .02), rot: v.rot, alpha: v.a, sup: u.sup, frame: u.type === 'kite' && wet ? 2 : A.idle ? A.idle(u.type, now, v.ph) : 0 };   // Kite glides, feet up, over water
+  const o = { flip: v.face < 0, sx: v.sx * (1 - bob * .012), sy: v.sy * (1 + bob * .02), rot: v.rot, alpha: v.a, sup: u.sup, frame: u.type === 'kite' && (wet || v.leap) ? 2 : A.idle ? A.idle(u.type, now, v.ph) : 0 };   // Kite glides, feet up, over water
   let y = Y - v.z - lift;
   if (sunk) { y += 24 * k; o.clip = -24 * k; }
   if (v.clip) o.clip = v.z;       // sinking or burrowing up
@@ -744,6 +755,8 @@ function overlays(U, C, base, F) {
   // (a whole bolt nearly all the time, with a quick flicker, so the path can always be read)
   if (U.zaps) { const q = now % 1, t = B.calm || (q > .08 && q < .9) ? .5 : q < .5 ? 0 : .9; for (const e of U.zaps) for (const [a, b] of links(e)) arc(a, b, t); }
   c.globalAlpha = 1;
+  // divers waiting on their chosen tiles, and the next one over the tile being pointed at
+  if (U.place) for (const p of U.place.picks) { c.globalAlpha = p.set ? .9 : .55; A.draw(c, p.type, px(p.x, p.y), py(p.x, p.y) + 6 * k, k * SPR, dpr, {}); c.globalAlpha = 1; }
   // what the hovered card would do
   if (U.pre) {
     const D = U.pre.D;

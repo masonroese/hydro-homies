@@ -144,7 +144,7 @@ addEventListener('resize', () => { B.resize(); layout(); fitScene(); for (const 
 
 // ======================================================= battle
 function startFight() {
-  C = UT.startFight(R, node); rewound = false;
+  C = UT.startFight(R, node, true); rewound = false;
   R.scr = { k: 'fight' };
   B.shown = undefined;
   openFight(true);
@@ -154,25 +154,50 @@ function openFight(fresh) {
   scr.className = '';
   B.act = R.act; B.sync(C); B.shown = C.beacon;
   SND.act = R.act; SND.mood = node.k === 'boss' ? 'boss' : 'fight';
-  undo = []; if (fresh || !turnStart) turnStart = pack();
+  undo = []; drops = {}; dropFor = 0; if (fresh || !turnStart) turnStart = pack();
   sel = null; selBottle = -1; busy = false;
   active = null; pin = null;   // nobody is chosen until the player chooses, so a card never goes to the wrong diver
   B.ui.busy = false; B.ui.C = C;
   topbar(); update(); layout(); drawHand(true);
   if (fresh) { B.banner(node.k === 'boss' ? UT.E[node.enc.start[0]].n : node.k === 'elite' ? UT.E[node.enc.start[0]].n : C.limit < 99 ? `Hold for ${C.limit} turns` : 'Fight', node.k === 'fight' ? 'good' : 'bad'); if (node.k === 'boss') snd('bell'); }
   coach(); save();
-  // the first burrows wash up one at a time before the player can act
-  if (fresh && C.spawns.length) { const c0 = C; busy = true; B.reveal(C).then(() => { if (C === c0 && busy && R && R.scr.k === 'fight') settle(); }); }
+}
+// ---------- choosing where the divers surface, before the first turn
+// drops: crew index -> [x, y]. dropFor: whose tile is being chosen.
+let drops = {}, dropFor = 0;
+const dropSpots = () => UT.landings(C).filter(([x, y]) => !Object.values(drops).some(d => d[0] === x && d[1] === y));
+function dropPick(i) { if (busy) return; delete drops[i]; dropFor = i; snd('ui'); update(); inspectUnit(C.placing[i]); }
+function dropUndo() { const l = Object.keys(drops); if (busy || !l.length) return; dropPick(+l.sort((a, b) => drops[b][2] - drops[a][2])[0]); }
+function dropAt(t) {
+  if (busy || !dropSpots().some(([x, y]) => x === t[0] && y === t[1])) return false;
+  drops[dropFor] = [t[0], t[1], Object.keys(drops).length]; dropFor = C.placing.findIndex((_, i) => !drops[i]);
+  if (dropFor < 0) { diveIn(); return true; }
+  snd('step'); hover(null); update(); return true;
+}
+// All three have a tile: up they come, and the battle begins.
+async function diveIn() {
+  const c0 = C, tiles = C.placing.map((_, i) => drops[i].slice(0, 2)); drops = {}; dropFor = 0;
+  busy = true; closeFoe(); inspect(null); B.ui.hover = null;
+  C.log = []; UT.deploy(C, tiles); const log = C.log; C.log = null;
+  turnStart = pack(); undo = []; update();
+  await B.play(log);
+  if (C !== c0 || !R || R.scr.k !== 'fight') return;
+  settle(); drawHand(true);
 }
 const pack = () => ({ C: UT.clone(C), b: R.bottles.slice() });
 const unpack = p => { C = UT.clone(p.C); R.bottles = p.b.slice(); };
 
-function refreshForecast() { fc = C.over ? null : UT.forecast(C); }
+function refreshForecast() { fc = C.over || C.placing ? null : UT.forecast(C); }
 function pushUI() {
   const U = B.ui, u = UT.byId(C, active);
   U.C = C; U.active = active; U.busy = busy; U.pre = pre; U.fc = pre ? pre.F : fc;
   U.moves = !busy && !sel && selBottle < 0 && u && !u.moved ? UT.reach(C, u, UT.moveOf(C, u)) : null;
-  U.targets = null; U.dim = null; U.zaps = pre && pre.zaps || null;
+  U.targets = null; U.dim = null; U.zaps = pre && pre.zaps || null; U.place = null;
+  if (C.placing) {
+    const spots = dropSpots(), h = U.hover && spots.some(([x, y]) => x === U.hover[0] && y === U.hover[1]) && U.hover;
+    U.place = { spots, picks: Object.keys(drops).map(i => ({ type: C.placing[i].type, x: drops[i][0], y: drops[i][1], set: 1 })).concat(h ? [{ type: C.placing[dropFor].type, x: h[0], y: h[1] }] : []) };
+    return;
+  }
   if (!busy && (sel || selBottle >= 0)) {
     const tg = curTg(), cs = casters(); U.targets = []; U.dim = [];
     if (isGlob()) U.targets = cs.map(q => ({ x: q.x, y: q.y }));
@@ -184,16 +209,16 @@ function update() {
   const u = UT.byId(C, active);
   $('#orb b').textContent = C.energy; $('#orb').classList.toggle('none', !C.energy);
   $('#pDraw b').textContent = C.draw.length; $('#pDisc b').textContent = C.discard.length;
-  $('#bUndo').disabled = busy || !undo.length; $('#bRewind').disabled = busy || rewound || !undo.length && !C.fl.cards && UT.wardens(C).every(w => !w.moved);
+  $('#bUndo').disabled = busy || !(C.placing ? Object.keys(drops) : undo).length; $('#bRewind').disabled = busy || rewound || !undo.length && !C.fl.cards && UT.wardens(C).every(w => !w.moved);
   const can = C.hand.some(c => UT.wardens(C).some(w => UT.canPlay(C, c, w) && UT.targets(C, w, UT.tgOf(c, true)).length));
-  const E = $('#bEnd'); E.disabled = busy; E.classList.toggle('ready', !busy && !can); E.classList.remove('doom'); E.textContent = 'End turn';
+  const E = $('#bEnd'); E.disabled = busy || !!C.placing; E.classList.toggle('ready', !busy && !can && !C.placing); E.classList.remove('doom'); E.textContent = 'End turn';
   if (fc && fc.over === 'lose' && !busy) { E.classList.add('doom'); }
   topbar(); if (selBottle >= 0 || $('#coach').classList.contains('brew')) coach();
   for (const e of $$('#hand .card')) { const c = C.hand.find(q => q.uid === +e.dataset.uid); if (!c) continue; const w = casterFor(c); e.classList.toggle('off', !w); const co = e.querySelector('.co'); if (co) { const n = UT.costOf(C, c, w || u), b = UT.listCost(c); co.textContent = n; co.classList.toggle('less', n < b); } }
 }
 function sidebar() {
   const last = C.turn === C.limit;
-  $('#turnbox').innerHTML = C.boss ? `<h2>Turn ${C.turn}</h2><span class="ult${UT.ultIn(C) ? '' : ' now'}">${UT.ultIn(C) ? `Ultimate in ${UT.ultIn(C)} turn${UT.ultIn(C) === 1 ? '' : 's'}` : 'Ultimate this turn!'}</span><span>${C.rage ? `Enraged: +${C.rage} damage` : C.turn < C.floodFrom ? `The tide rises on turn ${C.floodFrom}` : 'The tide is rising'}</span>` : `<h2>Turn ${C.turn} of ${C.limit}</h2>${last ? '<span>Last one</span>' : ''}${C.kind === 'elite' ? UT.eliteLeft(C) ? `<span class="ult${last ? ' now' : ''}">Kill ${UT.nameOf(UT.eliteLeft(C))} or get no rewards</span>` : '<span>Elite down: rewards are yours</span>' : ''}`;
+  $('#turnbox').innerHTML = C.placing ? `<h2>Choose a landing</h2><span>${UT.W[C.placing[dropFor].type].n}: pick a pale tile.</span>` : C.boss ? `<h2>Turn ${C.turn}</h2><span class="ult${UT.ultIn(C) ? '' : ' now'}">${UT.ultIn(C) ? `Ultimate in ${UT.ultIn(C)} turn${UT.ultIn(C) === 1 ? '' : 's'}` : 'Ultimate this turn!'}</span><span>${C.rage ? `Enraged: +${C.rage} damage` : C.turn < C.floodFrom ? `The tide rises on turn ${C.floodFrom}` : 'The tide is rising'}</span>` : `<h2>Turn ${C.turn} of ${C.limit}</h2>${last ? '<span>Last one</span>' : ''}${C.kind === 'elite' ? UT.eliteLeft(C) ? `<span class="ult${last ? ' now' : ''}">Kill ${UT.nameOf(UT.eliteLeft(C))} or get no rewards</span>` : '<span>Elite down: rewards are yours</span>' : ''}`;
   // the bonus objective and weather: a small chip of icons that opens into the full text
   let rows = '', chips = '';
   if (node.bounty) {
@@ -214,17 +239,19 @@ const faces = {};
 // the pixel-art sheets load a moment after start: redraw any face made before them
 A.onPixels = () => { for (const t in faces) delete faces[t]; if (C && R && R.scr.k === 'fight') crewbar(); };
 const xpNow = t => C && C.xp ? C.xp[t] || 0 : R ? UT.diver(R, t).xp : 0, levelNow = t => UT.levelOf(xpNow(t));
+// XP towards the next level, counted from the last one: 20/50, then 20/100, then nothing left to earn
+const xpBar = t => { const n = levelNow(t), x = xpNow(t); return n > 2 ? '' : `${x - UT.XP[n - 1]}/${UT.XP[n] - UT.XP[n - 1]}`; };
 function crewbar() {
   const bx = $('#crew'); bx.innerHTML = '';
   UT.crewOf(R).w.forEach((t, i) => {
-    const u = C.units.find(q => q.type === t), d = UT.W[t];
-    const e = el('war' + (u && u.id === active ? ' on' : '') + (u ? '' : ' dead'), '', 'button');
-    const inf = el('', `<b>${d.n}</b><div class="p">${u ? Array.from({ length: u.max }, (_, k) => `<i class="${k < u.hp ? '' : 'x'}"></i>`).join('') : ''}</div><small class="${u && !u.moved ? 'can' : ''}">${!u ? 'Down' : UT.sunk(C, u) ? 'In the water' : u.moved ? 'Has moved' : 'Can move'}</small>`);
+    const pl = C.placing, u = (pl || C.units).find(q => q.type === t), d = UT.W[t];
+    const e = el('war' + (u && (pl ? i === dropFor : u.id === active) ? ' on' : '') + (u ? '' : ' dead'), '', 'button');
+    const inf = el('', `<b>${d.n}</b><div class="p">${u ? Array.from({ length: u.max }, (_, k) => `<i class="${k < u.hp ? '' : 'x'}"></i>`).join('') : ''}</div><small class="${u && !u.moved ? 'can' : ''}">${pl ? drops[i] ? 'Ready' : i === dropFor ? 'Choosing' : 'Waiting' : !u ? 'Down' : UT.sunk(C, u) ? 'In the water' : u.moved ? 'Has moved' : 'Can move'}</small>`);
     faces[t] = faces[t] || A.portrait(t, 52, 54, .56, 1);
-    e.append(faces[t], inf, el('lv', `Lv ${levelNow(t)}`, 'span'));
-    e.onclick = () => { if (u) { if (sel && curTg().k === 'self' && !isGlob()) return commit({ u, t: { x: u.x, y: u.y } }); pickWarden(u.id); } };
+    e.append(faces[t], inf, el('lv', `<small>${xpBar(t) ? xpBar(t) + 'xp' : 'Max'}</small>Lv ${levelNow(t)}`, 'span'));
+    e.onclick = () => { if (C.placing) return dropPick(i); if (u) { if (sel && curTg().k === 'self' && !isGlob()) return commit({ u, t: { x: u.x, y: u.y } }); pickWarden(u.id); } };
     e.onpointerenter = () => inspectUnit(u || null, d); e.onpointerleave = () => inspect(null);
-    e.setAttribute('aria-label', `${d.n}, level ${levelNow(t)}`);
+    e.setAttribute('aria-label', `${d.n}, level ${levelNow(t)}${xpBar(t) ? `, ${xpBar(t)} XP` : ''}`);
     bx.append(e);
   });
 }
@@ -351,6 +378,7 @@ function hover(pt) {
   const U = B.ui; U.walkTo = null; U.focus = null; U.hover = null; U.house = null; pre = null; hov = null;
   if (pt && C && !busy && R.scr.k === 'fight') {
     const p = B.pick(pt[0], pt[1]); U.house = p.house;
+    if (C.placing) { U.hover = p.tile; inspectAt(p); return pushUI(); }
     if (sel || selBottle >= 0) {
       const r = resolve(pt[0], pt[1]);
       if (r) { hov = r; pre = preview(r); U.hover = isGlob() ? null : [r.t.x, r.t.y]; }
@@ -383,6 +411,7 @@ cv.addEventListener('pointerup', ev => {
     touchAt = ''; commit(r); return;
   }
   const p = B.pick(...pt), u = UT.byId(C, active), t = p.tile;
+  if (C.placing && t && dropAt(t)) return;
   const w = t && UT.at(C, t[0], t[1]);
   if (w && w.side === 'w') return pickWarden(w.id);
   if (t && u && !u.moved && UT.reach(C, u, UT.moveOf(C, u)).has(ix(t[0], t[1]))) return act(() => UT.moveWarden(C, u.id, t[0], t[1]), true);
@@ -423,7 +452,7 @@ function settle() {
   save(); update(); syncHover(); coach();
 }
 async function endTurn() {
-  if (busy || !C || C.over || R.scr.k !== 'fight') return;
+  if (busy || !C || C.over || C.placing || R.scr.k !== 'fight') return;
   if (fc && fc.over === 'lose' && !$('#bEnd').dataset.sure) { $('#bEnd').dataset.sure = 1; $('#bEnd').textContent = 'End the run?'; snd('no'); setTimeout(() => { delete $('#bEnd').dataset.sure; if (C && !busy) $('#bEnd').textContent = 'End turn'; }, 2600); return; }
   delete $('#bEnd').dataset.sure;
   sel = null; selBottle = -1; pre = null; undo = []; meta.seen.ended = 1;
@@ -438,7 +467,7 @@ async function endTurn() {
   active = null; pin = null;
   settle(); drawHand(true);
 }
-function doUndo() { if (busy || !undo.length) return; unpack(undo.pop()); afterJump(); }
+function doUndo() { if (C && C.placing) return dropUndo(); if (busy || !undo.length) return; unpack(undo.pop()); afterJump(); }
 function doRewind() { if (busy || rewound || !turnStart) return; rewound = true; unpack(turnStart); undo = []; afterJump(); B.banner('From the top', 'good'); }
 function afterJump() { snd('whoosh'); sel = null; selBottle = -1; pre = null; if (!UT.byId(C, active)) active = null; B.refresh(C); B.shown = C.beacon; update(); drawHand(); syncHover(); save(); }
 $('#bEnd').onclick = endTurn; $('#bUndo').onclick = doUndo; $('#bRewind').onclick = doRewind;
@@ -451,7 +480,7 @@ function clickBottle(i) {
     const oil = id === 'oil', now = oil && R.beacon < R.maxBeacon;
     return ask(BOTTLES[id].n, bottleInfo(id) + (now ? '' : oil ? ' The Beacon is already full.' : ' Use it in a battle, or pour it away to make room.'), [...(now ? [['Use it', () => { UT.heal(R, 2); R.bottles.splice(i, 1); snd('heal'); topbar(); save(); }]] : []), ['Keep it', null, now ? 'ghost' : 'red'], ['Pour it away', () => { R.bottles.splice(i, 1); topbar(); save(); }, 'ghost']]);
   }
-  if (busy) return;
+  if (busy || C.placing) return;
   sel = null; hand.className = ''; $$('#hand .card').forEach(e => e.classList.remove('sel'));
   if (selBottle === i && curTg().k === 'self') { const u = bestGlobal(); if (u) return commit({ u, t: { x: u.x, y: u.y } }); }   // nothing to aim: the second press uses it
   selBottle = selBottle === i ? -1 : i; snd('pick'); pre = null;
@@ -477,7 +506,7 @@ function unitInfo(u, d0) {
   const d = d0 || UT.W[u.type] || UT.E[u.type] || UT.O[u.type], foe = u && u.side === 'e', st = [];
   if (u) { if (u.shield) st.push('Bubbled'); if (u.burn) st.push('Burning'); if (u.crack) st.push('Cracked'); if (u.stun) st.push('Stunned'); if (u.heavy && foe) st.push('Heavy'); if (u.fly && foe) st.push('Floats'); if (UT.amph(u) && foe) st.push('Amphibious'); if (u.armor) st.push('Armoured'); }
   let h = `${u ? `<span class="hp${foe ? '' : ' w'}">${u.hp}/${u.max}</span>` : ''}<h3>${u ? UT.nameOf(u) : d.n}</h3>`;
-  if (d.t) h += `${d.amph ? `<p>${kw('Amphibious')}.</p>` : ''}${learned(d.id).map(([n, x]) => `<p><em>${n}.</em> ${kw(x)}</p>`).join('')}<p><em>Level ${levelNow(d.id)}.</em> ${xpNow(d.id) < UT.XP[2] ? `${xpNow(d.id)}/${UT.XP[levelNow(d.id)]} XP` : 'Fully trained.'}</p><p>Walks ${u && C ? UT.moveOf(C, u) : d.mv}.${u && UT.sunk(C, u) ? ' Standing in water: no Attacks from here.' : ''}</p>`;
+  if (d.t) h += `${d.amph ? `<p>${kw('Amphibious')}.</p>` : ''}${learned(d.id).map(([n, x]) => `<p><em>${n}.</em> ${kw(x)}</p>`).join('')}<p><em>Level ${levelNow(d.id)}.</em> ${xpBar(d.id) ? `${xpBar(d.id)} XP` : 'Fully trained.'}</p><p>Walks ${u && C ? UT.moveOf(C, u) : d.mv}.${u && UT.sunk(C, u) ? ' Standing in water: no Attacks from here.' : ''}</p>`;
   else h += `<p>${kw(aboutFoe(u, d))}</p>`;
   if (foe && u.intent && !u.stun && u.intent.ult) h += `<p><em>${d.ult.n}</em> this turn. ${kw(d.ult.d)}</p>`;
   else if (foe && u.intent && !u.stun && u.intent.d) h += `<p><em>${u.intent.d} damage</em> this turn.</p>`;
@@ -550,8 +579,8 @@ function openTurn() {
   foeId = 'turn'; inspect(null); f.innerHTML = turnList(); f.hidden = false; snd('ui');
   f.style.left = Math.max(8, r.right - f.offsetWidth) + 'px'; f.style.top = Math.max(8, Math.min(innerHeight - f.offsetHeight - 8, r.bottom + 8)) + 'px';
 }
-$('#turnbox').addEventListener('click', () => { if (C && !busy && foeWas !== 'turn') openTurn(); });
-$('#turnbox').addEventListener('keydown', ev => { if (ev.key !== 'Enter') return; ev.stopPropagation(); if (foeId === 'turn') closeFoe(); else if (C && !busy) openTurn(); });
+$('#turnbox').addEventListener('click', () => { if (C && !busy && !C.placing && foeWas !== 'turn') openTurn(); });
+$('#turnbox').addEventListener('keydown', ev => { if (ev.key !== 'Enter') return; ev.stopPropagation(); if (foeId === 'turn') closeFoe(); else if (C && !busy && !C.placing) openTurn(); });
 addEventListener('resize', () => closeFoe());
 
 function inspectAt(p) {
@@ -590,7 +619,7 @@ function brew(e) {
 function coachStep(e) {
   if (C && R && R.scr.k === 'fight' && selBottle >= 0 && !busy) return brew(e);
   e.className = '';
-  if (!C || R.scr.k !== 'fight' || meta.seen.coach || R.dev || busy) { e.hidden = true; return; }
+  if (!C || R.scr.k !== 'fight' || meta.seen.coach || R.dev || busy || C.placing) { e.hidden = true; return; }
   let s = STEPS.find(q => !meta.seen['c_' + q[0]]);
   while (s && s[2]()) { meta.seen['c_' + s[0]] = 1; s = STEPS.find(q => !meta.seen['c_' + q[0]]); }
   if (!s) { meta.seen.coach = 1; saveMeta(); e.hidden = true; return; }
@@ -1086,6 +1115,7 @@ addEventListener('keydown', e => {
   if (k === 'd') return $('#bDeck').click(); if (k === 'm') return $('#bMap').click();
   if (R.scr.k !== 'fight' || !C) { if (k === 'escape') settings(); return; }
   if (busy) { B.rush(true); return; }
+  if (C.placing && ('qwe'.includes(k) || k === 'tab')) { e.preventDefault(); return dropPick(k === 'tab' ? (dropFor + 1) % C.placing.length : 'qwe'.indexOf(k)); }
   if (k >= '1' && k <= '9' || k === '0') { const c = C.hand[k === '0' ? 9 : +k - 1]; if (c) press(c); }
   else if ('qwe'.includes(k) && k) { const t = UT.crewOf(R).w['qwe'.indexOf(k)], u = C.units.find(q => q.type === t); if (u) pickWarden(u.id); }
   else if (k === 'tab') { e.preventDefault(); const l = UT.wardens(C); pickWarden(l[(l.findIndex(u => u.id === active) + 1) % l.length].id); }
@@ -1127,6 +1157,6 @@ title();
   t = setTimeout(end, 4000); // never stuck if the picture fails
   pic.onerror = () => end(); pic.decode().then(start, () => end());
 })();
-UT.dbg = { get meta() { return meta; }, saveMeta, title, crewSelect, objectives, get R() { return R; }, get C() { return C; }, get busy() { return busy; }, set(r, c, n) { if (r) R = r; if (n) node = n; if (c) { C = c; turnStart = null; R.scr = { k: 'fight' }; openFight(true); } }, map, reward, shop, rest, event, chest, endRun, act, endTurn, play: f => act(() => f(C)), go: n => enter(n) };
+UT.dbg = { get meta() { return meta; }, saveMeta, title, crewSelect, objectives, get R() { return R; }, get C() { return C; }, get busy() { return busy; }, set(r, c, n) { if (r) R = r; if (n) node = n; if (c) { C = c; turnStart = null; R.scr = { k: 'fight' }; openFight(true); } }, map, reward, shop, rest, event, chest, endRun, act, endTurn, play: f => act(() => f(C)), drop: dropAt, go: n => enter(n) };
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!R) layout(); });
 })(typeof globalThis !== 'undefined' ? globalThis : window);
