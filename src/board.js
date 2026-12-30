@@ -182,6 +182,12 @@ const ANIM = {
     await wait(260);
   },
   async beacon(e) { snd('heal'); float(W / 2, 110, 'Beacon +' + e.n, '#ffe27a', 1); await wait(150); },
+  async sail(e) {
+    const v = V.units.get(e.id); if (!v) return; snd('splash');
+    const [x, y] = at(v.x, v.y); add(x, y, 10, { up: 1, c: ['#e6fbff', '#8fd6d8'], v: 100, w: 34, r: 3.5 });
+    await moveTo(v, e.x, e.y, 700, 0, 'both');
+  },
+  async wreck(e) { const [x, y] = at(e.x, e.y); snd('house'); bang(9, .2, '#e8452f'); float(x, y - 60 * k, 'Beacon −' + e.b, '#ff8a6a', 1); add(x, y - 10 * k, 20, { c: ['#8a5a34', '#c8452f', '#efe6d0', '#8fd6d8'], v: 220, r: 5 }); await wait(320); },
   async rock(e) { const [x, y] = at(e.x, e.y); snd('crack'); add(x, y - 14 * k, e.gone ? 16 : 7, { c: ['#8a948c', '#6b756e'], v: 150 }); await wait(70); },
   async shield(e) {
     const [x, y] = at(e.x, e.y), v = e.id != null && V.units.get(e.id); snd('shield');
@@ -265,6 +271,8 @@ const ANIM = {
     await tween(150, t => { const p = Math.sin(t * Math.PI); v.sx = 1 + p * .16; v.sy = 1 - p * .16; }); },
   // the enemy slips a card into your pile: the interface shows it (B.onFoist in ui.js)
   async foist(e) { if (B.onFoist) await B.onFoist(e, at(e.x, e.y), tween); },
+  // a played card that returns to your hand by way of the discard pile (B.onEcho in ui.js)
+  async echo(e) { if (B.onEcho) await B.onEcho(e, tween); },
   // a new burrow: a wave crashes over the tile and leaves the ground cracked. A second passes between one and the next.
   async hole(e) {
     if (e.i) { await wait(BURROW_GAP); if (!V) return; }
@@ -565,9 +573,10 @@ function draw() {
   for (const w of swells) if (w.f === 2) L.push([w.x + w.y + .03, 2, w]);   // the burst stands in front of what it throws up
   L.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const F = live && U.fc ? U.fc : null;
-  for (const [, kind, q] of L) if (kind === 2) drawSwell(q); else if (kind === 3) { c.save(); c.translate(px(q % 8, q >> 3), py(q % 8, q >> 3)); c.scale(k, k); spr('v' + V.K[q], g => A.reeds(g, V.K[q], B.act, true)); c.restore(); } else if (kind) unit(q, live, F); else {
+  seeThrough(C);
+  for (const [, kind, q] of L) if (kind === 2) drawSwell(q); else if (kind === 3) { c.save(); c.translate(px(q % 8, q >> 3), py(q % 8, q >> 3)); c.scale(k, k); c.globalAlpha = thin[q]; spr('v' + V.K[q], g => A.reeds(g, V.K[q], B.act, true)); c.restore(); } else if (kind) unit(q, live, F); else {
     const x = q % 8, y = q >> 3, X = px(x, y), Y = py(x, y), t = V.T[q];
-    c.save(); c.translate(X, Y); c.scale(k, k);
+    c.save(); c.translate(X, Y); c.scale(k, k); c.globalAlpha = thin[q];
     if (t === HOUSE) { if (F && F.H[q] < (base || C).H[q]) c.translate(Math.sin(now * 38) * .7, 0); if (!(C && C.bld && (C.bld.tiles || [C.bld.i]).includes(q) && (q !== (C.bld.tiles || [C.bld.i]).slice(-1)[0] || landmark(C.bld.id))) && !landmark(V.H[q] > 1 ? 'boarding' : 'cottage')) spr('h' + V.H[q] + V.K[q], g => A.house(g, V.H[q], V.K[q], B.act)); }
     else if (t === ROCK) spr('r' + V.H[q] + V.K[q], g => A.rock(g, V.H[q], V.K[q] % 3, B.act));
     else if (t === REEDS) spr('w' + V.K[q], g => A.reeds(g, V.K[q], B.act, false));
@@ -642,6 +651,15 @@ function drawSwell(w) {
   c.restore();
 }
 // A burrow is the groundswell's first frame, waiting; it fades in as the wave that brings it breaks.
+// Houses, rocks and reeds standing in front of a burrow turn see-through, easing in and out, so no burrow is hidden behind one.
+const thin = Array(64).fill(1), THIN = .42;
+function seeThrough(C) {
+  const front = new Set();
+  for (const s of V.spawns) for (const [a, b] of [[1, 0], [0, 1], [1, 1]]) if (s.x + a < 8 && s.y + b < 8) {
+    const i = ix(s.x + a, s.y + b); for (const j of C ? UT.grpOf(C, i) : [i]) front.add(j);
+  }
+  for (let i = 0; i < 64; i++) { const to = front.has(i) ? THIN : 1; thin[i] = Math.abs(to - thin[i]) < .01 ? to : thin[i] + (to - thin[i]) * .14; }
+}
 function drawBurrow(x, y) {
   const tile = ix(x, y);
   if (!groundswell.naturalWidth) { A.dot(c, px(x, y), py(x, y), 4 * k, '#221624', 2 * k); return; }
@@ -690,7 +708,7 @@ function spr(key, f) {
   c.restore();
 }
 function unit(v, live, F) {
-  const u = v.s, X = px(v.x, v.y), i = ix(Math.max(0, Math.min(7, Math.round(v.x))), Math.max(0, Math.min(7, Math.round(v.y)))), wet = V.T[i] === WATER && !v.leap, sunk = wet && !u.fly;
+  const u = v.s, X = px(v.x, v.y), i = ix(Math.max(0, Math.min(7, Math.round(v.x))), Math.max(0, Math.min(7, Math.round(v.y)))), wet = V.T[i] === WATER && !v.leap, boat = u.type === 'boat', sunk = wet && !u.fly && !boat, art = boat && u.dx < 0 ? 'boat2' : u.type;
   const Y = py(v.x, v.y) + (wet ? 7 * k : 0) + 6 * k, big = A.WIDE[u.type] || 1, s = k * SPR;
   // a flyer over water hovers: it drifts up and down, easing in and out as it crosses the shoreline, and its shadow tightens as it rises
   v.hov = (v.hov || 0) + ((wet && u.fly && !v.clip && !B.calm ? 1 : 0) - (v.hov || 0)) * .1;
@@ -700,12 +718,13 @@ function unit(v, live, F) {
   const can = u.side === 'w' && live && !u.moved;
   const o = { flip: v.face < 0, sx: v.sx * (1 - bob * .012), sy: v.sy * (1 + bob * .02), rot: v.rot, alpha: v.a, sup: u.sup, frame: u.type === 'kite' && (wet || v.leap) ? 2 : A.idle ? A.idle(u.type, now, v.ph) : 0 };   // Kite glides, feet up, over water
   let y = Y - v.z - lift - rise;
+  if (boat && !B.calm) { y += Math.sin(now * 1.7) * 2 * k; o.rot += Math.sin(now * 1.3) * .025; }   // it rides the swell
   if (sunk) { y += 24 * k; o.clip = -24 * k; }
   if (v.clip) o.clip = v.z;       // sinking or burrowing up
   if (u.side === 'o') o.flip = false;
   if (B.ui.focus === u.id || B.ui.acting === u.id) { A.glow(c, X, y - 28 * s, 60 * s * big, 'rgba(255,245,200,.5)'); }
-  A.draw(c, u.type, X, y, s, dpr, o);
-  if (v.flash > 0) A.draw(c, u.type, X, y, s, dpr, Object.assign({}, o, { tint: '#fff', alpha: v.flash * .85 }));
+  A.draw(c, art, X, y, s, dpr, o);
+  if (v.flash > 0) A.draw(c, art, X, y, s, dpr, Object.assign({}, o, { tint: '#fff', alpha: v.flash * .85 }));
   if (u.stun) { c.save(); c.translate(X, y - ((A.TOP[u.type] || 60) - 2) * s); c.scale(k, k); c.rotate(Math.sin(now * 3) * .12); fxProps(p => p.stars(0, 0)); c.restore(); }
   if (u.burn) { c.save(); c.translate(X + 13 * s * big, y - 2 * k); c.scale(k, k * (1 + Math.sin(now * 12 + v.ph) * .14)); fxProps(p => p.flame(0, 0, .8)); c.restore(); }
   if (u.shield) shieldAround(u.type, X, y, s, 1, v.ph);
@@ -811,6 +830,9 @@ function overlays(U, C, base, F) {
   const e = V.env;
   if (e && e.tiles) for (const [x, y] of e.tiles) { c.save(); c.translate(px(x, y), py(x, y) - 2 * k + Math.sin(now * 4 + x) * 2 * k); c.scale(k, k); if (e.k === 'lightning') fxProps(p => p.zap(0, 10, 26)); else { c.beginPath(); c.moveTo(-11, 0); c.quadraticCurveTo(-5.5, -8, 0, 0); c.quadraticCurveTo(5.5, 8, 11, 0); c.strokeStyle = INK; c.lineWidth = 7; c.stroke(); c.strokeStyle = '#bff4ff'; c.lineWidth = 3.4; c.stroke(); } c.restore(); }
   if (e && e.k === 'gale') for (const [a, b] of [[1.5, 1.5], [5.5, 1.5], [1.5, 5.5], [5.5, 5.5]]) { const q = (now * .8 + a * .1) % 1, x = a + e.dx * (q - .5) * 1.4, y = b + e.dy * (q - .5) * 1.4; c.globalAlpha = Math.sin(q * Math.PI) * .85; arrowTo(px(x - e.dx * .7, y - e.dy * .7), py(x - e.dx * .7, y - e.dy * .7), px(x + e.dx * .7, y + e.dy * .7), py(x + e.dx * .7, y + e.dy * .7), '#e6fbff', 8 * k); c.globalAlpha = 1; }
+  // where the boat is headed, while it is your turn
+  const bt = C && !U.busy && UT.boatNext(C);
+  if (bt && !bt.wait) { const a = .3, d = bt.b.dx, by = 8 * k; c.globalAlpha = .9; arrowTo(px(bt.b.x + d * a, bt.y), py(bt.b.x + d * a, bt.y) + by, px(bt.x + d * .1, bt.y), py(bt.x + d * .1, bt.y) + by, bt.foe ? '#ffb347' : '#e6fbff', 5 * k); c.globalAlpha = 1; }
   if (U.walkTo) { const v = V.units.get(U.active); if (v) { c.globalAlpha = .55; A.draw(c, v.s.type, px(U.walkTo[0], U.walkTo[1]), py(U.walkTo[0], U.walkTo[1]) + 6 * k, k * SPR, dpr, { flip: v.face < 0 }); c.globalAlpha = 1; } }
   // where the picked card's shock would go: the same lightning, over and over
   // (a whole bolt nearly all the time, with a quick flicker, so the path can always be read)

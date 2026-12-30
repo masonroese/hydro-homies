@@ -70,6 +70,7 @@ UT.makeMap = R => {
         const b = Object.keys(UT.BOUNTY).filter(k => !UT.BOUNTY[k].bld && !(k === 'sweep' && r === 0 && R.act === 0));
         n.bounty = UT.pick(R, b);
         if (UT.rnd(R) < .3) { n.bld = UT.pick(R, Object.keys(UT.BLD)); n.bounty = 'keep-' + n.bld; }
+        else if (n.k === 'fight' && UT.rnd(R) < .2) boatFight(n);
         n.prize = UT.weighted(R, [['pearls', 5], ['bottle', 2], ['beacon', 2]], p => p[1])[0];
       }
     }
@@ -78,6 +79,7 @@ UT.makeMap = R => {
     return { nodes, boss: { r: ROWS, c: 2, k: 'boss', enc: UT.encounter(R, 'boss', ROWS, R) } };
   }
 };
+function boatFight(n) { delete n.bld; n.enc.boat = 1; n.bounty = 'boat'; }
 UT.nodeAt = (R, r, c) => r >= UT.ROWS ? R.map.boss : R.map.nodes[r][c];
 UT.nextNodes = R => {
   if (R.row < 0) return R.map.nodes[0].filter(Boolean);
@@ -242,7 +244,7 @@ UT.rollEvent = R => {
 // ---------- dev mode
 // A run that has just reached a boss, elite or shop. It walks a real map up to there, taking each stop's
 // rewards by the game's own rules but fighting nothing, so the deck and gear suit that point of a run.
-// Returns the run and the node to enter next. what: 'boss', 'elite' or 'shop'; foe: which elite.
+// Returns the run and the node to enter next. what: 'boss', 'elite', 'shop' or 'boat' (an escort battle); foe: which elite.
 UT.devRun = (crew, storm, act, what, foe, seed) => {
   const R = UT.newRun(crew, storm, seed); R.dev = 1;
   const route = n => { const l = [n]; while (l[0].r > 0) l.unshift(UT.pick(R, l[0].r >= UT.ROWS ? R.map.nodes[UT.ROWS - 1].filter(Boolean) : R.map.nodes[l[0].r - 1].filter(p => p && p.to.includes(l[0].c)))); return l; };
@@ -270,9 +272,10 @@ UT.devRun = (crew, storm, act, what, foe, seed) => {
     }
   };
   while (R.act < act) route(R.map.boss).forEach(stop);
-  const n = what === 'boss' ? R.map.boss : UT.pick(R, R.map.nodes.flat().filter(q => q && q.k === what));
+  const n = what === 'boss' ? R.map.boss : UT.pick(R, R.map.nodes.flat().filter(q => q && q.k === (what === 'boat' ? 'fight' : what)));
   route(n).slice(0, -1).forEach(stop);
   if (foe) n.enc.start[0] = foe;
+  if (what === 'boat') boatFight(n);
   R.beacon = R.maxBeacon;
   return { R, node: n };
 };

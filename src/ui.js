@@ -165,6 +165,25 @@ B.onFoist = async (e, [tx, ty], tween) => {
   const b1 = pile.querySelector('b'); b1.textContent = +b1.textContent + n; snd('deal');
   pile.classList.remove('took'); void pile.offsetWidth; pile.classList.add('took');
 };
+// A played card that returns (Echo Shell, Mimic, Piper) drops into the discard pile, then flies back to its place in your hand.
+B.onEcho = async (e, tween) => {
+  const c0 = C, card = cardEl(e.card), pile = $('#pDisc'), b1 = pile.querySelector('b'), p = pile.getBoundingClientRect(), slot = $(`#hand .card[data-uid="${e.card.uid}"]`);
+  const s = slot && slot.getBoundingClientRect(), disc = [p.left + p.width / 2, p.top + p.height / 2, .16];
+  card.classList.add('foist'); document.body.append(card);
+  const home = s ? [s.left + s.width / 2, s.top + s.height / 2, slot.offsetWidth / card.offsetWidth] : [innerWidth / 2, innerHeight - 40, .75], mid = [innerWidth / 2, innerHeight * .5, .85];
+  const go = (a, z, arc, r0, r1) => t => { const q = t * t * (3 - 2 * t); card.style.transform = `translate(${a[0] + (z[0] - a[0]) * q}px,${a[1] + (z[1] - a[1]) * q - Math.sin(Math.PI * q) * arc}px) translate(-50%,-50%) scale(${a[2] + (z[2] - a[2]) * q}) rotate(${r0 + (r1 - r0) * q}deg)`; };
+  const bump = () => { pile.classList.remove('took'); void pile.offsetWidth; pile.classList.add('took'); };
+  try {
+    go(mid, disc, 0, 0, 0)(0); snd('whoosh'); await tween(480, go(mid, disc, 50, 0, -14));
+    if (C !== c0) return;
+    card.style.visibility = 'hidden'; b1.textContent = +b1.textContent + 1; snd('deal'); bump();
+    await tween(320, () => {});
+    if (C !== c0) return;
+    card.style.visibility = ''; b1.textContent = C.discard.length; bump(); snd('whoosh');
+    await tween(520, go(disc, home, 70, -14, 0));
+    snd('deal');
+  } finally { card.remove(); if (slot) slot.classList.remove('away'); }
+};
 $('#beacon img').src = img('m', 'beacon'); $('#pearls img').src = img('m', 'pearl'); $('#bDeck img').src = img('m', 'deck'); $('#bMap img').src = img('m', 'map');
 
 let bt = 0;
@@ -496,7 +515,10 @@ async function act(f, move) {
   if (!move || C.rng !== rng || C.revealed !== rev) undo = []; else undo.push(before);
   if (!UT.byId(C, active)) active = null;
   pre = null; hov = null; busy = true; touchAt = ''; closeFoe();
-  hand.className = ''; update(); drawHand(); if (C.hand.length >= n && C.revealed !== rev) { const l = $$('#hand .card').slice(-(C.revealed - rev)); l.forEach((e, i) => { e.classList.add('in'); e.style.animationDelay = i * 60 + 'ms'; }); snd('deal'); setTimeout(() => l.forEach(e => e.classList.remove('in')), 700); }
+  hand.className = ''; update(); drawHand();
+  // a card on its way back stays out of the hand until it lands there
+  for (const e of log) if (e.t === 'echo') { const q = $(`#hand .card[data-uid="${e.card.uid}"]`); if (q) q.classList.add('away'); }
+  if (C.hand.length >= n && C.revealed !== rev) { const l = $$('#hand .card:not(.away)').slice(-(C.revealed - rev)); l.forEach((e, i) => { e.classList.add('in'); e.style.animationDelay = i * 60 + 'ms'; }); snd('deal'); setTimeout(() => l.forEach(e => e.classList.remove('in')), 700); }
   B.ui.walkTo = null; B.ui.focus = null; B.ui.hover = null; B.ui.house = null;
   await B.play(log);
   // two or more monsters downed by one move, card or bottle: the crew cheers
@@ -647,6 +669,8 @@ function turnList() {
   step('Fire', burn.map(name).join(', '));
   if (e) step(e.rise ? 'Rising tide' : UT.WEATHER[e.k][0], e.k === 'lightning' ? 'Strikes the marked tiles for 3.' : e.k === 'gale' ? kw('Wind pushes everything 1 tile.') : 'The marked tiles fall into the sea.');
   step('Enemies act', acts.length && acts.map((m, i) => `<i>${i + 1}</i> ${name(m)}${m.intent.ult ? `: ${UT.E[m.type].ult.n}` : ''}`).join('<br>'), 'No enemy has an action.');
+  const b = UT.boatNext(C);
+  if (b) step('The boat sails', b.foe ? `Into ${name(b.foe)}${b.b.shield ? '. Its Bubble will hold.' : ', and both go down.'}` : b.wait ? 'Something is in its way, so it waits.' : '1 tile.');
   step('Enemies emerge', C.spawns.length ? `${C.spawns.length} burrow${C.spawns.length === 1 ? '' : 's'}` : '');
   if (C.under && C.under.length) step('Back from underground', `${C.under.map(name).join(', ')}: comes up where it can strike the most divers and houses.`);
   if (last) step('The battle ends', UT.eliteLeft(C) ? `If ${UT.nameOf(UT.eliteLeft(C))} is still alive, you get no rewards.` : 'You held out. The shore is safe.');
@@ -879,7 +903,7 @@ function devMode() {
     };
     go(UT.E[a.boss].n, 'Boss', 'boss', a.boss);
     for (const id of UT.ELITES[act]) go(UT.E[id].n, 'Elite', 'elite', id);
-    go('The Shop', 'Shop', 'shop');
+    go('The Shop', 'Shop', 'shop'); go('Fishing Boat', 'Escort', 'boat', 'boat');
     const q = el('devact'); q.append(el('', `Coast ${act + 1}: ${a.n}`, 'h2'), g); items.push(q);
   });
   const bk = el('btn ghost', 'Back', 'button'); bk.onclick = () => { snd('ui'); title(); };

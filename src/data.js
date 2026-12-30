@@ -184,7 +184,8 @@ function marks(C, n, d) {
 UT.O = {
   barrel: { n: 'Powder Barrel', hp: 1, boom: 2, d: 'Breaks for 2 to everything beside it, houses too, and sets it alight. Can be pushed.' },
   buoy: { n: 'Buoy', hp: 2, d: 'Blocks shots and monsters. Can be pushed.' },
-  rod: { n: 'Lightning Rod', hp: 2, heavy: 1, d: 'Strikes every monster beside it for 1 at the start of your turn.' }
+  rod: { n: 'Lightning Rod', hp: 2, heavy: 1, d: 'Strikes every monster beside it for 1 at the start of your turn.' },
+  boat: { n: 'Fishing Boat', hp: 1, heavy: 1, amph: 1, worth: 2, d: 'Sails 1 tile after the enemies attack. If it sinks, you lose 2 Beacon. It kills any monster it runs into, but sinks too unless it has a Bubble.' }
 };
 
 // ---------- relics
@@ -294,6 +295,9 @@ UT.BOUNTY = {
 };
 // a landmark battle always carries the bounty to protect it (never rolled for other battles)
 for (const id in UT.BLD) UT.BOUNTY['keep-' + id] = { n: 'Protect the ' + UT.BLD[id].n, d: 'Keep the ' + UT.BLD[id].n + ' standing', f: C => [C.bld && C.T[C.bld.i] === UT.HOUSE ? 1 : 0, 1], end: 1, bld: id };
+
+// a boat battle has a river to escort it along (enc.boat). bld keeps it out of the ordinary rolls, like the landmarks
+UT.BOUNTY.boat = { n: 'Safe passage', d: 'Keep the boat afloat', f: C => [C.units.some(u => u.type === 'boat') ? 1 : 0, 1], end: 1, bld: 'boat' };
 
 // ---------- the three coasts
 UT.ACTS = [

@@ -460,6 +460,32 @@ const E = {
     for (const x of [-24, -12, 26]) { dot(c, x, -12, 4.4, INK); dot(c, x, -12, 3, '#f0b0c8'); }
   }
 };
+// A little trawler sitting along the river (the board's x axis). d: which way the bow points.
+function boat(c, d) {
+  const P = (l, w, h) => [50 * (l - w), 25 * (l + w) - h], wood = '#b8693a', red = '#c8452f', cream = '#efe6d0';
+  const box = (l0, l1, w, h0, h1, f) => {
+    poly(c, [P(l0, w, h0), P(l1, w, h0), P(l1, w, h1), P(l0, w, h1)], f, { s: 0, lw: 2 });
+    poly(c, [P(l1, w, h0), P(l1, -w, h0), P(l1, -w, h1), P(l1, w, h1)], shade(f, -.2), { s: 0, lw: 2 });
+    poly(c, [P(l0, w, h1), P(l1, w, h1), P(l1, -w, h1), P(l0, -w, h1)], shade(f, .15), { s: 0, lw: 2 });
+  };
+  // foam where it meets the water, then the hull: near side, a painted band, and the deck inside its rail
+  c.beginPath(); c.ellipse(0, 1, 35, 11, .46, 0, TAU); c.fillStyle = 'rgba(230,251,255,.5)'; c.fill();
+  const bow = P(.6 * d, 0, 25), stern = P(-.54 * d, 0, 20), ends = d > 0 ? [stern, bow] : [bow, stern], lift = d > 0 ? [16, 18] : [18, 16];
+  const near = [ends[0], P(-.3, .24, lift[0]), P(.3, .24, lift[1]), ends[1]], far = [P(.3, -.24, lift[1]), P(-.3, -.24, lift[0])];
+  poly(c, [...near, P(.46, 0, 0), P(.24, .18, -1), P(-.24, .18, -1), P(-.44, 0, 0)], red, { s: 4 });
+  poly(c, [...near, ...near.slice().reverse().map(([x, y]) => [x, y + 6])], cream, { s: 0, lw: 1.8 });
+  poly(c, [...near, ...far], wood, { s: 2 });
+  // wheelhouse towards the stern, mast and lamp towards the bow
+  const a = d > 0 ? -.34 : .02;
+  box(a, a + .32, .14, 17, 40, cream);
+  const win = (l) => poly(c, [P(l, .14, 27), P(l + .1, .14, 27), P(l + .1, .14, 35), P(l, .14, 35)], '#8fd6d8', { s: 0, lw: 1.6 });
+  win(a + .04); win(a + .18);
+  box(a - .03, a + .35, .18, 40, 45, '#37657a');
+  const [mx, my] = P(.26 * d, 0, 18);
+  line(c, [[mx, my], [mx, my - 46]], INK, 6); line(c, [[mx, my], [mx, my - 46]], '#8a5a34', 3);
+  poly(c, [[mx, my - 46], [mx - 17 * d, my - 40], [mx, my - 33]], '#f2c14a', { s: 0, lw: 2 });
+  ell(c, mx, my - 25, 4, 5, '#ffe9a0', { s: 0, lw: 2 }); glow(c, mx, my - 25, 15, 'rgba(255,210,90,.7)');
+}
 const O = {
   barrel(c) {
     shape(c, '#a85a2c', p => { p.moveTo(-14, -2); p.quadraticCurveTo(-21, -18, -14, -34); p.lineTo(14, -34); p.quadraticCurveTo(21, -18, 14, -2); p.quadraticCurveTo(0, 4, -14, -2); }, { s: 5 });
@@ -472,6 +498,8 @@ const O = {
     poly(c, [[-14, -8], [-6, -44], [6, -44], [14, -8]], '#f7f3e4', { s: 4 }); poly(c, [[-11.4, -20], [-8.8, -32], [8.8, -32], [11.4, -20]], '#d8392b', { s: 2 });
     ell(c, 0, -49, 7, 6.5, '#ffe9a0', { s: 1.5 }); glow(c, 0, -49, 18, 'rgba(255,210,90,.7)');
   },
+  boat(c) { boat(c, 1); },
+  boat2(c) { boat(c, -1); },
   rod(c) {
     poly(c, [[-16, 0], [-8, -10], [8, -10], [16, 0]], '#7a5a3c', { s: 2.5 });
     line(c, [[0, -8], [0, -64]], INK, 7); line(c, [[0, -8], [0, -64]], '#c97a42', 3.2);
@@ -481,7 +509,7 @@ const O = {
 };
 A.ALL = Object.assign({}, W, E, O);
 // Where the health pips go and how wide the shadow is.
-A.TOP = { bosun: 84, frogman: 86, walrus: 78, otter: 82, harpooner: 78, keeper: 82, kite: 94, dynamo: 92, lineman: 90, stoker: 84, bellows: 78, wick: 108, selkie: 84, drifter: 92, sluice: 88, sapper: 86, fuse: 110, mortar: 96, mimic: 100, jester: 92, shade: 96, drummer: 110, bugler: 110, piper: 98, bulkhead: 86, rivet: 80, anchor: 90, nipper: 56, spitter: 62, urchin: 62, skipper: 52, puffer: 64, hermit: 62, sawfish: 60, jelly: 70, eel: 66, angler: 78, conch: 68, brood: 62, kelper: 70, worm: 62, egg: 38, fry: 34, oldpincers: 68, matron: 92, stormray: 82, gulper: 76, ironsaw: 72, choir: 80, dredger: 106, bell: 126, mother: 118, tentacle: 76, barrel: 52, buoy: 62, rod: 88 };
+A.TOP = { boat: 84, boat2: 84, bosun: 84, frogman: 86, walrus: 78, otter: 82, harpooner: 78, keeper: 82, kite: 94, dynamo: 92, lineman: 90, stoker: 84, bellows: 78, wick: 108, selkie: 84, drifter: 92, sluice: 88, sapper: 86, fuse: 110, mortar: 96, mimic: 100, jester: 92, shade: 96, drummer: 110, bugler: 110, piper: 98, bulkhead: 86, rivet: 80, anchor: 90, nipper: 56, spitter: 62, urchin: 62, skipper: 52, puffer: 64, hermit: 62, sawfish: 60, jelly: 70, eel: 66, angler: 78, conch: 68, brood: 62, kelper: 70, worm: 62, egg: 38, fry: 34, oldpincers: 68, matron: 92, stormray: 82, gulper: 76, ironsaw: 72, choir: 80, dredger: 106, bell: 126, mother: 118, tentacle: 76, barrel: 52, buoy: 62, rod: 88 };
 A.WIDE = { dredger: 1.7, mother: 1.8, bell: 1.5, oldpincers: 1.3, matron: 1.3, gulper: 1.3, ironsaw: 1.3, choir: 1.3, stormray: 1.1, egg: .7, fry: .6 };
 
 // One fixed pixel grid for every sprite, independent of zoom and display density.

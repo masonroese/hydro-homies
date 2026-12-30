@@ -64,6 +64,8 @@ const solid = (C, x, y) => { const t = C.T[ix(x, y)]; return t === ROCK || t ===
 const blocked = (C, x, y) => solid(C, x, y) || !!at(C, x, y);
 UT.solid = solid; UT.blocked = blocked;
 const monsters = C => C.units.filter(u => u.side === 'e' && !u.dead);
+// Divers, and the boat they are escorting: what you can Bubble and monsters want to hit.
+const friend = u => u.side === 'w' || u.type === 'boat';
 const wardens = C => C.units.filter(u => u.side === 'w' && !u.dead);
 UT.monsters = monsters; UT.wardens = wardens;
 const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -91,7 +93,8 @@ function learn(C, u) {
 
 // ---------- damage
 function hurt(C, u, n, src, by) {
-  if (u.dead || n <= 0 || u.hp <= 0) return 0;
+  if (u.dead || n <= 0 || u.hp <= 0 || u.ram) return 0;
+  if (u.type === 'boat' && src === 'shock' && has(C, 'jar')) return 0;
   if (u.side === 'w' && src === 'shock') {
     if (a1(u, 'dynamo')) {
       if (!C.fl.dyn) { C.fl.dyn = 1; C.energy++; ev(C, 'text', { x: u.x, y: u.y, s: '+1 energy', c: 'good' }); }
@@ -134,7 +137,7 @@ function duck(C) {
   }
 }
 // How many divers and houses an attack from x, y would strike.
-const strikes = (C, u, it, x, y) => tilesOf(C, u, it, x, y).filter(([a, b]) => { const q = at(C, a, b); return q ? q.side === 'w' : C.T[ix(a, b)] === HOUSE; }).length;
+const strikes = (C, u, it, x, y) => tilesOf(C, u, it, x, y).filter(([a, b]) => { const q = at(C, a, b); return q ? friend(q) : C.T[ix(a, b)] === HOUSE; }).length;
 // At the end of the enemy turn each one comes up, same health, on the tile where its next attack strikes the most divers and
 // houses. Ties go to the better hit, then to the tile furthest from the divers. Nothing random, so no luck is spent here.
 function surface(C) {
@@ -213,6 +216,12 @@ function die(C, u, how) {
   u.dead = true;
   C.units = C.units.filter(q => q !== u);
   ev(C, how === 'swept' ? 'swept' : 'die', { x: u.x, y: u.y, id: u.id, type: u.type, side: u.side });
+  if (u.type === 'boat') {
+    const b = UT.O.boat.worth;
+    C.beacon = Math.max(0, C.beacon - b);
+    ev(C, 'wreck', { x: u.x, y: u.y, b });
+    if (C.beacon <= 0 && !C.over) C.over = 'lose';
+  }
   if (u.side === 'w') {
     C.fallen.push(u.type);
     if (!wardens(C).length && !C.over) C.over = 'lose';
@@ -281,7 +290,7 @@ function shieldHouse(C, x, y) { const i = ix(x, y); if (C.T[i] === HOUSE && !C.S
 function shieldTile(C, x, y) {
   if (!on(x, y)) return;
   const u = at(C, x, y);
-  if (u) { if (u.side === 'w') shieldUnit(C, u); } else shieldHouse(C, x, y);
+  if (u) { if (friend(u)) shieldUnit(C, u); } else shieldHouse(C, x, y);
 }
 function stun(C, u) {
   if (!u || u.dead || u.side !== 'e') return;
@@ -632,7 +641,9 @@ function scoreAttack(C, u, it, x, y, claim) {
     const i = ix(a, b), q = at(C, a, b);
     if (it.k === 'egg') { s += blocked(C, a, b) || C.T[i] === WATER || C.F[i] || C.spawns.some(p => p.x === a && p.y === b) ? -9 : 4; continue; }
     if (q && q !== u) {
-      if (q.side === 'w') s += 8 + (q.hp <= it.d ? 1 : 0) - (q.shield ? 3 : 0);
+      // the boat draws more fire than anything else, until somebody already has it covered. A pull can't move it, so it has to be close.
+      if (q.type === 'boat') s += it.k === 'pull' && Math.abs(a - x) + Math.abs(b - y) > 1 ? 0 : (claim[i] || 0) > (q.shield ? it.d : 0) ? 2 : 12 - (q.shield ? 3 : 0);
+      else if (q.side === 'w') s += 8 + (q.hp <= it.d ? 1 : 0) - (q.shield ? 3 : 0);
       else if (q.side === 'e') s -= 8;
       else s += q.type === 'buoy' ? 5 : 1;
     } else if (C.T[i] === HOUSE) {
@@ -659,7 +670,7 @@ function plan(C, u) {
   const r = reach(C, u, u.move), claim = claimed(C), env = envTiles(C);
   const spots = [[u.x, u.y]];
   if (!u.sly) for (const i of r.keys()) spots.push([i % N, (i / N) | 0]);   // fresh from underground it strikes from where it came up
-  const ts = templates(C, u);
+  const ts = templates(C, u), boat = C.units.find(q => q.type === 'boat');
   const houses = [];
   for (let k = 0; k < 64; k++) if (C.T[k] === HOUSE) houses.push([k % N, (k / N) | 0]);
   let best = null, bs = -1e9;
@@ -672,6 +683,7 @@ function plan(C, u) {
     let nh = 12;
     for (const [a, b] of houses) nh = Math.min(nh, Math.abs(a - x) + Math.abs(b - y));
     base -= nh * 0.15;
+    if (boat) base -= (Math.abs(boat.x - x) + Math.abs(boat.y - y)) * 0.25;   // they drift towards a boat
     // a hunter closes in on the nearest diver or house, whatever it is about to do
     if (d.hunts) { let t = nh; for (const w of wardens(C)) t = Math.min(t, Math.abs(w.x - x) + Math.abs(w.y - y)); base -= t * 3; }
     // Standing next to the sea is dangerous; monsters have learned that a little.
@@ -764,6 +776,32 @@ function doEnv(C) {
   C.env = null;
 }
 
+// The boat sails one tile along its river. It kills a monster in its way, and goes down with it unless it is Bubbled.
+// Anything else in the way (a diver, a barrel) makes it wait. boatNext: what is ahead of it, or null at the end of the trip.
+const boatOf = C => C.units.find(u => u.type === 'boat') || null;
+UT.boatNext = C => {
+  const b = boatOf(C), x = b && b.x + b.dx;
+  if (!b || !on(x, b.y)) return null;
+  const q = at(C, x, b.y);
+  return { b, x, y: b.y, foe: q && q.side === 'e' ? q : null, wait: C.T[ix(x, b.y)] !== WATER || !!(q && q.side !== 'e') };
+};
+function sail(C) {
+  const s = UT.boatNext(C);
+  if (!s) return;
+  const { b, x, y, foe } = s;
+  if (s.wait) { ev(C, 'text', { x: b.x, y: b.y, s: 'Waiting' }); return; }
+  if (foe) {
+    const safe = b.shield, kill = u => { const n = u.hp; u.hp = 0; ev(C, 'hit', { x: u.x, y: u.y, id: u.id, n, src: 'ram' }); die(C, u, 'ram'); };
+    ev(C, 'bump', { x: b.x, y: b.y, id: b.id, tx: x, ty: y });
+    if (safe) { b.shield = 0; ev(C, 'unshield', { x: b.x, y: b.y, id: b.id }); }
+    b.ram = 1; foe.shield = 0; kill(foe); b.ram = 0;   // ram: one Bubble covers the whole crash, a Puffer's blast included
+    if (!safe) kill(b);
+    if (!safe || C.over) return;
+  }
+  b.x = x;
+  ev(C, 'sail', { id: b.id, x, y });
+}
+
 // ---------- phases
 // Everything the player can foresee: fire, weather, attacks, emergence.
 function resolve(C) {
@@ -781,6 +819,8 @@ function resolve(C) {
     if (u.intent) { ev(C, 'act', { id: u.id }); attack(C, u); u.intent = null; duck(C); }
     if (C.over) return;
   }
+  sail(C); duck(C);
+  if (C.over) return;
   C.stood = monsters(C).length + (C.under || []).length;   // one that is underground is still about
   for (const s of C.spawns.slice()) {
     const q = at(C, s.x, s.y);
@@ -960,7 +1000,7 @@ UT.targets = (C, u, tg) => {
       case 'ally': return !!q && q.side === 'w';
       case 'moved': return !!q && q.side === 'w' && !!q.moved;
       case 'hurt': return !!q && q.side === 'w' && q.hp < q.max;
-      case 'guard': return q ? q.side === 'w' && !q.shield : t === HOUSE && !C.SH[ix(x, y)];
+      case 'guard': return q ? friend(q) && !q.shield : t === HOUSE && !C.SH[ix(x, y)];
       case 'empty': return !q && !solid(C, x, y) && t !== WATER;
       case 'dig': return !q && !solid(C, x, y) && t !== WATER && !C.spawns.some(s => s.x === x && s.y === y);
       case 'water': return !q && t === WATER;
@@ -1036,7 +1076,8 @@ UT.play = (C, uid, userId, t) => {
   if (d.practised) c = Object.assign({}, c, { played: (c.played || 0) + 1 });
   if (K.grow) { c = Object.assign({}, c, { grow: (c.grow || 0) + K.grow }); ev(C, 'text', { x: u.x, y: u.y, s: `+${K.grow} damage for good`, c: 'good' }); }
   if (d.ty === 'P') C.exhaust.push(c);
-  else if (echo || again) C.hand.push(c);
+  // it lands in the discard pile and comes straight back out, so it can be followed (B.onEcho in ui.js)
+  else if (echo || again) { C.discard.push(c); ev(C, 'echo', { card: c }); C.discard.pop(); C.hand.push(c); }
   else if (UT.exhausts(c)) C.exhaust.push(c);
   else C.discard.push(c);
   C.actor = null;
@@ -1140,23 +1181,40 @@ const H = UT.H = {
 };
 
 // ---------- board and battle setup
+// How many separate pieces these land tiles make.
+function banks(land) {
+  const left = new Set(land); let n = 0;
+  while (left.size) {
+    const q = [left.values().next().value]; left.delete(q[0]); n++;
+    while (q.length) { const i = q.pop(), x = i % N, y = (i / N) | 0; for (const [dx, dy] of DIRS) { const j = ix(x + dx, y + dy); if (on(x + dx, y + dy) && left.delete(j)) q.push(j); } }
+  }
+  return n;
+}
 UT.makeBoard = (C, o) => {
   for (let tries = 0; tries < 4000; tries++) {
     for (const k of ['T', 'H', 'F', 'SH', 'K']) C[k] = Array(64).fill(0);
     const set = (x, y, t, h) => { const i = ix(x, y); C.T[i] = t; C.H[i] = h || 0; C.K[i] = UT.ri(C, 4); };
     // the sea: one ragged coastline, plus a pool or two
     const side = UT.ri(C, 3);   // 0 far end, 1 and 2 the flanks
+    // the boat's river: a straight line of water from edge to edge, with less sea and fewer pools to make up for it
+    const river = o.river ? 3 + UT.ri(C, 2) : -1;
     let depth = 1;
     for (let k = 0; k < N; k++) {
-      depth = Math.max(0, Math.min(2, depth + UT.ri(C, 3) - 1));
+      depth = Math.max(0, Math.min(o.river ? 1 : 2, depth + UT.ri(C, 3) - 1));
       for (let d = 0; d < depth; d++) {
         if (side === 0) set(N - 1 - d, k, WATER);
         else if (k > 1 || d === 0) set(k, side === 1 ? d : N - 1 - d, WATER);
       }
     }
-    for (let p = 0, n = 2 + UT.ri(C, 2) + (o.wet || 0); p < n; p++) {
+    for (let p = 0, n = (o.river ? 0 : 2) + UT.ri(C, 2) + (o.wet || 0); p < n; p++) {
       let x = 2 + UT.ri(C, 5), y = 1 + UT.ri(C, 6);
       for (let k = 0, len = 1 + UT.ri(C, 3); k < len; k++) { if (on(x, y)) set(x, y, WATER); if (UT.ri(C, 2)) x++; else y += UT.ri(C, 2) ? 1 : -1; }
+    }
+    if (o.river) {
+      for (let x = 0; x < N; x++) set(x, river, WATER);
+      let clear = true;   // nothing blurs its banks, except where it meets the sea
+      for (let x = 0; x < N - 1; x++) if (C.T[ix(x, river - 1)] === WATER || C.T[ix(x, river + 1)] === WATER) clear = false;
+      if (!clear) continue;
     }
     for (let k = 0, n = 2 + UT.ri(C, 3); k < n; k++) { const x = 1 + UT.ri(C, 7), y = UT.ri(C, 8); if (C.T[ix(x, y)] === GROUND) set(x, y, ROCK, 2); }
     for (let k = 0, n = 3 + UT.ri(C, 4); k < n; k++) { const x = 1 + UT.ri(C, 7), y = UT.ri(C, 8); if (C.T[ix(x, y)] === GROUND) set(x, y, REEDS); }
@@ -1190,9 +1248,12 @@ UT.makeBoard = (C, o) => {
       }
       return seen.size;
     };
-    if (reach(t => t === GROUND || t === REEDS) < land.length || reach(t => t !== HOUSE && t !== ROCK) < C.T.filter(t => t !== HOUSE && t !== ROCK).length) continue;
+    // a river splits the land into its two banks, and divers wade across: then each bank has to be in one piece
+    if (o.river ? banks(land) !== 2 : reach(t => t === GROUND || t === REEDS) < land.length) continue;
+    if ( reach(t => t !== HOUSE && t !== ROCK) < C.T.filter(t => t !== HOUSE && t !== ROCK).length) continue;
     const water = C.T.filter(t => t === WATER).length;
-    if (water < 9 + (o.wet ? 4 : 0) || water > 19 + (o.wet ? 3 : 0)) continue;
+    if (o.river) o.riverAt = river;
+    else if (water < 9 + (o.wet ? 4 : 0) || water > 19 + (o.wet ? 3 : 0)) continue;
     return starts;
   }
   throw new Error('no board');
@@ -1211,7 +1272,7 @@ UT.newCombat = o => {
     energy: 0, pool: e.pool, perTurn: e.perTurn, extra: e.extra || 0, weather: e.weather || null, env: null,
     tough: e.tough || 0, mean: e.mean || 0, bossHp: e.bossHp || 0, sup: e.sup || 0, over: null, log: null, kind: e.kind
   };
-  const bd = e.bld && UT.BLD[e.bld], bo = { houses: (e.houses || 7) - (bd && bd.big ? 1 : 0), wet: (e.wet || 0) + (has(C, 'pump') ? 2 : 0), big: bd && bd.big ? bd.hp : 0 };
+  const bd = e.bld && UT.BLD[e.bld], bo = { houses: (e.houses || 7) - (bd && bd.big ? 1 : 0), wet: (e.wet || 0) + (has(C, 'pump') ? 2 : 0), big: bd && bd.big ? bd.hp : 0, river: e.boat ? 1 : 0 };
   const starts = UT.shuffle(C, UT.makeBoard(C, bo));
   // a big landmark was laid on its own 2x2 block; a small one takes one house's place, the dry dock by the water
   if (bo.bigAt) C.bld = { id: e.bld, i: bo.bigAt[0], tiles: bo.bigAt };
@@ -1221,6 +1282,8 @@ UT.newCombat = o => {
     const i = UT.pick(C, e.bld === 'drydock' && wet.length ? wet : hs);
     C.H[i] = UT.BLD[e.bld].hp; C.bld = { id: e.bld, i };
   }
+  // the boat sets out either way along its river, just far enough in to reach the end on the last turn
+  if (e.boat) { const dx = UT.ri(C, 2) ? 1 : -1, s = Math.max(0, N - 1 - C.limit); addUnit(C, 'boat', dx > 0 ? s : N - 1 - s, bo.riverAt, { dx }); }
   // divers land on the near side, spread out where there is room
   let spots = [];
   for (const need of [3, 2, 1]) {

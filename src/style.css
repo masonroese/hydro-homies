@@ -131,6 +131,7 @@ p{margin:0}
 .pile:hover{background:var(--panel2)}
 .pile b{font:400 25px/1 var(--head)}.pile span{font-size:13px;color:var(--foam)}
 /* a card the enemy has just given you, on its way to a pile */
+#hand .card.away{visibility:hidden}
 .card.foist{--w:190px;position:fixed;left:0;top:0;z-index:50;pointer-events:none;will-change:transform}
 .pile.took{animation:took .5s}@keyframes took{35%{transform:scale(1.22);background:#7a3a30}}
 #right{position:fixed;right:14px;bottom:18px;display:grid;grid-template-columns:auto auto;gap:9px;justify-content:end;z-index:9}
@@ -527,7 +528,7 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 @media(min-height:860px) and (min-width:1000px){.card{--w:150px}#hand .card{bottom:4px}#crew{bottom:190px}}
 .grid .loot{min-height:0;padding:4px 14px 4px 6px;max-width:310px}.grid .loot img{width:40px;height:40px}
 /* short phones: dev mode fits without scrolling */
-@media (max-width:999px) and (max-height:720px){#screen:has(.devsheet){padding-top:10px;padding-bottom:10px}.devsheet,.devacts{gap:7px}.devact{gap:6px}.devsheet h1{font-size:28px}}
+@media (max-width:999px) and (max-height:720px){#screen:has(.devsheet){padding-top:10px;padding-bottom:10px}.devsheet,.devacts{gap:7px}.devact{gap:6px}.devsheet h1{font-size:28px}.devsheet>.sub{display:none}.devcrews{gap:6px}.devgo{gap:7px}.devgo .loot{min-height:0;padding-top:2px;padding-bottom:2px}.devgo .loot div>b{font-size:16px}.devgo .loot span{font-size:13px}}
 /* small screens: tighter sheets, so there is less to page through */
 @media(max-width:620px){
   .shop>.row{gap:8px}.shop>.row .btn{font-size:16px;padding:9px 11px 8px}
