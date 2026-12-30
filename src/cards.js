@@ -83,10 +83,10 @@ broadside: { n: 'Broadside', a: 'force', ty: 'A', r: 'r', c: 2, tg: SELF, dmg: [
 swell: { n: 'Groundswell', a: 'force', ty: 'S', r: 'r', c: 2, cu: 1, tg: DIR, v: [1], x: 1,
   d: v => `{Push} every monster on the shore ${v[0]} in one direction. {Spent}.`,
   f: K => { const { C, t, u } = K; UT.ev(C, 'gale', { dx: t.dx, dy: t.dy }); UT.pushAll(C, foes(C), t.dx, t.dy, K.v[0] + UT.further(u), { bump: UT.bumps(u) }); if (UT.a2(u, 'bellows')) for (const q of foes(C)) if (!q.dead && !q.heavy) UT.burnUnit(C, q); } },
-maelstrom: { n: 'Maelstrom', a: 'force', ty: 'A', r: 'r', c: 2, tg: near(5, 'tile'), dmg: [0], v: [1, 2], vu: [2, 2],
-  d: v => `{Pull} every monster within 2 of a tile toward it, then deal ${v[0]} to each.`,
+maelstrom: { n: 'Maelstrom', a: 'force', ty: 'A', r: 'r', c: 3, cu: 2, tg: near(5, 'tile'), dmg: [0], v: [1],
+  d: v => `{Pull} every monster within 1 of a tile toward it, then deal ${v[0]} to each.`,
   f: K => { const { C, t } = K; UT.ev(C, 'whirl', { x: t.x, y: t.y });
-    const l = foes(C).filter(q => Math.abs(q.x - t.x) + Math.abs(q.y - t.y) <= 2).sort((a, b) => UT.dist(a, t) - UT.dist(b, t));
+    const l = foes(C).filter(q => Math.abs(q.x - t.x) + Math.abs(q.y - t.y) <= 1).sort((a, b) => UT.dist(a, t) - UT.dist(b, t));
     for (const q of l) { const ax = t.x - q.x, ay = t.y - q.y; if (!ax && !ay) continue; if (Math.abs(ax) >= Math.abs(ay)) H.push(K, q, Math.sign(ax), 0, 1); else H.push(K, q, 0, Math.sign(ay), 1); }
     for (const q of l) if (!q.dead) H.atk(K, q.x, q.y, K.v[0]); } },
 momentum: { n: 'Momentum', a: 'force', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
