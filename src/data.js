@@ -91,7 +91,7 @@ UT.W = {
 UT.CREWS = [
   { id: 'breakwater', n: 'The Breakwater', w: ['bosun', 'harpooner', 'keeper'], relic: 'bell', fam: ['force', 'tide'], lv: 'Good first crew',
     d: 'Dock hands in diving brass. They move monsters like cargo, preferably into each other.',
-    deck: ['cargo', 'gaff', 'shove', 'shove', 'harpoon', 'charge', 'charge', 'sandbag'],
+    deck: ['cargo', 'gaff', 'crates', 'shove', 'shove', 'harpoon', 'charge', 'sandbag'],
     pool: ['haymaker', 'bullrush', 'gust', 'reel', 'toss', 'keelhaul', 'bulwark', 'billiards', 'magnet', 'momentum', 'fullsail', 'broadside', 'maelstrom'] },
   { id: 'stormwatch', n: 'The Stormwatch', w: ['kite', 'dynamo', 'lineman'], relic: 'jar', fam: ['storm', 'force'], lv: 'For planners',
     d: 'Telegraph crew. Herd the monsters together, then complete the circuit.',
