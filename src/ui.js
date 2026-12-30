@@ -95,18 +95,20 @@ const TIPS = {
   undo: () => '<div><h4>Undo (Z)</h4>Take back a move. Playing a card or using a bottle locks in your moves so far; Rewind turn can still take those back.</div>',
   rewind: () => '<div><h4>Rewind turn</h4>Start this turn again from the top. Once per battle.</div>'
 };
-function showTip(html, r, side) {
+const powerTip = e => { const c = { id: e.dataset.power, up: +e.dataset.up }, n = +e.dataset.n; showTip(`<div><h4>${CARDS[c.id].n}${c.up ? '+' : ''}${n > 1 ? ` ×${n}` : ''}</h4>${fmt(cardText(c))}</div>${keyTip(keysIn(cardText(c)))}`, e.getBoundingClientRect(), false, true); };
+function showTip(html, r, side, over) {
   tip.innerHTML = html; tip.hidden = false;
   const w = tip.offsetWidth, h = tip.offsetHeight;
   let x = side ? r.right + 10 : r.left + r.width / 2 - w / 2, y = side ? r.top : r.bottom + 9;
   if (side && x + w > innerWidth - 8) x = r.left - w - 10;
-  if (!side && y + h > innerHeight - 8) y = r.top - h - 9;
+  if (!side && (over || y + h > innerHeight - 8)) y = r.top - h - 9;
   tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, x)) + 'px'; tip.style.top = Math.max(8, Math.min(innerHeight - h - 8, y)) + 'px';
 }
 const hideTip = () => { tip.hidden = true; };
 document.addEventListener('pointerover', e => {
-  const t = e.target.closest && e.target.closest('[data-tip],[data-relic],[data-bottle],[data-card],[data-key]');
+  const t = e.target.closest && e.target.closest('[data-tip],[data-relic],[data-bottle],[data-power],[data-card],[data-key]');
   if (!t) return hideTip();
+  if (t.dataset.power) return powerTip(t);
   if (t.dataset.key) return showKey(t);
   if (t.dataset.relic) return showTip(relicTip(t.dataset.relic), t.getBoundingClientRect());
   if (t.dataset.bottle) { const b = BOTTLES[t.dataset.bottle]; return showTip(`<div><h4>${b.n}</h4>${fmt(b.d)}</div>${keyTip(keysIn(b.d))}`, t.getBoundingClientRect()); }
@@ -165,12 +167,56 @@ B.onFoist = async (e, [tx, ty], tween) => {
   const b1 = pile.querySelector('b'); b1.textContent = +b1.textContent + n; snd('deal');
   pile.classList.remove('took'); void pile.offsetWidth; pile.classList.add('took');
 };
+// ---------- cards on the move between hand and piles. None of this holds the game up: it plays alongside whatever the card does.
+const midCard = () => [innerWidth / 2, innerHeight * .5, .85];
+let held = null;   // a card that will return waits here, over the board, until its effect is done (B.onEcho)
+const centre = r => [r.left + r.width / 2, r.top + r.height / 2];
+const hop = (e, cls) => { e.classList.remove('got', 'took'); void e.offsetWidth; e.classList.add(cls); };
+// Moves a copy of a hand card from where it was (its rect) to a point. to: [x, y, scale, opacity at the end]
+function flyCard(c, r, to, ms, wait, stay, done) {
+  const card = cardEl(c, { live: null }); card.classList.add('foist'); document.body.append(card);
+  const [x, y] = centre(r), w = card.offsetWidth, at = (a, b, s, q) => `translate(${a}px,${b}px) translate(-50%,-50%) scale(${s}) rotate(${q}deg)`, end = at(to[0], to[1], to[2], stay ? 0 : -10);
+  card.style.transform = at(x, y, r.width / w, 0);
+  const fin = () => { if (stay) card.style.transform = end; else card.remove(); if (done) done(); };
+  card.animate([{ transform: card.style.transform, opacity: 1 }, { opacity: 1, offset: .7 }, { transform: end, opacity: to[3] === undefined ? 1 : to[3] }], { duration: ms, delay: wait || 0, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'forwards' });
+  setTimeout(fin, ms + (wait || 0));
+  return card;
+}
+const toPile = p => [...centre(p.getBoundingClientRect()), .14];
+// The card just played leaves the hand: to the discard pile, up in smoke if it is Spent, to its icon if it is a power.
+function sendOff(uid, r, returns) {
+  const c0 = C, pile = $('#pDisc'), b1 = pile.querySelector('b'), find = l => l.find(c => c.uid === uid);
+  let c;
+  if (returns) { c = find(C.hand); if (c) held = flyCard(c, r, midCard(), 300, 0, true); }
+  else if ((c = find(C.discard))) {
+    b1.textContent = C.discard.length - 1;
+    flyCard(c, r, toPile(pile), 430, 0, false, () => { if (C !== c0 || !c0) return; b1.textContent = C.discard.length; hop(pile, 'got'); });
+  } else if ((c = find(C.exhaust))) {
+    const icon = CARDS[c.id].ty === 'P' && $(`#powers [data-power="${c.id}"][data-up="${c.up ? 1 : 0}"]`);
+    if (icon) { const q = icon.getBoundingClientRect(); flyCard(c, r, [q.left + 17, q.top + 17, .14, .6], 430); }
+    else flyCard(c, r, [centre(r)[0], centre(r)[1] - 130, r.width / 190 * 1.1, 0], 430);
+  }
+}
+// Cards that have just been drawn slide out of the draw pile one after another, and its count runs down as they leave.
+let deals = 0;
+function dealIn(l, gap, sound) {
+  const c0 = C, no = ++deals, pile = $('#pDraw'), b1 = pile.querySelector('b'), [px, py] = centre(pile.getBoundingClientRect()), top = hand.getBoundingClientRect().top, left = C.draw.length;
+  if (l.length) b1.textContent = left + l.length;
+  l.forEach((e, i) => {
+    const h = e.offsetHeight;   // the card turns about a point 20% below itself, so shrinking pulls it down by that much
+    e.style.setProperty('--fx', px - innerWidth / 2 + 'px'); e.style.setProperty('--fy', py - (top + e.offsetTop + h / 2) - .82 * .7 * h + 'px');
+    e.classList.add('in'); e.style.animationDelay = i * gap + 'ms';
+    setTimeout(() => { if (C !== c0 || no !== deals) return; b1.textContent = left + l.length - i - 1; if (sound) snd('deal'); }, i * gap);
+  });
+  setTimeout(() => l.forEach(e => e.classList.remove('in')), 480 + l.length * gap);   // even if the page wasn't being drawn
+}
 // A played card that returns (Echo Shell, Mimic, Piper) drops into the discard pile, then flies back to its place in your hand.
 B.onEcho = async (e, tween) => {
-  const c0 = C, card = cardEl(e.card), pile = $('#pDisc'), b1 = pile.querySelector('b'), p = pile.getBoundingClientRect(), slot = $(`#hand .card[data-uid="${e.card.uid}"]`);
+  const c0 = C, card = (held && held.isConnected && held) || cardEl(e.card), pile = $('#pDisc'), b1 = pile.querySelector('b'), p = pile.getBoundingClientRect(), slot = $(`#hand .card[data-uid="${e.card.uid}"]`);
   const s = slot && slot.getBoundingClientRect(), disc = [p.left + p.width / 2, p.top + p.height / 2, .16];
-  card.classList.add('foist'); document.body.append(card);
-  const home = s ? [s.left + s.width / 2, s.top + s.height / 2, slot.offsetWidth / card.offsetWidth] : [innerWidth / 2, innerHeight - 40, .75], mid = [innerWidth / 2, innerHeight * .5, .85];
+  if (card !== held) { card.classList.add('foist'); document.body.append(card); }
+  held = null; for (const a of card.getAnimations()) a.cancel();
+  const home = s ? [s.left + s.width / 2, s.top + s.height / 2, slot.offsetWidth / card.offsetWidth] : [innerWidth / 2, innerHeight - 40, .75], mid = midCard();
   const go = (a, z, arc, r0, r1) => t => { const q = t * t * (3 - 2 * t); card.style.transform = `translate(${a[0] + (z[0] - a[0]) * q}px,${a[1] + (z[1] - a[1]) * q - Math.sin(Math.PI * q) * arc}px) translate(-50%,-50%) scale(${a[2] + (z[2] - a[2]) * q}) rotate(${r0 + (r1 - r0) * q}deg)`; };
   const bump = () => { pile.classList.remove('took'); void pile.offsetWidth; pile.classList.add('took'); };
   try {
@@ -330,6 +376,27 @@ function crewbar() {
     e.setAttribute('aria-label', `${d.n}, level ${levelNow(t)}${xpBar(t) ? `, ${xpBar(t)} XP` : ''}`);
     bx.append(e);
   });
+  bx.prepend(powersIn());
+}
+// Every power played this battle, as a round icon over the crew: point at one or tap it to read what it does.
+const powersBox = el(''); powersBox.id = 'powers';
+let powersFor = null;   // the battle these icons belong to
+function powersIn() {
+  const l = [];
+  for (const c of C.exhaust) if (CARDS[c.id].ty === 'P') { const q = l.find(p => p.id === c.id && p.up === (c.up ? 1 : 0)); if (q) q.n++; else l.push({ id: c.id, up: c.up ? 1 : 0, n: 1 }); }
+  const old = powersFor === node ? [...powersBox.children].map(e => e.dataset.key0) : null;
+  const key = p => `${p.id}|${p.up}|${p.n}`;
+  if (old && old.join() === l.map(key).join()) return powersBox;
+  powersFor = node; powersBox.innerHTML = '';
+  for (const p of l) {
+    const e = el(old && !old.includes(key(p)) ? 'new' : '', p.n > 1 ? `<b>${p.n}</b>` : '', 'button');
+    e.dataset.power = p.id; e.dataset.up = p.up; e.dataset.n = p.n; e.dataset.key0 = key(p); e.style.backgroundImage = A.cardBg(p.id);
+    e.setAttribute('aria-label', `${CARDS[p.id].n}: ${cardText(p).replace(/<[^>]+>|[{}]/g, '')}`);
+    e.onclick = () => powerTip(e); e.onfocus = () => { if (e.matches(':focus-visible')) powerTip(e); }; e.onblur = hideTip;
+    setTimeout(() => e.classList.remove('new'), 800);
+    powersBox.append(e);
+  }
+  return powersBox;
 }
 // Pressing a diver chooses them and keeps their info up; pressing them again, or anywhere else, lets them go.
 function dropWarden() { if (busy || active === null) return; active = null; pin = null; sel = null; pre = null; hand.className = ''; for (const e of $$('#hand .card')) e.classList.remove('sel'); snd('ui'); hover(null); update(); }
@@ -351,7 +418,6 @@ function drawHand(deal) {
   C.hand.forEach((c, i) => {
     const e = cardEl(c, { u: casterFor(c) || UT.byId(C, active), live: UT.byId(C, active) || null }), q = i - (n - 1) / 2;
     e.dataset.uid = c.uid; e.style.setProperty('--x', q * gap + 'px'); e.style.setProperty('--y', Math.abs(q) ** 1.6 * (wide ? 2.6 : 1.6) + 'px'); e.style.setProperty('--r', q * (wide ? 1.9 : 1.2) + 'deg'); e.style.zIndex = i + 1;
-    if (deal) { e.classList.add('in'); e.style.animationDelay = i * 45 + 'ms'; setTimeout(() => snd('deal'), i * 45); }
     if (sel && sel.uid === c.uid) e.classList.add('sel');
     e.classList.toggle('off', !casterFor(c));
     e.addEventListener('pointerdown', ev => grab(ev, c));
@@ -359,7 +425,7 @@ function drawHand(deal) {
     hand.append(e);
   });
   hand.className = sel ? 'aim' : '';
-  if (deal) setTimeout(() => $$('#hand .in').forEach(e => e.classList.remove('in')), 450 + n * 45); // even if the page wasn't being drawn
+  if (deal) dealIn($$('#hand .card'), 90, true);
 }
 // Cards that don't care who plays them can be dropped anywhere.
 const GLOB = new Set(['spyglass', 'eye', 'furnace', 'phoenix', 'rekindle', 'echo', 'rally', 'century', 'detonate', 'kelp', 'telegraph', 'prime', 'shovel', 'finale', 'riff', 'bravura']);
@@ -515,10 +581,12 @@ async function act(f, move) {
   if (!move || C.rng !== rng || C.revealed !== rev) undo = []; else undo.push(before);
   if (!UT.byId(C, active)) active = null;
   pre = null; hov = null; busy = true; touchAt = ''; closeFoe();
-  hand.className = ''; update(); drawHand();
+  const put = log.find(e => e.t === 'play' && e.uid), was = put && $(`#hand .card[data-uid="${put.uid}"]`), from = was && was.getBoundingClientRect();
+  deals++; hand.className = ''; update(); drawHand();
   // a card on its way back stays out of the hand until it lands there
   for (const e of log) if (e.t === 'echo') { const q = $(`#hand .card[data-uid="${e.card.uid}"]`); if (q) q.classList.add('away'); }
-  if (C.hand.length >= n && C.revealed !== rev) { const l = $$('#hand .card:not(.away)').slice(-(C.revealed - rev)); l.forEach((e, i) => { e.classList.add('in'); e.style.animationDelay = i * 60 + 'ms'; }); snd('deal'); setTimeout(() => l.forEach(e => e.classList.remove('in')), 700); }
+  if (C.hand.length >= n && C.revealed !== rev) { dealIn($$('#hand .card:not(.away)').slice(-(C.revealed - rev)), 90, true); }
+  if (from && !B.calm) sendOff(put.uid, from, log.some(e => e.t === 'echo'));
   B.ui.walkTo = null; B.ui.focus = null; B.ui.hover = null; B.ui.house = null;
   await B.play(log);
   // two or more monsters downed by one move, card or bottle: the crew cheers
@@ -527,6 +595,7 @@ async function act(f, move) {
   settle();
 }
 function settle() {
+  if (held) { held.remove(); held = null; }
   busy = false; B.rush(false);
   if (C.over) return finish();
   save(); update(); syncHover(); coach();
@@ -537,7 +606,9 @@ async function endTurn() {
   delete $('#bEnd').dataset.sure;
   sel = null; selBottle = -1; pre = null; undo = []; meta.seen.ended = 1;
   busy = true; snd('ui'); closeFoe();
-  hand.innerHTML = ''; hand.className = '';
+  // whatever you didn't play follows into the discard pile
+  if (!B.calm) $$('#hand .card').forEach((e, i) => { const c = C.hand.find(q => q.uid === +e.dataset.uid), b1 = $('#pDisc b'); if (c) flyCard(c, e.getBoundingClientRect(), toPile($('#pDisc')), 380, i * 50, false, () => { b1.textContent = +b1.textContent + 1; hop($('#pDisc'), 'got'); }); });
+  deals++; hand.innerHTML = ''; hand.className = '';
   C.log = []; UT.endTurn(C); const log = C.log; C.log = null;
   // hold the old numbers until the animation has shown why they changed
   pushUI(); $('#bEnd').disabled = true; $('#bUndo').disabled = true; $('#bRewind').disabled = true; $('#coach').hidden = true;

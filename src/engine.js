@@ -1045,7 +1045,7 @@ UT.play = (C, uid, userId, t) => {
   if (again) C.fl.again = 1;
   const echo = C.fl.echo && c.id !== 'echo' && d.ty !== 'P';
   if (echo) C.fl.echo = 0;
-  ev(C, 'play', { id: u.id, card: c.id, ty: d.ty, tx: tt.x, ty2: tt.y });
+  ev(C, 'play', { id: u.id, card: c.id, uid: c.uid, ty: d.ty, tx: tt.x, ty2: tt.y });
   const swept = C.st.swept;
   // an attack aimed at a tile its effect has no use for misses: paid for and played, but it does nothing
   const hits = d.ty !== 'A' || UT.targets(C, u, UT.tgOf(c, true)).some(q => q.x === tt.x && q.y === tt.y);
