@@ -55,7 +55,7 @@ document.addEventListener('click', e => {
 function cardText(c, live) {
   if (live === undefined || !C) return CARDS[c.id].d(UT.val(c), c.up);
   const v = UT.shown(C, c, live), t = v.map((n, i) => n === v.base[i] ? n : `<em class="${n > v.base[i] ? 'more' : 'fewer'}">${n}</em>`);
-  t.base = v.base; t.up = v.some((n, i) => n !== v.base[i]);
+  t.base = v.base; t.now = v.now; t.up = v.some((n, i) => n !== v.base[i]);
   return CARDS[c.id].d(t, c.up);
 }
 const RARITY = { b: 'Starter', c: 'Common', u: 'Uncommon', r: 'Rare', e: 'Event' };

@@ -322,8 +322,13 @@ function collide(C, u, x, y, opt) {
   const q = at(C, x, y);
   ev(C, 'bump', { x: u.x, y: u.y, id: u.id, tx: x, ty: y });
   const a = bumpDmg(C, u, opt), b = q ? bumpDmg(C, q, opt) : 1;
+  C.fl.bumps = (C.fl.bumps || 0) + 1;   // Insurance Claim counts these
   hurt(C, u, a, 'bump');
-  if (q) hurt(C, q, b, 'bump'); else hitTile(C, x, y, 1, 'bump', null);
+  if (q) hurt(C, q, b, 'bump');
+  else if (C.fl.brace && C.T[ix(x, y)] === HOUSE) {   // Brace for Impact
+    ev(C, 'text', { x, y, s: 'Braced', c: 'good' });
+    if (C.fl.brace > 1 && !C.fl.theirs && !C.sim) draw(C, 1);
+  } else hitTile(C, x, y, 1, 'bump', null);
   if (has(C, 'cargohook') && !C.fl.hook) for (const m of [u, q]) if (m && m.side === 'e') { C.fl.hook = 1; if (m.hp > 0) crack(C, m); }
   if (C.pw.longshore && !C.fl.long && !C.sim) { C.fl.long = 1; draw(C, C.pw.longshore); }
   return q;
@@ -947,6 +952,7 @@ UT.shown = (C, c, u) => {
     // a 0 is an upgrade the plain card lacks, not a hit, unless the card counts up from it
     for (const i of d.dmg || []) if (v[i] || d.counts) v[i] = (v[i] + n) * two;
     for (const i of d.shk || []) v[i] = (v[i] + H.spark(C, u) + n) * two;
+    if (d.tally) { const k = d.tally(C); v.now = k && (k + n) * two; }   // what it would deal right now
   }
   hit(d.rod, C.pw.tempest || 0);
   hit(d.keg, (C.pw.bigger || 0) + (up2(C, 'sapper') ? 2 : 0));
