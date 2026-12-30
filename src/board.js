@@ -98,7 +98,7 @@ function applySnap(s, keep) {
   for (const tile of V.burrowTimes.keys()) {
     if (!s.spawns.some(p => ix(p.x, p.y) === tile)) V.burrowTimes.delete(tile);
   }
-  V.T = s.T; V.H = s.H; V.F = s.F; V.SH = s.SH; V.K = s.K; V.spawns = s.spawns; V.env = s.env;
+  V.snap = s; V.T = s.T; V.H = s.H; V.F = s.F; V.SH = s.SH; V.K = s.K; V.spawns = s.spawns; V.env = s.env;
   if (V.beacon !== s.beacon) { V.beacon = s.beacon; if (B.onBeacon) B.onBeacon(s.beacon); }
   const ids = new Set();
   for (const u of s.units) {
@@ -272,7 +272,12 @@ const ANIM = {
     add(x, y, 16, { up: 1, c: ['#e6fbff', '#8fd6d8', '#54b9cf'], v: 190, w: 40 }); fx(420, t => ringFx(x, y, 12 + t * 46, '#8fe9f2', 1 - t)); await wait(260); },
   async dive(e) { const v = V.units.get(e.id), [x, y] = at(e.x, e.y); snd('spawn'); float(x, y - 66 * k, 'Goes under', '#ffe27a'); add(x, y, 12, { up: 1, c: V.T[ix(e.x, e.y)] === WATER ? ['#e6fbff', '#8fd6d8'] : ['#5f4a34', '#8a6b4a'], v: 150, w: 30 }); if (v) await tween(260, t => { v.z = -t * t * 62 * k; v.clip = 1; }); },
   async blocked(e) { const [x, y] = at(e.x, e.y); snd('bump'); bang(3); add(x, y, 10, { c: ['#5f4a34', '#8a6b4a'], v: 130 }); float(x, y - 66 * k, 'Burrow blocked', '#ffe27a'); await wait(170); },
-  async intent() { await wait(30); },
+  // an enemy has settled on its next attack: its marks and its place in the order show before the next one moves
+  async intent(e) {
+    const u = e.snap.units.find(q => q.id === e.id); if (!u || !u.intent || u.stun || u.side !== 'e') return;
+    applySnap(e.snap); if (!aimed) { aimed = new Map(); turnNo = new Map(); }
+    aimed.set(u.id, now); turnNo.set(u.id, aimed.size); snd('pick'); await wait(AIM_GAP);
+  },
   async text(e) { const [x, y] = at(e.x, e.y); float(x, y - 74 * k, e.s, e.c === 'good' ? '#ffe27a' : e.c === 'bad' ? '#ff9a8a' : '#fffbe0'); await wait(120); },
   async xp(e) { const [x, y] = at(e.x, e.y); float(x, y - 88 * k, `+${e.n} XP`, '#9fe4f6'); await wait(60); },
   async enemyphase() { snd('horn'); if (B.banner) B.banner('The sea moves', 'bad'); await wait(420); },
@@ -286,11 +291,13 @@ function ringFx(x, y, r, col, a) { c.save(); c.globalAlpha = Math.max(0, a); c.b
 let playing = null;
 const BURROW_GAP = 1000;   // ms between one burrow opening and the next
 const ENEMY_GAP = 1000;   // ms between one enemy's attack and the next, at normal animation speed
+const AIM_GAP = 450;   // ms each enemy's next attack shows before the next enemy moves
+let aimed = null;   // while a turn plays out: enemies whose next attack has been shown -> when
 B.playing = () => !!playing;
 B.play = log => {
   let acted = 0;   // enemies that have attacked so far in this log: each one after the first waits a beat, so you can follow them
   const run = async () => { for (const e of log) { if (!V) return; if (e.t === 'act' && acted++) { await wait(ENEMY_GAP); if (!V) return; } const f = ANIM[e.t]; if (f) await f(e); if (!V) return; applySnap(e.snap); for (const v of V.units.values()) { v.z = 0; v.sx = v.sy = v.a = 1; v.rot = 0; v.clip = 0; } } };
-  const p = (playing || Promise.resolve()).then(run).finally(() => { if (playing === p) playing = null; });
+  const p = (playing || Promise.resolve()).then(run).finally(() => { if (playing === p) { playing = null; aimed = null; } });
   playing = p;
   return p;
 };
@@ -522,6 +529,8 @@ function draw() {
       c.fillRect(crest, r-cell, 2*cell, cell); } c.restore(); }
 
   const live = C && !U.busy, base = U.pre ? U.pre.D : C;
+  // mid-turn, the marks come from the moment being shown, and only for enemies that have got that far
+  const st = !C ? null : live ? base : aimed ? Object.assign({}, C, V.snap) : null;
   for (const spawn of V.spawns) drawBurrow(spawn.x, spawn.y);
   for (const w of swells) if (w.f !== 2) drawSwell(w);
   // weather marks
@@ -533,11 +542,11 @@ function draw() {
   if (live && U.place) for (const [x, y] of U.place.spots) tileFill(x, y, 'rgba(190,235,255,.42)', 'rgba(235,250,255,.75)', .84, 1.8);
   // what the monsters will hit
   if (C) {
-    const st = live ? base : null;
     if (st) for (const u of UT.monsters(st)) {
-      if (!u.intent || u.stun) continue;
-      const foc = U.focus === u.id, dim = U.focus && !foc;
-      for (const [x, y] of UT.tilesOf(st, u, u.intent)) if (u.intent.d) { c.globalAlpha = dim ? .35 : 1; if (u.intent.ult) tileFill(x, y, `rgba(120,10,40,${.46 + Math.sin(now * 5) * .12})`, '#ffd35a', .92, 3.4); else tileFill(x, y, foc ? 'rgba(232,60,40,.55)' : 'rgba(232,60,40,.28)', foc ? '#fff' : '#f0543c', .9, foc ? 3.4 : 2.4); hatch(x, y, 'rgba(232,60,40,.34)'); c.globalAlpha = 1; }
+      const seen = live ? 1 : aimAlpha(u.id);
+      if (!u.intent || u.stun || !seen) continue;
+      const foc = live && U.focus === u.id, dim = live && U.focus && !foc;
+      for (const [x, y] of UT.tilesOf(st, u, u.intent)) if (u.intent.d) { c.globalAlpha = dim ? .35 : seen; if (u.intent.ult) tileFill(x, y, `rgba(120,10,40,${.46 + Math.sin(now * 5) * .12})`, '#ffd35a', .92, 3.4); else tileFill(x, y, foc ? 'rgba(232,60,40,.55)' : 'rgba(232,60,40,.28)', foc ? '#fff' : '#f0543c', .9, foc ? 3.4 : 2.4); hatch(x, y, 'rgba(232,60,40,.34)'); c.globalAlpha = 1; }
     }
   }
   if (live && U.targets) {
@@ -567,6 +576,7 @@ function draw() {
     if (t === HOUSE && V.SH[q]) houseBubble(C, q);
     c.restore();
   }
+  if (st) arrows(st, live ? U.focus : null, live);
   if (live) overlays(U, C, base, F);
   for (const f of fxs) { c.save(); f.draw(Math.min(1, f.l / f.m)); c.restore(); }
   for (const p of parts) { const q = p.l / p.m; c.globalAlpha = 1 - q * q; c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, p.r * (p.grow ? 1 + q * p.grow * 2 : 1 - q * .5), 0, TAU); c.fill(); } c.globalAlpha = 1;
@@ -765,12 +775,13 @@ function houseBar(C, i, D, F) {
   c.fillStyle = INK; c.fillRect(x0 - 2.6 * z, Y - h - 2.6 * z, n * (w + g) - g + 5.2 * z, h + 5.2 * z);
   for (let j = 0; j < n; j++) { c.fillStyle = j < end ? '#8ff0a0' : j < now1 ? (bl ? '#ffb347' : '#7a3a22') : (bl ? '#fff' : '#8a9aa0'); c.fillRect(x0 + j * (w + g), Y - h, w, h); }
 }
-// Arrows, badges and ghosts drawn over the units
-function overlays(U, C, base, F) {
-  const st = base;
+const aimAlpha = id => aimed && aimed.has(id) ? Math.min(1, .15 + (now - aimed.get(id)) * 5) : 0;
+// Which way each enemy will strike
+function arrows(st, focus, live) {
   for (const u of UT.monsters(st)) {
-    const it = u.intent; if (!it || u.stun) continue;
-    const foc = U.focus === u.id; if (U.focus && !foc) continue;
+    const it = u.intent, seen = live ? 1 : aimAlpha(u.id); if (!it || u.stun || !seen) continue;
+    const foc = focus === u.id; if (focus && !foc) continue;
+    c.globalAlpha = seen;
     const X = px(u.x, u.y), Y = py(u.x, u.y), w = (foc ? 5.4 : 3.6) * k, col = foc ? '#fff' : '#ff6a50';
     const ts = UT.tilesOf(st, u, it);
     if ((it.dx || it.dy) && ts.length && !it.ult) {
@@ -780,6 +791,11 @@ function overlays(U, C, base, F) {
     }
     if (it.k === 'ward' && foc) for (const q of UT.monsters(st)) if (q !== u) arrowTo(X, Y - 20 * k, px(q.x, q.y), py(q.x, q.y) - 20 * k, '#9fe4f6', 3 * k, true);
   }
+  c.globalAlpha = 1;
+}
+// Badges and ghosts drawn over the units
+function overlays(U, C, base, F) {
+  const st = base;
   // what a house is about to lose, only while it is pointed at or tapped (it trembles either way)
   const i = U.house == null ? -1 : UT.grpOf(C, U.house).slice(-1)[0];
   if (F && C && i >= 0 && C.T[i] === HOUSE && F.H[i] < C.H[i]) houseBar(C, i, st, F);
