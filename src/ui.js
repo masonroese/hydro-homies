@@ -1197,7 +1197,7 @@ function reward(at) {
   if (rw.cardDone) { if (rw.got) row(img('m', 'card'), CARDS[rw.got.id].n + (rw.got.up ? '+' : ''), 'Added to your deck.'); }
   else row(img('m', 'card'), 'Card reward', `Choose 1 of ${rw.cards.length} cards.`, () => {
     const g = el('cards big');
-    for (const c of rw.cards) { const e = cardEl(c); e.onclick = () => { rw.got = UT.addCard(R, c.id, c.up); rw.cardDone = 1; took('card'); }; g.append(e); }
+    for (const c of rw.cards) { const q = el('ware'); q.append(...peekable(c, () => { rw.got = UT.addCard(R, c.id, c.up); rw.cardDone = 1; took('card'); })); g.append(q); }
     pickOver('Card reward', 'Add one to your deck.', g);
   });
   // a new level: more health and movement, or the ability that goes with it
@@ -1238,6 +1238,24 @@ function pickOver(title, sub, body, act) {
   const pg = pager(over, body, [...body.children]); s.append(body, pg, q); over.append(s); pg.fit();
 }
 
+// A card to take or buy, and the strip under it. The blue box there shows what an upgrade would make of the card; what you get stays the same.
+function peekable(c, get, under) {
+  let e = cardEl(c); e.onclick = get;
+  const foot = el('foot', under || '');
+  if (UT.canUpgrade(c)) {
+    const b = el('peek', '+', 'button'); let on = false; b.title = 'Preview the upgrade'; b.setAttribute('aria-label', `Preview ${CARDS[c.id].n} upgraded`); b.setAttribute('aria-pressed', 'false');
+    b.onclick = () => {
+      on = !on; snd('ui'); hideTip();
+      const n = cardEl(on ? { id: c.id, up: 1 } : c);
+      n.onclick = get;
+      if (on) { n.classList.add('peeking'); n.append(el('preview-label', 'Upgrade preview', 'span')); }
+      e.replaceWith(n); e = n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    };
+    foot.append(b);
+  }
+  return [e, foot];
+}
+
 // ---------- shop
 function shop(at) {
   const s = R.scr.s; openScreen('dim'); B.clear();
@@ -1245,16 +1263,7 @@ function shop(at) {
   const buy = (w, f) => { if (R.pearls < w.p) { snd('no'); return; } if (f() === false) { snd('no'); return; } R.pearls -= w.p; w.gone = 1; snd('coin'); save(); shop(pg.at()); };
   const tag = w => `<div class="price${R.pearls < w.p ? ' no' : w.sale ? ' sale' : ''}"><img src="${img('m', 'pearl')}" alt="">${w.p}${w.sale ? ' Sale!' : ''}</div>`;
   const g = el('cards'), items = []; for (const w of s.cards) { const q = el('ware' + (w.gone ? ' gone' : '')); const get = () => buy(w, () => { UT.addCard(R, w.id, w.up); });
-    let e = cardEl(w); e.onclick = get; const foot = el('foot', tag(w)); q.append(e, foot); items.push(q);
-    // the blue box shows what an upgrade would make of the card; what's for sale stays the same
-    if (UT.canUpgrade(w)) { const b = el('peek', '+', 'button'); let on = false; b.title = 'Preview the upgrade'; b.setAttribute('aria-label', `Preview ${CARDS[w.id].n} upgraded`); b.setAttribute('aria-pressed', 'false');
-      b.onclick = () => {
-        on = !on; snd('ui'); hideTip();
-        const n = cardEl(on ? { id: w.id, up: 1 } : w);
-        n.onclick = get;
-        if (on) { n.classList.add('peeking'); n.append(el('preview-label', 'Upgrade preview', 'span')); }
-        e.replaceWith(n); e = n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
-      }; foot.append(b); } }
+    q.append(...peekable(w, get, tag(w))); items.push(q); }
   items.push(brk());
   const item = (w, kind, d, f) => { const e = el('loot', `<img src="${img(kind, w.id)}" alt=""><div><b>${d.n}</b><span>${kwIn(d.d)}</span></div>${tag(w)}`, 'button'); e.disabled = !!w.gone; if (w.gone) e.style.visibility = 'hidden'; e.onclick = () => buy(w, f); return e; };
   for (const w of s.relics) items.push(item(w, 'r', RELICS[w.id], () => { UT.addRelic(R, w.id); }));

@@ -317,7 +317,7 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 .ware{display:grid;justify-items:center}
 .ware.gone{visibility:hidden}
 /* the shop's upgrade preview: blue, so it isn't taken for a card that is sold upgraded (green) */
-.ware .foot{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:7px}.ware .foot .price{margin:0}
+.ware .foot{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:7px}.ware .foot .price{margin:0}.ware .foot{min-height:27px}
 .peek{position:relative;width:27px;height:27px;padding:0;border:1px solid #75a9bb;border-radius:3px;background:#1d3c49;color:#b9d9e7;font:700 18px/1 var(--body);cursor:pointer}
 .peek::before{content:'';position:absolute;inset:-9px}.peek:hover{background:#365a69}.peek.on{background:#aacdda;color:#172e38}
 .card.peeking{--edge:#5a9bb3}.card.peeking::after{inset:2.5px}.card.peeking .nm{color:#26647b}
@@ -575,3 +575,5 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
   #right .big{font-size:17px;padding:9px 9px 8px;white-space:nowrap}
   #chart .hd{width:calc(50% - 64px)}#chart .hd h1{font-size:clamp(20px,6.9vw,32px)}
 }
+/* short phones: room for the preview button under each reward, with all three on one page */
+@media (max-width:999px) and (max-height:720px){.cards.big:has(.ware){row-gap:10px;padding-top:6px;padding-bottom:0}.cards.big:has(.ware) .card{--w:126px}}
