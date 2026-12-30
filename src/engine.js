@@ -535,7 +535,13 @@ function attack(C, u) {
     if (!dx && !dy) { dx = Math.sign(q.x - u.x); dy = dx ? 0 : Math.sign(q.y - u.y); }
     push(C, q, dx, dy, it.push);
   }
-  if (it.kelp && !C.sim) { C.discard.push({ uid: C.nid++, id: 'kelp', up: 0 }); ev(C, 'text', { x: ts[0][0], y: ts[0][1], s: '+1 Kelp', c: 'bad' }); }
+  if (it.kelp && !C.sim) foist(C, 'kelp', 'discard', ts[0][0], ts[0][1]);
+}
+// The enemy adds a card to your 'draw' pile (somewhere random), 'discard' pile or 'hand', for this battle. x, y: the tile it comes from.
+function foist(C, id, pile, x, y) {
+  const c = { uid: C.nid++, id, up: 0 };
+  if (pile === 'draw') C.draw.splice(UT.ri(C, C.draw.length + 1), 0, c); else C[pile].push(c);
+  ev(C, 'foist', { id, pile, x, y });
 }
 UT.attack = attack;
 // The Dredger's ultimate: nothing in the line survives, Bubbled or not, and the line itself becomes sea.

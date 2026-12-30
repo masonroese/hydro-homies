@@ -111,9 +111,9 @@ function applySnap(s, keep) {
   }
   for (const id of [...V.units.keys()]) if (!ids.has(id)) V.units.delete(id);
 }
-B.sync = C => { tweens.length = swells.length = 0; V = null; parts.length = floats.length = fxs.length = 0; applySnap(UT.snap(C)); };
+B.sync = C => { if (B.onCut) B.onCut(); tweens.length = swells.length = 0; V = null; parts.length = floats.length = fxs.length = 0; applySnap(UT.snap(C)); };
 B.refresh = C => applySnap(UT.snap(C));
-B.clear = () => { V = null; tweens.length = 0; };
+B.clear = () => { if (B.onCut) B.onCut(); V = null; tweens.length = 0; };
 
 // ---------- tweening
 const ease = t => 1 - (1 - t) * (1 - t), smooth = t => t * t * (3 - 2 * t);
@@ -263,6 +263,8 @@ const ANIM = {
     await tween(640, t => { v.x = a + (e.x - a) * t; v.y = b + (e.y - b) * t; v.z = ((t - 1) * 56 + Math.sin(t * Math.PI) * 104) * k; v.clip = v.z < 0 ? 1 : 0; });
     v.leap = 0; v.z = v.clip = 0; snd('bump'); dust([e.x, e.y]); const [x, y] = at(e.x, e.y); add(x, y, 8, { up: 1, c: ['#e6fbff', '#8fd6d8'], v: 110, w: 26 });
     await tween(150, t => { const p = Math.sin(t * Math.PI); v.sx = 1 + p * .16; v.sy = 1 - p * .16; }); },
+  // the enemy slips a card into your pile: the interface shows it (B.onFoist in ui.js)
+  async foist(e) { if (B.onFoist) await B.onFoist(e, at(e.x, e.y), tween); },
   // a new burrow: a wave crashes over the tile and leaves the ground cracked. A second passes between one and the next.
   async hole(e) {
     if (e.i) { await wait(BURROW_GAP); if (!V) return; }
