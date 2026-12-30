@@ -13,7 +13,7 @@ const unitAt = K => at(K.C, K.t.x, K.t.y);
 const foes = C => UT.monsters(C);
 const ring = (K, f) => { for (const [dx, dy] of DIRS) f(K.t.x + dx, K.t.y + dy, dx, dy); };
 const spawnObj = (K, type, hp) => UT.addUnit(K.C, type, K.t.x, K.t.y, hp ? { hp, max: hp } : null);
-const MELEE = { k: 'melee', need: 'unit' }, STRIKE = { k: 'melee', need: 'strike' }, LINE = { k: 'line', need: 'strike' }, LINEU = { k: 'line', need: 'unit' };
+const MELEE = { k: 'melee', need: 'unit' }, STRIKE = { k: 'melee', need: 'strike' }, LINE = { k: 'line', need: 'strike' }, LINEU = { k: 'line', need: 'unit' }, ARC = { k: 'line', need: 'wire' };
 const SELF = { k: 'self' }, DIR = { k: 'dir' };
 const near = (r, need) => ({ k: 'near', r, need });
 const lob = need => ({ k: 'lob', need: need || 'tile' });
@@ -95,10 +95,10 @@ undertow: { n: 'The Undertow', a: 'force', ty: 'P', r: 'r', c: 1, cu: 0, tg: SEL
   d: () => `Whenever a monster is {swept} away, gain 1 energy and draw 1.`, f: K => { pw(K, 'undertow', 1); } },
 
 // ===== STORM: shock, stun, energy, cards =====
-jolt: { n: 'Jolt', a: 'storm', ty: 'A', r: 'b', c: 1, tg: MELEE, shk: [0], v: [2], vu: [3],
+jolt: { n: 'Jolt', a: 'storm', ty: 'A', r: 'b', c: 1, tg: { k: 'melee', need: 'wire' }, shk: [0], v: [2], vu: [3],
   d: (v, up) => `{Shock} ${v[0]}.${up ? ' Allies unaffected.' : ''}`,
   f: K => { H.shock(K, K.t.x, K.t.y, K.v[0], K.up && 'foes'); } },
-arc: { n: 'Arc Lance', a: 'storm', ty: 'A', r: 'c', c: 1, tg: LINEU, shk: [0], v: [1], vu: [2],
+arc: { n: 'Arc Lance', a: 'storm', ty: 'A', r: 'c', c: 1, tg: ARC, shk: [0], v: [1], vu: [2],
   d: v => `{Shock} ${v[0]} to the first thing in a line.`, f: K => { H.shock(K, K.t.x, K.t.y, K.v[0]); } },
 spark: { n: 'Spark', a: 'storm', ty: 'A', r: 'c', c: 0, tg: MELEE, dmg: [0], v: [1], vu: [2],
   d: v => `Deal ${v[0]}.`, f: K => { H.atk(K, K.t.x, K.t.y, K.v[0]); } },
@@ -243,21 +243,21 @@ crane: { n: 'Harbour Crane', by: 'breakwater', a: 'force', ty: 'A', r: 'r', c: 2
   f: K => { const { C, t } = K, q = foes(C).filter(m => !m.heavy).sort((a, b) => UT.dist(a, t) - UT.dist(b, t))[0]; if (!q) return;
     q.x = t.x; q.y = t.y; UT.ev(C, 'hop', { id: q.id, big: 1 }); UT.doomed(C, q, () => { H.atk(K, t.x, t.y, K.v[0]); UT.enter(C, q); }); } },
 // --- the Stormwatch: herd them together, then shock
-tether: { n: 'Copper Tether', by: 'stormwatch', a: 'storm', ty: 'A', r: 'b', c: 1, tg: LINEU, shk: [1], v: [1, 1], vu: [1, 2],
+tether: { n: 'Copper Tether', by: 'stormwatch', a: 'storm', ty: 'A', r: 'b', c: 1, tg: ARC, shk: [1], v: [1, 1], vu: [1, 2],
   d: v => `{Pull} the first thing in a line ${v[0]}, then {Shock} it ${v[1]}.`,
-  f: K => { const q = unitAt(K); ev(K, 'line'); if (UT.dist(q, K.u) > 1) H.push(K, q, -K.t.dx, -K.t.dy, K.v[0]); if (!q.dead) H.shock(K, q.x, q.y, K.v[1]); } },
+  f: K => { const q = unitAt(K); ev(K, 'line'); if (!q) { H.shock(K, K.t.x, K.t.y, K.v[1]); return; } if (UT.dist(q, K.u) > 1) H.push(K, q, -K.t.dx, -K.t.dy, K.v[0]); if (!q.dead) H.shock(K, q.x, q.y, K.v[1]); } },
 telegraph: { n: 'Telegraph', by: 'stormwatch', a: 'storm', ty: 'S', r: 'b', c: 0, tg: SELF, v: [2], vu: [3],
   d: v => `Draw ${v[0]}. Only works if two monsters are touching.`,
   need: C => { const l = foes(C); return l.some(a => l.some(b => UT.dist(a, b) === 1)); }, no: 'No two monsters are touching',
   f: K => { UT.drawCards(K.C, K.v[0]); } },
-busbar: { n: 'Bus Bar', by: 'stormwatch', a: 'storm', ty: 'A', r: 'c', c: 1, tg: LINEU, shk: [0], v: [1], vu: [2],
+busbar: { n: 'Bus Bar', by: 'stormwatch', a: 'storm', ty: 'A', r: 'c', c: 1, tg: ARC, shk: [0], v: [1], vu: [2],
   d: v => `{Shock} ${v[0]} to the first thing in a line. If it reaches 2 or more monsters, gain 1 energy.`, f: K => { if (H.shock(K, K.t.x, K.t.y, K.v[0]) >= 2) K.C.energy++; } },
 prime: { n: 'Prime the Coil', by: 'stormwatch', a: 'storm', ty: 'S', r: 'c', c: 0, tg: SELF, v: [1], vu: [2],
   d: v => `Your next {Shock} this turn deals +${v[0]}.`, f: K => { K.C.fl.prime = (K.C.fl.prime || 0) + K.v[0]; UT.ev(K.C, 'text', { x: K.u.x, y: K.u.y, s: 'Primed', c: 'good' }); } },
 grid: { n: 'Power Grid', by: 'stormwatch', a: 'storm', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
   d: () => `Whenever a {Shock} reaches 2 or more monsters, draw 1.`, f: K => { pw(K, 'grid', 1); } },
-ballight: { n: 'Ball Lightning', by: 'stormwatch', a: 'storm', ty: 'A', r: 'r', c: 2, tg: near(5, 'foe'), shk: [0], v: [2], vu: [3],
-  d: v => `{Shock} ${v[0]} to any monster within 5.`, f: K => { H.shock(K, K.t.x, K.t.y, K.v[0]); } },
+ballight: { n: 'Ball Lightning', by: 'stormwatch', a: 'storm', ty: 'A', r: 'r', c: 2, tg: near(5, 'wirefoe'), shk: [0], v: [2], vu: [3],
+  d: v => `{Shock} ${v[0]} to a monster or building within 5.`, f: K => { H.shock(K, K.t.x, K.t.y, K.v[0]); } },
 // --- the Furnace: keep everything burning
 poker: { n: 'Hot Poker', by: 'furnace', a: 'ember', ty: 'A', r: 'b', c: 1, tg: STRIKE, dmg: [0], v: [2], vu: [3],
   d: v => `Deal ${v[0]} and {ignite}.`, f: K => { H.atk(K, K.t.x, K.t.y, K.v[0]); UT.ignite(K.C, K.t.x, K.t.y); } },
@@ -362,9 +362,9 @@ fullcargo: { n: 'Full Cargo', by: 'breakwater', returns: 1, a: 'force', ty: 'A',
 heaveho: { n: 'Heave Ho', by: 'breakwater', practised: 1, a: 'force', ty: 'A', r: 'u', c: 3, tg: LINEU, dmg: [0], v: [2, 4], vu: [3, 6],
   d: v => `Hit the first thing in a line for ${v[0]} and {push} it ${v[1]}. {Practised}.`,
   f: K => { const q = unitAt(K); ev(K, 'ball'); UT.doomed(K.C, q, () => { H.atk(K, K.t.x, K.t.y, K.v[0]); H.push(K, q, K.t.dx, K.t.dy, K.v[1]); }); } },
-stormfront: { n: 'Storm Front', by: 'stormwatch', returns: 1, a: 'storm', ty: 'A', r: 'u', c: 4, tg: near(4, 'foe'), shk: [0], v: [3], vu: [4],
-  d: v => `{Shock} ${v[0]} to any monster within 4. {Returning}.`, f: K => { H.shock(K, K.t.x, K.t.y, K.v[0]); } },
-rolling: { n: 'Rolling Thunder', by: 'stormwatch', practised: 1, a: 'storm', ty: 'A', r: 'u', c: 3, tg: LINEU, shk: [0], v: [2], vu: [3],
+stormfront: { n: 'Storm Front', by: 'stormwatch', returns: 1, a: 'storm', ty: 'A', r: 'u', c: 4, tg: near(4, 'wirefoe'), shk: [0], v: [3], vu: [4],
+  d: v => `{Shock} ${v[0]} to a monster or building within 4. {Returning}.`, f: K => { H.shock(K, K.t.x, K.t.y, K.v[0]); } },
+rolling: { n: 'Rolling Thunder', by: 'stormwatch', practised: 1, a: 'storm', ty: 'A', r: 'u', c: 3, tg: ARC, shk: [0], v: [2], vu: [3],
   d: v => `{Shock} ${v[0]} to the first thing in a line. {Practised}.`, f: K => { H.shock(K, K.t.x, K.t.y, K.v[0]); } },
 backdraught: { n: 'Backdraught', by: 'furnace', returns: 1, a: 'ember', ty: 'A', r: 'u', c: 4, tg: SELF, dmg: [0], v: [1], vu: [2],
   d: v => `Deal ${v[0]} to every monster and set it {burning}. {Returning}.`,

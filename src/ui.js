@@ -280,7 +280,7 @@ function update() {
   orb.setAttribute('aria-label', `${C.energy} energy remaining`);
   $('#pDraw b').textContent = C.draw.length; $('#pDisc b').textContent = C.discard.length;
   $('#bUndo').disabled = busy || !(C.placing ? Object.keys(drops) : undo).length; $('#bRewind').disabled = busy || rewound || !undo.length && !C.fl.cards && UT.wardens(C).every(w => !w.moved);
-  const can = C.hand.some(c => UT.wardens(C).some(w => UT.canPlay(C, c, w) && UT.targets(C, w, UT.tgOf(c, true)).length));
+  const can = C.hand.some(c => UT.wardens(C).some(w => UT.canPlay(C, c, w) && UT.targets(C, w, UT.tgOf(c, true)).some(t => !(CARDS[c.id].shk && UT.solid(C, t.x, t.y)))));   // a house to Shock isn't worth a reminder
   const E = $('#bEnd'); E.disabled = busy || !!C.placing; E.classList.toggle('ready', !busy && !can && !C.placing); E.classList.remove('doom'); E.textContent = 'End turn';
   if (fc && fc.over === 'lose' && !busy) { E.classList.add('doom'); }
   topbar(); if (selBottle >= 0 || $('#coach').classList.contains('brew')) coach();

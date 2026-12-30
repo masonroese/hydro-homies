@@ -968,13 +968,13 @@ UT.costOf = (C, c, u) => {
 const silent = (C, c, u) => a2(u, 'frogman') && !C.fl.silent && UT.CARDS[c.id].ty === 'A' && UT.baseCost(c) > 0 && C.T[ix(u.x, u.y)] === WATER;
 // Diver's Knife: the turn's first Attack from water that costs anything is 1 cheaper.
 const knifed = (C, c, u) => has(C, 'knife') && !C.fl.knife && UT.CARDS[c.id].ty === 'A' && UT.baseCost(c) > 0 && C.T[ix(u.x, u.y)] === WATER;
-// Attacks can be aimed at any tile in their pattern but your houses, so they can be played with
+// Attacks can be aimed at any tile in their pattern but your houses (a Shock can start from those too, see 'wire'), so they can be played with
 // nothing to hit. strict gives the card's real need, for hints about what is worth playing.
-const AIMED = new Set(['unit', 'strike', 'foe', 'other']), aimCache = new WeakMap();
+const AIMED = new Set(['unit', 'strike', 'foe', 'other', 'wire', 'wirefoe']), aimCache = new WeakMap();
 UT.tgOf = (c, strict) => {
   const d = UT.CARDS[c.id], tg = (c.up && d.tgu) || d.tg;
   if (strict || d.ty !== 'A' || !tg || !AIMED.has(tg.need)) return tg;
-  let a = aimCache.get(tg); if (!a) aimCache.set(tg, a = Object.assign({}, tg, { need: 'aim' }));
+  let a = aimCache.get(tg); if (!a) aimCache.set(tg, a = Object.assign({}, tg, { need: tg.need.startsWith('wire') ? 'any' : 'aim' }));
   return a;
 };
 UT.exhausts = c => { const d = UT.CARDS[c.id]; return c.up && d.xu !== undefined ? d.xu : !!d.x; };
@@ -1010,6 +1010,9 @@ UT.targets = (C, u, tg) => {
       case 'tile': return t !== HOUSE && t !== ROCK;
       case 'light': return !!q && q.side === 'e' && !q.heavy;
       case 'strike': return q ? true : t === ROCK;
+      // what a Shock can start from: anyone (wirefoe: any monster), a house or a rock
+      case 'wire': return !!q || solid(C, x, y);
+      case 'wirefoe': return q ? q.side === 'e' : solid(C, x, y);
       case 'aim': return !!q || t !== HOUSE;
       default: return true;
     }
@@ -1155,7 +1158,7 @@ const H = UT.H = {
       tiles.push([p, r]); from.push(i + 1); if (b) seen.push(b);
     }
     // a big landmark is hit once, however many of its tiles are reached
-    for (const [p, r] of tiles) if (solid(C, p, r) && (how !== 'foes' || (p === x && r === y)) && !walls.some(([e, f]) => grpOf(C, ix(e, f)).includes(ix(p, r)))) walls.push([p, r]);
+    for (const [p, r] of tiles) if (solid(C, p, r) && (how !== 'foes' || (p === x && r === y && rock(p, r))) && !walls.some(([e, f]) => grpOf(C, ix(e, f)).includes(ix(p, r)))) walls.push([p, r]);
     ev(C, 'shock', { tiles: [[u.x, u.y]].concat(tiles), from });
     const foes = seen.filter(a => a.side === 'e').length;
     n += tempest;
