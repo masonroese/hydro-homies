@@ -276,6 +276,20 @@ trap: { n: 'Buoby Trap', by: 'breakwater', a: 'force', ty: 'A', r: 'u', c: 1, tg
   } },
 fort: { n: 'Buoy Fortification', by: 'breakwater', a: 'tide', ty: 'P', r: 'u', c: 1, tg: SELF, v: [2], vu: [3],
   d: v => `Monsters take +${v[0]} from {collisions} with {buoys}. Buoys take none.`, f: K => { pw(K, 'fort', K.v[0]); } },
+deeptoll: { n: 'Toll of the Deep', by: 'breakwater', a: 'tide', ty: 'A', r: 'u', c: 2, cu: 1, tg: near(4, 'foe'), v: [1, 2], tally: C => 1 + 2 * C.st.swept,
+  d: v => `Deal ${v[0]} to a monster within 4, +${v[1]} for each one {swept} away this battle.${v.now === undefined ? '' : ` (${v.now})`}`,
+  f: K => { H.atk(K, K.t.x, K.t.y, K.v[0] + K.v[1] * K.C.st.swept); } },
+domino: { n: 'Domino Effect', by: 'breakwater', a: 'force', ty: 'P', r: 'r', c: 2, cu: 1, tg: SELF, v: [1],
+  d: v => `When a monster is {pushed} into another, {push} that one ${v[0]} too.`, f: K => { pw(K, 'domino', K.v[0]); } },
+allhands: { n: 'All Hands', by: 'breakwater', a: 'force', ty: 'S', r: 'u', c: 0, tg: SELF, v: [],
+  d: (v, up) => `Discard your hand. For each card, your next {push} goes 2 further and its {collision} deals +1.${up ? ' Draw 1.' : ''}`,
+  f: K => {
+    const { C } = K, n = C.hand.length;
+    C.discard.push(...C.hand.splice(0));
+    C.st.hands = (C.st.hands || 0) + n;
+    if (n) UT.ev(C, 'text', { x: K.u.x, y: K.u.y, s: `Next push +${2 * C.st.hands}`, c: 'good' });
+    if (K.up) UT.drawCards(C, 1);
+  } },
 crane: { n: 'Harbour Crane', by: 'breakwater', a: 'force', ty: 'A', r: 'r', c: 2, cu: 1, tg: near(ANY, 'land'), dmg: [0], v: [2], x: 1,
   d: v => `Pick a tile. Drop the nearest monster there for ${v[0]}. {Spent}.`,
   f: K => { const { C, t } = K, q = foes(C).filter(m => !m.heavy).sort((a, b) => UT.dist(a, t) - UT.dist(b, t))[0]; if (!q) return;

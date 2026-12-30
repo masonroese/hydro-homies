@@ -95,7 +95,7 @@ const TIPS = {
   undo: () => '<div><h4>Undo (Z)</h4>Take back a move. Playing a card or using a bottle locks in your moves so far; Rewind turn can still take those back.</div>',
   rewind: () => '<div><h4>Rewind turn</h4>Start this turn again from the top. Once per battle.</div>'
 };
-const powerTip = e => { const c = { id: e.dataset.power, up: +e.dataset.up }, n = +e.dataset.n; showTip(`<div><h4>${CARDS[c.id].n}${c.up ? '+' : ''}${n > 1 ? ` ×${n}` : ''}</h4>${fmt(cardText(c))}</div>${keyTip(keysIn(cardText(c)))}`, e.getBoundingClientRect(), false, true); };
+const powerTip = e => { if (e.dataset.say) return showTip(`<div><h4>${CARDS[e.dataset.power].n}</h4>${fmt(e.dataset.say)}</div>`, e.getBoundingClientRect(), false, true); const c = { id: e.dataset.power, up: +e.dataset.up }, n = +e.dataset.n; showTip(`<div><h4>${CARDS[c.id].n}${c.up ? '+' : ''}${n > 1 ? ` ×${n}` : ''}</h4>${fmt(cardText(c))}</div>${keyTip(keysIn(cardText(c)))}`, e.getBoundingClientRect(), false, true); };
 function showTip(html, r, side, over) {
   tip.innerHTML = html; tip.hidden = false;
   const w = tip.offsetWidth, h = tip.offsetHeight;
@@ -384,6 +384,7 @@ let powersFor = null;   // the battle these icons belong to
 function powersIn() {
   const l = [];
   for (const c of C.exhaust) if (CARDS[c.id].ty === 'P') { const q = l.find(p => p.id === c.id && p.up === (c.up ? 1 : 0)); if (q) q.n++; else l.push({ id: c.id, up: c.up ? 1 : 0, n: 1 }); }
+  const hands = C.st.hands || 0; if (hands) l.push({ id: 'allhands', up: 0, n: hands, say: `Your next {push} goes ${2 * hands} further and its {collision} deals +${hands}.` });   // waiting for a push
   const old = powersFor === node ? [...powersBox.children].map(e => e.dataset.key0) : null;
   const key = p => `${p.id}|${p.up}|${p.n}`;
   if (old && old.join() === l.map(key).join()) return powersBox;
@@ -391,7 +392,8 @@ function powersIn() {
   for (const p of l) {
     const e = el(old && !old.includes(key(p)) ? 'new' : '', p.n > 1 ? `<b>${p.n}</b>` : '', 'button');
     e.dataset.power = p.id; e.dataset.up = p.up; e.dataset.n = p.n; e.dataset.key0 = key(p); e.style.backgroundImage = A.cardBg(p.id);
-    e.setAttribute('aria-label', `${CARDS[p.id].n}: ${cardText(p).replace(/<[^>]+>|[{}]/g, '')}`);
+    if (p.say) e.dataset.say = p.say;
+    e.setAttribute('aria-label', `${CARDS[p.id].n}: ${(p.say || cardText(p)).replace(/<[^>]+>|[{}]/g, '')}`);
     e.onclick = () => powerTip(e); e.onfocus = () => { if (e.matches(':focus-visible')) powerTip(e); }; e.onblur = hideTip;
     setTimeout(() => e.classList.remove('new'), 800);
     powersBox.append(e);
@@ -582,11 +584,14 @@ async function act(f, move) {
   if (!UT.byId(C, active)) active = null;
   pre = null; hov = null; busy = true; touchAt = ''; closeFoe();
   const put = log.find(e => e.t === 'play' && e.uid), was = put && $(`#hand .card[data-uid="${put.uid}"]`), from = was && was.getBoundingClientRect();
+  const spots = $$('#hand .card').map(e => [+e.dataset.uid, e.getBoundingClientRect()]);
   deals++; hand.className = ''; update(); drawHand();
   // a card on its way back stays out of the hand until it lands there
   for (const e of log) if (e.t === 'echo') { const q = $(`#hand .card[data-uid="${e.card.uid}"]`); if (q) q.classList.add('away'); }
   if (C.hand.length >= n && C.revealed !== rev) { dealIn($$('#hand .card:not(.away)').slice(-(C.revealed - rev)), 90, true); }
   if (from && !B.calm) sendOff(put.uid, from, log.some(e => e.t === 'echo'));
+  // cards the played one threw away (All Hands) go too
+  if (put && !B.calm) spots.filter(q => q[0] !== put.uid).forEach(([id, r], i) => { const c = C.discard.find(q => q.uid === id); if (c) flyCard(c, r, toPile($('#pDisc')), 430, 60 + i * 50); });
   B.ui.walkTo = null; B.ui.focus = null; B.ui.hover = null; B.ui.house = null;
   await B.play(log);
   // two or more monsters downed by one move, card or bottle: the crew cheers

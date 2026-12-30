@@ -347,7 +347,9 @@ function push(C, u, dx, dy, n, opt) {
     if (blocked(C, x, y)) {
       const o = opt && opt.sail ? Object.assign({}, opt, { bump: (opt.bump || 0) + k }) : opt;
       const q = collide(C, u, x, y, o);
-      if (opt && opt.chain && q && !q.dead) push(C, q, dx, dy, opt.chain, { bump: opt.bump });
+      // Skittles sends on whatever it hit; Domino Effect does so whenever monster meets monster
+      const on1 = (opt && opt.chain || 0) + (q && u.side === 'e' && q.side === 'e' ? C.pw.domino || 0 : 0);
+      if (on1 && q && !q.dead) push(C, q, dx, dy, on1, { bump: opt && opt.bump });
       break;
     }
     u.x = x; u.y = y; k++;
@@ -1146,6 +1148,9 @@ const H = UT.H = {
     if (!q || q.dead || n <= 0) return 0;
     const opt = Object.assign({}, o);
     n += UT.further(u);
+    // All Hands: the first card to push something uses up everything that was saved
+    if (C.st.hands && !q.heavy) { K.hands = (K.hands || 0) + C.st.hands; C.st.hands = 0; }
+    if (K.hands) { n += 2 * K.hands; opt.bump = (opt.bump || 0) + K.hands; }
     if (a1(u, 'selkie') && DIRS.some(([a, b]) => on(q.x + a, q.y + b) && C.T[ix(q.x + a, q.y + b)] === WATER)) n++;
     if (UT.bumps(u)) opt.bump = (opt.bump || 0) + UT.bumps(u);
     const k = push(C, q, dx, dy, n, opt);
