@@ -3,7 +3,7 @@
 (function (G) {
 'use strict';
 const UT = G.UT, S = UT.SND = { on: true, music: true, vol: .8 };
-let ac = null, out = null, mus = null, noise = null, started = false;
+let ac = null, out = null, mus = null, noise = null, started = false, localDap = null;
 const ok = () => ac && S.on;
 S.wake = () => {
   if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
@@ -18,7 +18,11 @@ S.wake = () => {
   if (!started) { started = true; sea(); setInterval(songTick, 250); loadRec(); }
 };
 if (G.document) document.addEventListener('visibilitychange', () => { if (ac) (document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); });
-S.setOn = v => { S.on = v; if (out) out.gain.setTargetAtTime(v ? S.vol : 0, ac.currentTime, .05); };
+S.setOn = v => {
+  S.on = v;
+  if (out) out.gain.setTargetAtTime(v ? S.vol : 0, ac.currentTime, .05);
+  if (localDap) localDap.muted = !v;
+};
 S.setMusic = v => { S.music = v; if (mus) mus.gain.setTargetAtTime(v ? .35 : 0, ac.currentTime, .3); };
 
 function tone(f, dur, o) {
@@ -118,6 +122,45 @@ const FX = {
   bell: () => { for (const [m, v] of [[1, .2], [2.01, .11], [2.98, .07], [4.2, .04]]) tone(220 * m, 2.2 / m ** .4, { v }); }
 };
 const last = {};
+// The second section of the combined boss cue is the game's existing Yarr recording.
+const DAP_YARR_AT = 96549 / 32000, DAP_LENGTH = 135182 / 32000;
+S.preloadBossDap = () => {
+  if (G.location?.protocol === 'file:' && !G.Shell && !localDap && typeof Audio !== 'undefined') {
+    localDap = new Audio('src/sfx/boss-dap.wav');
+    localDap.preload = 'auto';
+  }
+};
+S.bossDap = () => {
+  S.mood = 'calm'; songTick();
+  const clip = buf['boss-dap'], wall = performance.now();
+  const cue = { duration: (clip?.duration || DAP_LENGTH) * 1000, elapsed: () => performance.now() - wall, stop() {} };
+  if (!S.on) return cue;
+  if (clip && ac.state === 'running') {
+    const lead = .025, start = ac.currentTime + lead;
+    const bass = ac.createBufferSource(), voice = ac.createBufferSource(), gain = ac.createGain();
+    bass.buffer = voice.buffer = clip;
+    gain.gain.value = 1.7;
+    bass.connect(gain); gain.connect(mus);
+    voice.connect(out);
+    bass.start(start, 0, DAP_YARR_AT);
+    voice.start(start + DAP_YARR_AT, DAP_YARR_AT);
+    cue.elapsed = () => ac.state === 'running' ? (ac.currentTime - start) * 1000 : performance.now() - wall - lead * 1000;
+    cue.stop = () => { bass.stop(); voice.stop(); };
+  } else if (localDap) {
+    const offset = S.music ? 0 : DAP_YARR_AT;
+    let timer;
+    const start = () => {
+      localDap.currentTime = offset;
+      localDap.volume = S.vol;
+      localDap.muted = !S.on;
+      localDap.play().catch(() => {});
+    };
+    if (offset) timer = setTimeout(start, offset * 1000); else start();
+    cue.elapsed = () => localDap.paused ? performance.now() - wall : localDap.currentTime * 1000;
+    cue.stop = () => { clearTimeout(timer); localDap.pause(); };
+  }
+  return cue;
+};
 S.fx = n => {
   if (!ok() || !FX[n]) return;
   const t = ac.currentTime; if (last[n] && t - last[n] < .03) return;
@@ -146,7 +189,7 @@ const REC = {
 };
 const buf = {};
 function loadRec() {
-  const names = new Set(['storm']); for (const k in REC) REC[k][0].forEach(n => names.add(n));
+  const names = new Set(['storm', 'boss-dap']); for (const k in REC) REC[k][0].forEach(n => names.add(n));
   // The Android app opens the game from file://, where fetch is refused, so its build packs the
   // recordings as base64 into src/sfx/pack.js and they come in through a script tag instead.
   const pack = G.location && G.location.protocol === 'file:' && new Promise((yes, no) => { const t = document.createElement('script'); t.src = 'src/sfx/pack.js'; t.onload = yes; t.onerror = no; document.head.append(t); });

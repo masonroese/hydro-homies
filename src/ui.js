@@ -188,6 +188,7 @@ function openFight(fresh) {
   scr.className = '';
   B.act = R.act; B.sync(C); B.shown = C.beacon;
   SND.act = R.act; SND.mood = node.k === 'boss' ? 'boss' : 'fight';
+  if (node.k === 'boss') primeBossDap(R.crew);
   undo = []; drops = {}; dropFor = 0; if (fresh || !turnStart) turnStart = pack();
   sel = null; selBottle = -1; busy = false;
   active = null; pin = null;   // nobody is chosen until the player chooses, so a card never goes to the wrong diver
@@ -485,7 +486,8 @@ async function act(f, move) {
   B.ui.walkTo = null; B.ui.focus = null; B.ui.hover = null; B.ui.house = null;
   await B.play(log);
   // two or more monsters downed by one move, card or bottle: the crew cheers
-  if (log.filter(e => (e.t === 'die' || e.t === 'swept') && e.side === 'e').length >= 2) snd('yarr');
+  const bossWin = C?.over === 'win' && node?.k === 'boss';
+  if (!bossWin && log.filter(e => (e.t === 'die' || e.t === 'swept') && e.side === 'e').length >= 2) snd('yarr');
   settle();
 }
 function settle() {
@@ -671,11 +673,66 @@ function coachStep(e) {
 }
 
 // ---------- end of a battle
+const dapSheets = new Map(), DAP_W = 176, DAP_H = 96;
+// The slap, clasp lift, release and finishing move land on the four bass attacks.
+const DAP_FRAMES = [0, 115, 245, 452, 1020, 1795, 2240, 2570, 2760, 2950];
+let cancelBossDap = null;
+function primeBossDap(crew) {
+  SND.preloadBossDap();
+  if (dapSheets.has(crew)) return;
+  const sheet = new Image();
+  sheet.src = 'src/sprites/victory/' + crew + '.webp';
+  dapSheets.set(crew, sheet);
+}
+function playBossDap(crew) {
+  const cue = SND.bossDap();
+  const sheet = dapSheets.get(crew);
+  const still = B.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let layer, ctx;
+  return new Promise(resolve => {
+    let request, watchdog, last = -1;
+    const release = completed => {
+      cancelAnimationFrame(request); clearTimeout(watchdog); cue.stop();
+      if (layer) layer.remove();
+      cancelBossDap = null;
+      resolve(completed);
+    };
+    const tick = () => {
+      const time = cue.elapsed();
+      if (time >= cue.duration) return release(true);
+      if (!layer && sheet?.complete && sheet.naturalWidth === DAP_W * DAP_FRAMES.length && sheet.naturalHeight === DAP_H) {
+        layer = el('boss-dap');
+        layer.setAttribute('aria-hidden', 'true');
+        const canvas = document.createElement('canvas');
+        canvas.width = DAP_W; canvas.height = DAP_H;
+        ctx = canvas.getContext('2d');
+        if (ctx) ctx.imageSmoothingEnabled = false;
+        layer.append(canvas);
+        $('#fight').append(layer);
+      }
+      if (ctx) {
+        let pose = still ? 7 : 0;
+        while (!still && pose + 1 < DAP_FRAMES.length && time >= DAP_FRAMES[pose + 1]) pose++;
+        if (pose !== last) {
+          ctx.clearRect(0, 0, DAP_W, DAP_H);
+          ctx.drawImage(sheet, pose * DAP_W, 0, DAP_W, DAP_H, 0, 0, DAP_W, DAP_H);
+          last = pose;
+        }
+        if (!still) layer.style.opacity = Math.max(0, Math.min(1, time / 90, (cue.duration - time) / 200));
+      }
+      request = requestAnimationFrame(tick);
+    };
+    cancelBossDap = () => release(false);
+    watchdog = setTimeout(() => release(true), cue.duration + 320);
+    tick();
+  });
+}
 async function finish() {
   $('#coach').hidden = true; hideTip(); B.ui.targets = B.ui.moves = B.ui.pre = null; B.ui.fc = null; hand.innerHTML = ''; hand.className = '';
   B.ui.active = null; busy = true; B.ui.busy = true;
   const won = C.over === 'win';
-  snd(won ? 'win' : 'lose');
+  const bossWin = won && node.k === 'boss';
+  if (!bossWin) snd(won ? 'win' : 'lose');
   const fled = won && UT.eliteLeft(C);
   B.banner(fled ? 'It got away' : won ? (C.boss ? 'It sinks' : 'Successful defense!') : 'Lights out', won && !fled ? 'good' : 'bad');
   const c = C, n = node, had = R.st.bounties, rw = UT.finishFight(R, c, n);
@@ -685,7 +742,10 @@ async function finish() {
   } else R.scr = { k: 'end', won: 0, why: c.beacon <= 0 ? 'The Beacon went out.' : 'All three divers are down.' };
   const pay = R.dev ? null : UT.metaBattle(meta, R, c, n, won, R.st.bounties > had); if (rw) rw.earn = pay;
   saveMeta(); save();
-  const run = R; await new Promise(r => setTimeout(r, 1250));
+  const run = R;
+  if (bossWin) {
+    if (!await playBossDap(run.crew)) return;
+  } else await new Promise(r => setTimeout(r, 1250));
   if (R !== run) return; // quit from the menu during the pause
   if (R.scr.k === 'end') return endRun();
   reward();
@@ -693,6 +753,7 @@ async function finish() {
 
 // ======================================================= screens
 function openScreen(cls) {
+  if (cancelBossDap) cancelBossDap();
   $('#fight').hidden = true; $('#coach').hidden = true; over.hidden = true; hideTip(); closeFoe(); busy = false;
   hud.hidden = !R; scr.hidden = false; scr.className = cls || 'dim'; scr.innerHTML = ''; scr.scrollTop = 0;
   B.ui.lamp = null; SND.mood = R ? 'calm' : 'title'; if (R) { SND.act = R.act; B.act = R.act; } topbar();
