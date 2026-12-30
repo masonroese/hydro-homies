@@ -176,8 +176,8 @@ opener: { n: 'Shell Cracker', a: 'tide', ty: 'A', r: 'c', c: 1, tg: MELEE, dmg: 
   d: v => `{Crack} the target, then deal ${v[0]}.`, f: K => { const q = unitAt(K); UT.crack(K.C, q); H.atk(K, K.t.x, K.t.y, K.v[0]); } },
 bulwark: { n: 'Breakwater', a: 'tide', ty: 'S', r: 'c', c: 2, cu: 1, tg: SELF, v: [0], vu: [1],
   d: v => `{Bubble} yourself and every house and diver beside you.${v[0] ? ' Draw 1.' : ''}`, f: K => { UT.shieldUnit(K.C, K.u); ring(K, (x, y) => UT.shieldTile(K.C, x, y)); if (K.v[0]) UT.drawCards(K.C, K.v[0]); } },
-buoy: { n: 'Buoy', a: 'tide', ty: 'S', r: 'c', c: 1, cu: 0, tg: near(3, 'empty'), v: [2],
-  d: v => `Set down a buoy with ${v[0]} health within 3. It blocks shots and monsters.`, f: K => { spawnObj(K, 'buoy'); } },
+buoy: { n: 'Buoy', a: 'tide', ty: 'S', r: 'c', c: 1, cu: 0, tg: near(3, 'empty'), v: [],
+  d: () => `Set down a {buoy} within 3.`, f: K => { spawnObj(K, 'buoy'); } },
 march: { n: 'Double Time', a: 'tide', ty: 'S', r: 'c', c: 0, tg: near(ANY, 'moved'), v: [0], vu: [1],
   d: v => `A diver who has moved may move again.${v[0] ? ' Draw 1.' : ''}`, f: K => { const q = unitAt(K); q.moved = 0; UT.ev(K.C, 'text', { x: q.x, y: q.y, s: 'Move again', c: 'good' }); if (K.v[0]) UT.drawCards(K.C, K.v[0]); } },
 zip: { n: 'Grapple Line', a: 'tide', ty: 'S', r: 'c', c: 0, tg: { k: 'dir', open: 1 }, v: [0], vu: [1],
@@ -234,8 +234,8 @@ gaff: { n: 'Gaff Hook', by: 'breakwater', a: 'force', ty: 'A', r: 'b', c: 1, tg:
 pileup: { n: 'Pile Up', by: 'breakwater', a: 'force', ty: 'A', r: 'c', c: 1, tg: STRIKE, dmg: [0], v: [1], vu: [2],
   d: v => `Deal ${v[0]}, +1 for each house, rock or unit beside the target, counting you.`,
   f: K => { let n = K.v[0]; ring(K, (x, y) => { if (on(x, y) && UT.blocked(K.C, x, y)) n++; }); H.atk(K, K.t.x, K.t.y, n); } },
-crates: { n: 'Stack Crates', by: 'breakwater', a: 'tide', ty: 'S', r: 'c', c: 1, cu: 0, tg: near(3, 'empty'), v: [1],
-  d: v => `Set down a buoy with ${v[0]} health within 3. Draw 1.`, f: K => { spawnObj(K, 'buoy', K.v[0]); UT.drawCards(K.C, 1); } },
+crates: { n: 'Stack Crates', by: 'breakwater', a: 'tide', ty: 'S', r: 'c', c: 1, cu: 0, tg: near(3, 'empty'), v: [],
+  d: () => `Set down a {buoy} within 3. Draw 1.`, f: K => { spawnObj(K, 'buoy'); UT.drawCards(K.C, 1); } },
 longshore: { n: 'Longshoremen', by: 'breakwater', a: 'force', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
   d: () => `The first {collision} on each of your turns draws 1.`, f: K => { pw(K, 'longshore', 1); } },
 claim: { n: 'Insurance Claim', by: 'breakwater', a: 'force', ty: 'A', r: 'u', c: 1, cu: 0, tg: near(2, 'foe'), v: [1], tally: C => C.fl.bumps || 0,
@@ -244,6 +244,23 @@ claim: { n: 'Insurance Claim', by: 'breakwater', a: 'force', ty: 'A', r: 'u', c:
 brace: { n: 'Brace for Impact', by: 'breakwater', a: 'tide', ty: 'S', r: 'u', c: 1, tg: SELF, v: [],
   d: (v, up) => `Houses take no damage from {collisions} this turn.${up ? ' Draw 1 for each house hit.' : ''}`,
   f: K => { K.C.fl.brace = Math.max(K.C.fl.brace || 0, K.card.up ? 2 : 1); UT.ev(K.C, 'text', { x: K.u.x, y: K.u.y, s: 'Brace!', c: 'good' }); } },
+trap: { n: 'Buoby Trap', by: 'breakwater', a: 'force', ty: 'A', r: 'u', c: 1, tg: SELF, dmg: [0], v: [3],
+  d: (v, up) => `Destroy every {buoy}. Each bursts for ${up ? `${v[0]} on every monster beside it` : burst(v, '')}.`,
+  need: C => C.units.some(q => q.type === 'buoy'), no: 'There are no buoys',
+  f: K => {
+    const { C } = K, l = C.units.filter(q => q.type === 'buoy').map(q => [q.x, q.y, q]);
+    for (const [,, q] of l) UT.die(C, q, 'boom');
+    for (const [x, y] of l) {
+      UT.ev(C, 'boom', { x, y, n: 3 });
+      for (const [dx, dy] of UT.DIRS) {
+        const a = x + dx, b = y + dy, q = at(C, a, b);
+        if (!UT.on(a, b) || (K.up && !(q && q.side === 'e'))) continue;
+        if (q || C.T[UT.ix(a, b)] !== 3) H.atk(K, a, b, K.v[0], 'boom'); else UT.hitTile(C, a, b, K.v[0], 'boom', null);
+      }
+    }
+  } },
+fort: { n: 'Buoy Fortification', by: 'breakwater', a: 'tide', ty: 'P', r: 'u', c: 1, tg: SELF, v: [2], vu: [3],
+  d: v => `Monsters take +${v[0]} from {collisions} with {buoys}. Buoys take none.`, f: K => { pw(K, 'fort', K.v[0]); } },
 crane: { n: 'Harbour Crane', by: 'breakwater', a: 'force', ty: 'A', r: 'r', c: 2, cu: 1, tg: near(ANY, 'land'), dmg: [0], v: [2], x: 1,
   d: v => `Pick a tile. Drop the nearest monster there for ${v[0]}. {Spent}.`,
   f: K => { const { C, t } = K, q = foes(C).filter(m => !m.heavy).sort((a, b) => UT.dist(a, t) - UT.dist(b, t))[0]; if (!q) return;

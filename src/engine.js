@@ -136,8 +136,8 @@ function duck(C) {
     ev(C, 'dive', { x: u.x, y: u.y, id: u.id });
   }
 }
-// How many divers and houses an attack from x, y would strike.
-const strikes = (C, u, it, x, y) => tilesOf(C, u, it, x, y).filter(([a, b]) => { const q = at(C, a, b); return q ? friend(q) : C.T[ix(a, b)] === HOUSE; }).length;
+// How many divers, houses and buoys an attack from x, y would strike.
+const strikes = (C, u, it, x, y) => tilesOf(C, u, it, x, y).filter(([a, b]) => { const q = at(C, a, b); return q ? friend(q) || q.type === 'buoy' : C.T[ix(a, b)] === HOUSE; }).length;
 // At the end of the enemy turn each one comes up, same health, on the tile where its next attack strikes the most divers and
 // houses. Ties go to the better hit, then to the tile furthest from the divers. Nothing random, so no luck is spent here.
 function surface(C) {
@@ -321,7 +321,9 @@ function bumpDmg(C, u, opt) {
 function collide(C, u, x, y, opt) {
   const q = at(C, x, y);
   ev(C, 'bump', { x: u.x, y: u.y, id: u.id, tx: x, ty: y });
-  const a = bumpDmg(C, u, opt), b = q ? bumpDmg(C, q, opt) : 1;
+  // Buoy Fortification: buoys shrug off collisions and monsters come off worse
+  const fort = C.pw.fort || 0, buoy = m => !!m && m.type === 'buoy', knock = (m, o) => fort && buoy(m) ? 0 : bumpDmg(C, m, opt) + (m.side === 'e' && buoy(o) ? fort : 0);
+  const a = knock(u, q), b = q ? knock(q, u) : 1;
   C.fl.bumps = (C.fl.bumps || 0) + 1;   // Insurance Claim counts these
   hurt(C, u, a, 'bump');
   if (q) hurt(C, q, b, 'bump');
@@ -650,7 +652,8 @@ function scoreAttack(C, u, it, x, y, claim) {
       if (q.type === 'boat') s += it.k === 'pull' && Math.abs(a - x) + Math.abs(b - y) > 1 ? 0 : (claim[i] || 0) > (q.shield ? it.d : 0) ? 2 : 12 - (q.shield ? 3 : 0);
       else if (q.side === 'w') s += 8 + (q.hp <= it.d ? 1 : 0) - (q.shield ? 3 : 0);
       else if (q.side === 'e') s -= 8;
-      else s += q.type === 'buoy' ? 5 : 1;
+      // a buoy is as good as a house, until somebody already has it covered
+      else s += q.type === 'buoy' && q.hp > (claim[i] || 0) ? 6 - (q.shield ? 2 : 0) : 1;
     } else if (C.T[i] === HOUSE) {
       const left = C.H[i] - (claim[i] || 0);
       s += left > 0 ? 5.5 + Math.min(left, it.d) * 0.5 - (C.SH[i] ? 2 : 0) + (bldPer(C, i) - 1) : 1;
@@ -678,6 +681,7 @@ function plan(C, u) {
   const ts = templates(C, u), boat = C.units.find(q => q.type === 'boat');
   const houses = [];
   for (let k = 0; k < 64; k++) if (C.T[k] === HOUSE) houses.push([k % N, (k / N) | 0]);
+  for (const q of C.units) if (q.type === 'buoy') houses.push([q.x, q.y]);
   let best = null, bs = -1e9;
   for (const [x, y] of spots) {
     const i = ix(x, y);

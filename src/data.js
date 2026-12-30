@@ -19,10 +19,11 @@ UT.KEY = {
   practised: ['Practised', 'Costs 1 less each time this card is played, for the rest of the battle.'],
   spent: ['Spent', 'Leaves your deck until the battle is over.'],
   lob: ['Lob', 'Hits a tile at least 2 away in a straight line, over anything in between.'],
+  buoy: ['Buoy', 'Has 1 health. Monsters go for it like a house, and it blocks shots. Can be pushed.'],
   beacon: ['Beacon', 'Your life. Every point of damage to a house dims it by 1. At 0 the coast goes dark and the run ends.'],
   heavy: ['Heavy', 'Can\'t be moved, and pushes don\'t hurt it. Pushing something else into it does.']
 };
-UT.KEYALIAS = { pushes: 'push', pushed: 'push', collisions: 'collision', shocks: 'shock', burning: 'burn', ignites: 'ignite', bubbles: 'bubble', bubbled: 'bubble', pulls: 'pull', pulled: 'pull', stuns: 'stun', cracks: 'crack', cracked: 'crack', burns: 'burn', ignited: 'ignite', lobs: 'lob', lobbed: 'lob', flies: 'floats', floating: 'floats' };
+UT.KEYALIAS = { buoys: 'buoy', pushes: 'push', pushed: 'push', collisions: 'collision', shocks: 'shock', burning: 'burn', ignites: 'ignite', bubbles: 'bubble', bubbled: 'bubble', pulls: 'pull', pulled: 'pull', stuns: 'stun', cracks: 'crack', cracked: 'crack', burns: 'burn', ignited: 'ignite', lobs: 'lob', lobbed: 'lob', flies: 'floats', floating: 'floats' };
 
 // ---------- divers
 // Everyone starts at level 1 with no ability. At level 2 a diver takes either +1 health and +1 move or the first ability (t, d);
@@ -183,7 +184,7 @@ function marks(C, n, d) {
 
 UT.O = {
   barrel: { n: 'Powder Barrel', hp: 1, boom: 2, d: 'Breaks for 2 to everything beside it, houses too, and sets it alight. Can be pushed.' },
-  buoy: { n: 'Buoy', hp: 2, d: 'Blocks shots and monsters. Can be pushed.' },
+  buoy: { n: 'Buoy', hp: 1, d: 'Monsters go for it like a house. Blocks shots. Can be pushed.' },
   rod: { n: 'Lightning Rod', hp: 2, heavy: 1, d: 'Strikes every monster beside it for 1 at the start of your turn.' },
   boat: { n: 'Fishing Boat', hp: 1, heavy: 1, amph: 1, worth: 2, d: 'Sails 1 tile after the enemies attack. If it sinks, you lose 2 Beacon. It kills any monster it runs into, but sinks too unless it has a Bubble.' }
 };
