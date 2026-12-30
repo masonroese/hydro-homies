@@ -1159,7 +1159,7 @@ const pic = (kind, id) => { const i = new Image(); i.src = img(kind, id); i.styl
 function rest() {
   const n = UT.restAmount(R), junk = R.deck.filter(c => CARDS[c.id].ty === 'X').length, idol = R.relics.includes('idol');
   scene('Drydock', 'Hot water, dry socks, and a workbench. There is time for one thing before the tide turns.', UT.crewOf(R).w, [
-    ['Rekindle', idol ? 'The Salt Idol won\'t let you rest.' : `Restore ${Math.min(n, R.maxBeacon - R.beacon)} Beacon.`, () => { UT.heal(R, n); snd('heal'); map(); }, idol || R.beacon >= R.maxBeacon],
+    ['Rekindle', idol ? 'The Salt Idol won\'t let you rekindle.' : `Restore ${Math.min(n, R.maxBeacon - R.beacon)} Beacon.`, () => { UT.heal(R, n); snd('heal'); map(); }, idol || R.beacon >= R.maxBeacon],
     ['Blacksmith', 'Upgrade a card.', () => chooseCard('upgrade', () => { map(); }), !R.deck.some(UT.canUpgrade)],
     ...(junk ? [['Trim', `Remove ${plural(junk, 'card')} of dead weight.`, () => { R.deck = R.deck.filter(c => CARDS[c.id].ty !== 'X'); snd('bump'); map(); }]] : []),
     ['Push on', 'Do nothing.', () => map()]

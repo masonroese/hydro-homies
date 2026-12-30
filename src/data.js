@@ -208,7 +208,7 @@ UT.RELICS = {
   tooth: { n: 'Shark Tooth', r: 'c', d: 'The toughest monster starts every battle Cracked.' },
   flint: { n: 'Flint and Steel', r: 'c', d: 'A random monster starts every battle burning.' },
   limpet: { n: 'Limpet Boots', r: 'c', d: 'Divers who block a burrow take no damage, and seal it for good.' },
-  hammock: { n: 'Good Hammock', r: 'c', d: 'Resting restores 2 more Beacon.' },
+  hammock: { n: 'Good Hammock', r: 'c', d: 'Rekindling at a drydock restores 2 more Beacon.' },
   cork: { n: 'Cork Vests', r: 'c', d: 'Your divers are Amphibious: they can use Attacks while standing in water.' },
   boots: { n: 'Rubber Boots', r: 'c', not: 'stormwatch', d: 'Your divers are immune to Shock.' },
   asbestos: { n: 'Asbestos Gloves', r: 'c', d: 'Your divers can\'t Burn.' },
@@ -231,7 +231,7 @@ UT.RELICS = {
   // boss
   flag: { n: 'Black Flag', r: 'b', d: '+1 energy every turn. Battles start with 1 more monster.' },
   compass: { n: 'Cracked Compass', r: 'b', d: '+1 energy every turn. Divers walk 1 tile less.' },
-  idol: { n: 'Salt Idol', r: 'b', d: '+1 energy every turn. You can no longer rest at drydocks.' },
+  idol: { n: 'Salt Idol', r: 'b', d: '+1 energy every turn. You can no longer rekindle at drydocks.' },
   crate: { n: 'Millstone', r: 'b', d: '+1 energy every turn. Draw 1 card fewer.' },
   goldglass: { n: 'Brass Telescope', r: 'b', d: 'Draw 1 more card every turn.' },
   bigwick: { n: 'Second Lamp', r: 'b', d: 'Beacon maximum +5, and refill it.' },
