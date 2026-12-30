@@ -2,7 +2,7 @@
 (function (G) {
 'use strict';
 const UT = G.UT;
-UT.ROWS = 7; UT.COLS = 5;
+UT.ROWS = 7; UT.COLS = 6;
 const START_BEACON = 10;
 
 UT.newRun = (crewId, storm, seed) => {
@@ -30,7 +30,7 @@ UT.makeMap = R => {
   const ROWS = UT.ROWS, COLS = UT.COLS;
   for (;;) {
     const nodes = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
-    const starts = UT.shuffle(R, [0, 1, 2, 3, 4]).slice(0, 4);
+    const starts = UT.shuffle(R, Array.from({ length: COLS }, (_, col) => col)).slice(0, COLS - 1);
     const edges = new Set();
     for (const s of starts) {
       let c = s;
@@ -57,8 +57,8 @@ UT.makeMap = R => {
       n.to.sort((a, b) => a - b);
     }
     const w = [
-      { fight: 1 }, { fight: 5, event: 4 }, { fight: 5, event: 3, shop: 2, elite: R.act > 0 ? 1 : 0 }, { chest: 1 },
-      { fight: 4, elite: 5, event: 1 }, { fight: 4, event: 3, shop: 4, elite: 2 }, { rest: 1 }
+      { fight: 1 }, { fight: 5, event: 4 }, { fight: 5, event: 3, shop: 1.5, elite: R.act > 0 ? 1 : 0 }, { chest: 1 },
+      { fight: 4, elite: 5, event: 1 }, { fight: 4, event: 3, shop: 3, elite: 2 }, { rest: 1 }
     ];
     const parents = (r, c) => r ? nodes[r - 1].filter(n => n && n.to.includes(c)) : [];
     for (let r = 0; r < ROWS; r++) for (const n of nodes[r]) if (n) {
@@ -76,7 +76,25 @@ UT.makeMap = R => {
     }
     const all = nodes.flat().filter(Boolean), cnt = k => all.filter(n => n.k === k).length;
     if (cnt('elite') < 1 || cnt('shop') < 1 || cnt('event') < 2) continue;
-    return { nodes, boss: { r: ROWS, c: 2, k: 'boss', enc: UT.encounter(R, 'boss', ROWS, R) } };
+    const boss = { r: ROWS, c: 2, k: 'boss', enc: UT.encounter(R, 'boss', ROWS, R) };
+    const chart = { rng: R.rng };
+    // Give forced stops another way out whenever an existing stop fits the route.
+    for (const n of UT.shuffle(chart, all.filter(n => n.to.length === 1))) {
+      const r = n.r, c = n.c;
+      const opts = nodes[r + 1].filter(q => q && Math.abs(q.c - c) <= 1 && !n.to.includes(q.c)
+        && !(n.k === 'elite' && q.k === 'elite') && (q.c === c || !edges.has(r + ',' + q.c + ',' + c)));
+      if (!opts.length) continue;
+      const to = UT.pick(chart, opts).c;
+      edges.add(r + ',' + c + ',' + to);
+      n.to.push(to); n.to.sort((a, b) => a - b);
+    }
+    // Keep shops at their usual points on the map. Replacing a stop also drops its encounter and bounty.
+    const market = [...nodes[2], ...nodes[5]].filter(Boolean);
+    const spare = market.filter(n => n.k === 'fight');
+    const shop = UT.pick(chart, spare.length ? spare
+      : market.filter(n => (n.k === 'event' && cnt('event') > 2) || (n.k === 'elite' && cnt('elite') > 1)));
+    if (shop) nodes[shop.r][shop.c] = { r: shop.r, c: shop.c, to: shop.to, k: 'shop' };
+    return { nodes, boss };
   }
 };
 function boatFight(n) { delete n.bld; n.enc.boat = 1; n.bounty = 'boat'; }

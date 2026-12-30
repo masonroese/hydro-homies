@@ -1112,29 +1112,54 @@ const KD = { fight: 'Monsters coming ashore. Win pearls and a card.', elite: 'A 
 function map(peek) {
   if (!peek) { R.scr = { k: 'map' }; C = null; save(); openScreen('full'); B.clear(); }
   const root = peek || scr; root.querySelectorAll('#chart').forEach(q => q.remove());
-  const ch = el('', ''); ch.id = 'chart'; root.append(ch);
+  const ch = el('', ''); ch.id = 'chart';
+  if (peek) ch.style.top = '0';
+  root.append(ch);
   const W = ch.clientWidth, H = ch.clientHeight, tall = W < 1000, rows = UT.ROWS + 1;
+  const cols = R.map.nodes[0].length, middle = (cols - 1) / 2;
+  const lane = tall ? Math.min(W * .84 / cols, 88) : Math.min(H * .975 / cols, 112);
+  const stamp = Math.min(W <= 620 ? 52 : 64, Math.floor(lane * .82));
+  ch.style.setProperty('--map-stamp', stamp + 'px');
+  ch.style.setProperty('--map-elite', Math.min(stamp + 8, Math.floor(lane * .88)) + 'px');
   // a phone too short for full-size stops gets smaller ones and a shorter panel, so rows never overlap
   const short = tall && W < 620 && H < 840, foot = short ? (peek ? 226 : 162) : W < 620 ? (peek ? 326 : 266) : 185, top = short ? 140 : 190;
-  if (short) { ch.classList.add('short'); ch.style.setProperty('--n', Math.round(Math.min(52, (H - foot - top) / (UT.ROWS - 1) - 3)) + 'px'); }
+  if (short) { ch.classList.add('short'); ch.style.setProperty('--n', Math.round(Math.max(23, Math.min(stamp, (H - foot - top) / (UT.ROWS - 1) - 11))) + 'px'); }
   // stops sit close together in the middle of a wide screen rather than spreading to fill it
-  const step = Math.min(W * .83 / rows, 100), lane = tall ? Math.min(W * .168, 88) : Math.min(H * .195, 112), x0 = W * .46 - (UT.ROWS * step + 30) / 2;
-  const P = (r, c) => {
-    const j = ((r * 37 + c * 91 + R.act * 17) % 17 - 8) / 8;
-    if (r >= UT.ROWS) return tall ? [W / 2, short ? 58 : 96] : [x0 + UT.ROWS * step + 30, H * .5];
-    if (tall) return [W / 2 + (c - 2) * lane + j * 4, H - foot - r * (H - foot - top) / (UT.ROWS - 1)];
-    return [x0 + r * step + j * 9, H * .5 + (c - 2) * lane + ((r * 53 + c * 29) % 13 - 6) * 1.6];
-  };
-  // depth lines, then routes
-  const sd = R.seed >>> 0; let s = '';
-  for (let i = 0; i < 9; i++) { const y0 = H * (i / 8), a = 18 + (sd >> i) % 22; let d = `M-10 ${y0}`; for (let x = 0; x <= W + 120; x += 120) d += ` q60 ${(x / 120 + i) % 2 ? a : -a} 120 ${((i * 7 + x / 120 * 5) % 9 - 4) * 2}`; s += `<path class="depth-line" d="${d}" stroke-width="${i % 3 ? 1 : 1.8}"/>`; }
+  const step = Math.min(W * .83 / rows, 100);
+  const x0 = W * .46 - (UT.ROWS * step + 30) / 2, rowGap = Math.max(16, (H - foot - top) / (UT.ROWS - 1));
+  // The ink has its own seed so opening or resizing the map cannot change what the run rolls.
+  const ink = { rng: R.seed ^ Math.imul(R.act + 1, 0x9e3779b9) };
+  const jitter = n => (UT.rnd(ink) * 2 - 1) * n;
+  const bendScale = Math.min(lane * .61, tall ? 30 : 58);
+  const bends = Array.from({ length: UT.ROWS }, () => (UT.rnd(ink) < .5 ? -1 : 1) * bendScale * (.61 + .39 * UT.rnd(ink)));
+  const points = Array.from({ length: UT.ROWS }, (_, r) => {
+    const stagger = jitter(tall ? Math.min(3.5, rowGap * .08) : 8), slant = jitter(lane * (tall ? .13 : .19));
+    return Array.from({ length: cols }, (_, col) => {
+      const aside = (col - middle) * lane + slant + jitter(lane * .13);
+      const along = stagger + jitter(tall ? Math.min(1.6, rowGap * .036) : 4);
+      return tall ? [W / 2 + aside, H - foot - r * rowGap + along] : [x0 + r * step + along, H / 2 + aside];
+    });
+  });
+  const bossPoint = tall ? [W / 2, short ? 58 : 96] : [x0 + UT.ROWS * step + 30, H / 2];
+  const P = (r, col) => r < UT.ROWS ? points[r][col] : bossPoint;
+  const compass = `<g class="chart-compass" transform="translate(${tall ? W - 42 : 65} ${tall ? 57 : 69}) scale(${tall ? .66 : 1})">
+    <circle r="27"/><circle r="22"/>
+    <path d="M0-36 5-7 19-20 8-3 35 0 8 4 20 20 4 8 0 35-5 8-20 20-8 4-35 0-8-4-19-20-5-7Z"/>
+    <path class="needle" d="M0-36 0 0-5-7ZM35 0 0 0 8-3ZM0 35 0 0 4 8ZM-35 0 0 0-8 4Z"/><circle r="3"/>
+  </g>`;
+  const routes = [[], [], []];
   const been = [...R.path], nx = UT.nextNodes(R), isN = n => nx.includes(n);
   const seg = (a, b, n1, n2) => {
     const [x1, y1] = a, [x2, y2] = b, i = been.findIndex(p => p[0] === n1.r && p[1] === n1.c), walked = i >= 0 && been[i + 1] && been[i + 1][0] === n2.r && (been[i + 1][1] === n2.c || n2.k === 'boss'), open = n1.r === R.row && n1.c === R.col && isN(n2);
-    s += `<path class="route${walked ? ' walked' : open ? ' reachable' : ''}" d="M${x1} ${y1} Q${(x1 + x2) / 2 + (tall ? 8 : 0)} ${(y1 + y2) / 2 - (tall ? 0 : 8)} ${x2} ${y2}"/>`;
+    // Share the main bend across a row, with smaller deviations on each edge so forks fan out.
+    const first = bends[n1.r], second = .58 * first, wobble = jitter(Math.min(6, lane * .065));
+    const dx = x2 - x1, dy = y2 - y1, f = first + wobble, g = second + wobble;
+    const ax = x1 + dx * .28 + (tall ? f : 0), ay = y1 + dy * .28 + (tall ? 0 : f);
+    const bx = x1 + dx * .73 + (tall ? g : 0), by = y1 + dy * .73 + (tall ? 0 : g);
+    routes[walked ? 2 : open ? 1 : 0].push(`<path class="route${walked ? ' walked' : open ? ' reachable' : ''}" d="M${x1} ${y1} C${ax} ${ay} ${bx} ${by} ${x2} ${y2}"/>`);
   };
   for (const row of R.map.nodes) for (const n of row) if (n) { if (n.r === UT.ROWS - 1) seg(P(n.r, n.c), P(UT.ROWS, 2), n, R.map.boss); else for (const t of n.to) seg(P(n.r, n.c), P(n.r + 1, t), n, R.map.nodes[n.r + 1][t]); }
-  ch.innerHTML = `<svg aria-hidden="true">${s}</svg><div class="hd"><h1>${UT.ACTS[R.act].n}</h1><p>${UT.ACTS[R.act].d}</p></div>`;
+  ch.innerHTML = `<svg aria-hidden="true">${compass}${routes.flat().join('')}</svg><div class="hd"><h1>${UT.ACTS[R.act].n}</h1><p>${UT.ACTS[R.act].d}</p></div>`;
   const info = el(''); info.id = 'nodeinfo';
   const tell = n => {
     const b = n.bounty && UT.BOUNTY[n.bounty];
@@ -1154,11 +1179,11 @@ function map(peek) {
     ch.append(e);
   };
   for (const row of R.map.nodes) for (const n of row) if (n) put(n); put(R.map.boss);
-  info.innerHTML = peek ? '' : R.row < 0 ? '<h3>Choose a landing</h3><div>Follow the dotted routes. Red crabs are battles; look before you sail.</div>' : '<h3>Where next?</h3><div>Pick one of the raised markers.</div>'; ch.append(info);
+  info.innerHTML = peek ? '' : R.row < 0 ? '<h3>Choose a landing</h3><div>Crabs mark battles. Follow the inked routes.</div>' : '<h3>Where next?</h3><div>Choose a marked stop on your route.</div>'; ch.append(info);
   // peeking: a Back button pinned to the corner, so tapping markers (which rewrites the panel) can't hide it
   if (peek) { const b = el('btn red mapback', 'Back', 'button'); b.onclick = () => { over.hidden = true; over.className = ''; snd('ui'); }; info.innerHTML = '<h3>The way so far</h3>'; peek.append(b); }
 }
-function peekMap() { over.hidden = false; over.innerHTML = ''; over.className = 'peekmap'; map(over); $('#over #chart').style.top = '0'; }
+function peekMap() { over.hidden = false; over.innerHTML = ''; over.className = 'peekmap'; map(over); }
 function enter(n) {
   hideTip(); node = n; R.row = n.r; R.col = n.c; R.path.push([n.r, n.c]);
   if (n.enc) { snd('horn'); return startFight(); }
