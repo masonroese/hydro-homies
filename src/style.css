@@ -214,6 +214,16 @@ p{margin:0}
 #banner{position:fixed;left:0;right:0;top:31%;text-align:center;font:700 clamp(29px,6vw,70px)/1.08 var(--head);pointer-events:none;z-index:15;opacity:0;color:var(--enamel);-webkit-text-stroke:4px #152b32;paint-order:stroke fill;text-shadow:0 4px #152b32}
 #banner.go{animation:ban 1.05s}
 #banner.bad{color:#ff8a6a}
+.boss-dap{
+  position:fixed;left:50%;top:52%;width:min(510px,94vw);transform:translate(-50%,-50%);
+  z-index:14;pointer-events:none;
+  background:radial-gradient(ellipse,#10232ebf 15%,#10232e55 66%,transparent 81%);
+}
+.boss-dap canvas{
+  display:block;width:100%;height:auto;image-rendering:pixelated;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
+}
 @keyframes ban{0%{opacity:0;transform:translateX(-70px)}16%,66%{opacity:1;transform:none}100%{opacity:0;transform:translateX(60px)}}
 #coach{position:fixed;left:14px;top:146px;width:250px;flex-wrap:wrap;z-index:30;background:var(--enamel) var(--stock) center/250px;color:var(--ink);border:1px solid #77634d;border-left:4px solid var(--brass);border-radius:2px;padding:10px 14px;display:flex;gap:2px 14px;align-items:center;font-size:15px;line-height:1.35;box-shadow:0 4px 0 #10242c}
 #coach p{flex:1 1 200px}
