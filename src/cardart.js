@@ -350,7 +350,7 @@ function cardp2() { c.save(); c.translate(24, 35); c.scale(.36, .36); cardp(0, 0
 const M = {
   fight: () => { c.save(); c.translate(24, 39); c.scale(.66, .66); A.ALL.nipper(c); c.restore(); },
   elite: () => { c.save(); c.translate(25, 43); c.scale(.62, .62); A.ALL.gulper(c); c.restore(); },
-  event: () => { c.font = '900 40px "Passion One", Impact, sans-serif'; c.textAlign = 'center'; c.lineWidth = 7; c.lineJoin = 'round'; c.strokeStyle = INK; c.strokeText('?', 24, 38); c.fillStyle = '#f7f3e4'; c.fillText('?', 24, 38); },
+  event: () => { c.font = '700 38px Fraunces, Georgia, serif'; c.textAlign = 'center'; c.lineWidth = 6; c.lineJoin = 'round'; c.strokeStyle = INK; c.strokeText('?', 24, 38); c.fillStyle = '#f7f3e4'; c.fillText('?', 24, 38); },
   shop: () => { poly(c, [[7, 20], [41, 20], [39, 43], [9, 43]], '#c48a50', { s: 3 }); shape(c, '#31444c', p => p.rect(19, 28, 11, 15), { s: 0, lw: 2 }); for (let i = 0; i < 5; i++) poly(c, [[4 + i * 8, 20], [8 + i * 6.6, 7], [14.6 + i * 6.6, 7], [12 + i * 8, 20]], i % 2 ? '#f7f3e4' : '#d8493a', { s: 0, lw: 1.8 }); },
   rest: () => { line(c, [[24, 12], [24, 42]], INK, 8); line(c, [[24, 12], [24, 42]], '#b4bec0', 4); c.beginPath(); c.arc(24, 8, 5, 0, TAU); c.lineWidth = 6.4; c.strokeStyle = INK; c.stroke(); c.lineWidth = 3; c.strokeStyle = '#b4bec0'; c.stroke(); line(c, [[14, 18], [34, 18]], INK, 7); line(c, [[14, 18], [34, 18]], '#b4bec0', 3.4); const p = [[6, 28], [9, 43, 24, 43], [39, 43, 42, 28]]; line(c, p, INK, 8); line(c, p, '#b4bec0', 4); },
   chest: () => { shape(c, '#a8753f', p => { p.moveTo(5, 24); p.quadraticCurveTo(6, 9, 24, 9); p.quadraticCurveTo(42, 9, 43, 24); p.closePath(); }, { s: 3 }); shape(c, '#8a5a34', p => p.rect(5, 23, 38, 20), { s: 4 }); for (const x of [12, 36]) line(c, [[x, 13], [x, 42]], '#f2c14a', 3.6); shape(c, '#f2c14a', p => p.rect(19.5, 19, 9, 11), { s: 1.5, lw: 2 }); dot(c, 24, 24, 1.8, INK); },
@@ -359,11 +359,21 @@ const M = {
   lock: () => { c.beginPath(); c.arc(24, 20, 10, Math.PI, 0); c.lineWidth = 8; c.strokeStyle = INK; c.stroke(); c.lineWidth = 4; c.strokeStyle = '#b4bec0'; c.stroke(); shape(c, '#e9b22f', p => p.rect(9, 20, 30, 23), { s: 4 }); dot(c, 24, 29, 3.6, INK); line(c, [[24, 30], [24, 37]], INK, 3.4); },
   tick: () => { line(c, [[8, 26], [20, 37], [40, 11]], INK, 12); line(c, [[8, 26], [20, 37], [40, 11]], '#8ff0a0', 6); },
   pearl: () => { ell(c, 24, 25, 15, 15, '#f4f0ea', { s: 5 }); dot(c, 18, 18, 4, '#fff'); dot(c, 29, 31, 4, 'rgba(240,160,190,.5)'); },
-  energy: () => zap(22, 45, 41), sound: () => { poly(c, [[6, 18], [15, 18], [26, 8], [26, 40], [15, 30], [6, 30]], '#f7f3e4', { s: 0 }); for (const r of [8, 15]) { c.beginPath(); c.arc(27, 24, r, -.8, .8); c.strokeStyle = '#f7f3e4'; c.lineWidth = 3.4; c.stroke(); } },
+  energy: () => {
+    ell(c, 24, 24, 19, 19, '#c89b5e', { s: 2.5 });
+    ell(c, 24, 24, 15, 15, '#21363e', { s: 1.5 });
+    for (const a of [-2.6, -2.1, -1.6, -1.1, -.6]) {
+      const dx = Math.cos(a), dy = Math.sin(a);
+      line(c, [[24 + 10 * dx, 24 + 10 * dy], [24 + 12.5 * dx, 24 + 12.5 * dy]], '#eed09a', 1.2);
+    }
+    line(c, [[24, 25], [31, 16]], '#f3dbab', 2);
+    dot(c, 24, 25, 2.5, '#f3dbab');
+  },
+  sound: () => { poly(c, [[6, 18], [15, 18], [26, 8], [26, 40], [15, 30], [6, 30]], '#f7f3e4', { s: 0 }); for (const r of [8, 15]) { c.beginPath(); c.arc(27, 24, r, -.8, .8); c.strokeStyle = '#f7f3e4'; c.lineWidth = 3.4; c.stroke(); } },
   mute: () => { poly(c, [[6, 18], [15, 18], [26, 8], [26, 40], [15, 30], [6, 30]], '#f7f3e4', { s: 0 }); line(c, [[32, 18], [43, 31]], '#f0988a', 4); line(c, [[43, 18], [32, 31]], '#f0988a', 4); },
   deck: () => { c.save(); c.scale(1.05, 1.05); cardp(17, 24, -.22, '#3377b4'); cardp(28, 24, .16, '#d8493a'); c.restore(); },
   map: () => { poly(c, [[4, 10], [17, 5], [31, 11], [44, 6], [44, 38], [31, 43], [17, 37], [4, 42]], '#e8dcc0', { s: 3 }); line(c, [[17, 6], [17, 37]], INK, 1.6); line(c, [[31, 11], [31, 43]], INK, 1.6); line(c, [[9, 34], [15, 22], [26, 28], [37, 14]], '#d8392b', 2.8); },
-  help: () => { c.font = '900 38px "Passion One", Impact, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#f7f3e4'; c.fillText('?', 24, 37); },
+  help: () => { c.font = '700 36px Fraunces, Georgia, serif'; c.textAlign = 'center'; c.fillStyle = '#f7f3e4'; c.fillText('?', 24, 37); },
   shield: () => bubble(24, 24, 18), burn: () => flame(24, 44, 1.3), stun: () => stars(24, 28), crack: () => { dot(c, 24, 24, 19, INK); dot(c, 24, 24, 16.6, '#ffd35a'); cracks(22, 22, .95); }, swept: () => splash(24, 40, .6), push: () => arrow(4, 24, 44, 24, '#fff8e4', 8),
   lightning: () => { ell(c, 24, 13, 18, 10, '#8fa4b0', { s: 3 }); zap(24, 46, 30); }, tide: () => { poly(c, [[4, 12], [26, 12], [20, 24], [26, 32], [4, 32]], '#c8a06a', { s: 2 }); splash(30, 40, .55); }, gale: () => wind(6, 26, 20),
   sword: () => { hit(24, 24, 19); }, card: () => cardp(24, 24, 0)

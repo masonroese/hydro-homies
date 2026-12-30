@@ -5,9 +5,8 @@
 <title>Hydro Homies</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="A deckbuilder fought on an eight by eight shore. Shove sea monsters into each other, or back where they came from.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Passion+One:wght@400;700&display=swap">
+<link rel="preload" href="src/fonts/Fraunces-700.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="src/fonts/WorkSans-400.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
@@ -34,7 +33,7 @@
     </aside>
     <div id="crew"></div>
     <div id="left">
-      <div id="orb" data-tip="energy"><b></b><span>energy</span></div>
+      <div id="orb" class="gauge" data-tip="energy" role="img" aria-label="Energy"><b></b><span>Energy</span></div>
       <button id="pDraw" class="pile" data-tip="draw"><b></b><span>Draw</span></button>
       <button id="pDisc" class="pile" data-tip="discard"><b></b><span>Discard</span></button>
     </div>

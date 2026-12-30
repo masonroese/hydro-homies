@@ -502,7 +502,7 @@ function arrowTo(x1, y1, x2, y2, col, w, dash, arc) {
   path(); c.strokeStyle = INK; c.lineWidth = w + 3 * k; c.stroke(); path(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); c.setLineDash([]);
   c.beginPath(); c.moveTo(x2, y2); c.lineTo(ex + Math.sin(a) * h * .8, ey - Math.cos(a) * h * .8); c.lineTo(ex - Math.sin(a) * h * .8, ey + Math.cos(a) * h * .8); c.closePath(); c.strokeStyle = INK; c.lineWidth = 3 * k; c.stroke(); c.fillStyle = col; c.fill();
 }
-function label(x, y, s, size, fill, o) { c.font = `700 ${Math.round(size)}px "Passion One", Impact, "Arial Narrow", sans-serif`; c.textAlign = (o && o.align) || 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = size * .26; c.strokeStyle = INK; c.strokeText(s, x, y); c.fillStyle = fill; c.fillText(s, x, y); }
+function label(x, y, s, size, fill, o) { c.font = `700 ${Math.round(size)}px "Work Sans", Arial, sans-serif`; c.textAlign = (o && o.align) || 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = size * .26; c.strokeStyle = INK; c.strokeText(s, x, y); c.fillStyle = fill; c.fillText(s, x, y); }
 
 function draw() {
   numberTurns(B.ui);
@@ -705,7 +705,7 @@ function numberTurns(U) {
 function orderBadge(cx, cy, n) {
   const z = Math.max(.8, k);
   A.dot(c, cx, cy, 10.5 * z, INK); A.dot(c, cx, cy, 8.6 * z, '#d8392b');
-  c.save(); c.font = `700 ${Math.round(15 * z)}px "Passion One", Impact, "Arial Narrow", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fffbe0'; c.fillText(n, cx, cy + z); c.restore();
+  c.save(); c.font = `700 ${Math.round(15 * z)}px "Work Sans", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fffbe0'; c.fillText(n, cx, cy + z); c.restore();
 }
 // Half the width of a unit's health bar, for placing badges beside it.
 const barHalf = n => n > 8 ? 37 * k : (n * 10.2 - 1.8) * k / 2;

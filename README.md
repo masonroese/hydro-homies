@@ -1,7 +1,7 @@
 # Hydro Homies
 
 A deckbuilder fought on an 8×8 shore: Slay the Spire's run, Into the Breach's battles.
-Plain HTML, CSS and JavaScript. No build step and no downloads except two web fonts (it has fallbacks).
+Plain HTML, CSS and JavaScript with bundled fonts. No web build step.
 
 It was called Undertow at first. The folder, the saved-game keys, the Android package id (`com.undertow.game`) and the signing key keep that name, so saves and app updates carry on working.
 
@@ -28,7 +28,7 @@ It was called Undertow at first. The folder, the saved-game keys, the Android pa
 bash android/build.sh          # writes android/HydroHomies.apk
 ```
 
-`android/` holds a one-file Java wrapper that shows the game full screen. The build needs a JDK 17 and the Android SDK in `~/android-dev` (or set `ANDROID_DEV`), and no Gradle. The app carries its own copies of both fonts (`android/fonts`, under the Open Font License) and asks for no permissions. The build copies the current game files in, so run it again after changing the game, and raise `versionCode` in `android/AndroidManifest.xml` for each release.
+`android/` holds a one-file Java wrapper that shows the game full screen. The build needs a JDK 17 and the Android SDK in `~/android-dev` (or set `ANDROID_DEV`), and no Gradle. The app uses the same bundled fonts as the browser (`src/fonts`, under the Open Font License) and asks for no permissions. The build copies the current game files in, so run it again after changing the game, and raise `versionCode` in `android/AndroidManifest.xml` for each release.
 
 The signing key is made on the first build at `~/android-dev/undertow-key.jks`, with its password beside it. Back both up: a phone only accepts an update signed with the same key.
 

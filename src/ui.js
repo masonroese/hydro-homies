@@ -52,12 +52,29 @@ document.addEventListener('click', e => {
   showKey(b);
 }, true);
 const cardText = c => CARDS[c.id].d(UT.val(c), c.up);
+const RARITY = { b: 'Starter', c: 'Common', u: 'Uncommon', r: 'Rare', e: 'Event' };
+
+function setCost(dial, cost, base) {
+  const reduced = cost < base;
+  dial.firstElementChild.textContent = cost;
+  dial.classList.toggle('less', reduced);
+  dial.setAttribute('aria-label', reduced ? `${cost} energy, reduced from ${base}` : `${cost} energy`);
+}
 
 function cardEl(c, o) {
   o = o || {};
   const d = CARDS[c.id], tx = cardText(c), plain = tx.replace(/[{}]/g, ''), base = UT.listCost(c), cost = o.u ? UT.costOf(C, c, o.u) : UT.baseCost(c);
   const nm = d.n + (c.up ? '+' : '');
-  const e = el(`card a-${d.a} r-${d.r}${c.up ? ' up' : ''}`, `${d.c >= 0 ? `<div class="co${cost < base ? ' less' : ''}">${cost}</div>` : ''}<div class="art" style="background-image:${A.cardBg(c.id)}"></div><div class="nm${nm.length > 15 ? ' long' : ''}">${nm}</div><div class="tx${plain.length > 78 ? ' long' : ''}"><span>${fmt(tx)}</span></div><div class="ty">${UT.TYPE[d.ty]}</div>`);
+  const longName = nm.length > 13 || /\S{12}/.test(nm);
+  const type = UT.TYPE[d.ty], rank = RARITY[d.r];
+  const e = el(`card a-${d.a} r-${d.r}${c.up ? ' up' : ''}`,
+    `<div class="art" style="background-image:${A.cardBg(c.id)}"></div><div class="nm${longName ? ' long' : ''}">${nm}</div><div class="tx${plain.length > 55 ? ' long' : ''}${plain.length > 78 ? ' dense' : ''}"><span>${fmt(tx)}</span></div><div class="ty" title="${rank ? rank + ' ' : ''}${type}">${type}</div>`);
+  if (d.c >= 0) {
+    const dial = el('co gauge', '<span></span>');
+    dial.setAttribute('role', 'img');
+    setCost(dial, cost, base);
+    e.append(dial);
+  }
   e.dataset.card = c.id; e.dataset.up = c.up ? 1 : 0; e.tabIndex = 0;
   return e;
 }
@@ -207,14 +224,22 @@ function pushUI() {
 function update() {
   refreshForecast(); pushUI(); sidebar(); crewbar(); if (!passing) inspect(null);
   const u = UT.byId(C, active);
-  $('#orb b').textContent = C.energy; $('#orb').classList.toggle('none', !C.energy);
+  const orb = $('#orb');
+  orb.querySelector('b').textContent = C.energy;
+  orb.classList.toggle('none', !C.energy);
+  orb.setAttribute('aria-label', `${C.energy} energy remaining`);
   $('#pDraw b').textContent = C.draw.length; $('#pDisc b').textContent = C.discard.length;
   $('#bUndo').disabled = busy || !(C.placing ? Object.keys(drops) : undo).length; $('#bRewind').disabled = busy || rewound || !undo.length && !C.fl.cards && UT.wardens(C).every(w => !w.moved);
   const can = C.hand.some(c => UT.wardens(C).some(w => UT.canPlay(C, c, w) && UT.targets(C, w, UT.tgOf(c, true)).length));
   const E = $('#bEnd'); E.disabled = busy || !!C.placing; E.classList.toggle('ready', !busy && !can && !C.placing); E.classList.remove('doom'); E.textContent = 'End turn';
   if (fc && fc.over === 'lose' && !busy) { E.classList.add('doom'); }
   topbar(); if (selBottle >= 0 || $('#coach').classList.contains('brew')) coach();
-  for (const e of $$('#hand .card')) { const c = C.hand.find(q => q.uid === +e.dataset.uid); if (!c) continue; const w = casterFor(c); e.classList.toggle('off', !w); const co = e.querySelector('.co'); if (co) { const n = UT.costOf(C, c, w || u), b = UT.listCost(c); co.textContent = n; co.classList.toggle('less', n < b); } }
+  for (const e of $$('#hand .card')) {
+    const c = C.hand.find(q => q.uid === +e.dataset.uid); if (!c) continue;
+    const w = casterFor(c), dial = e.querySelector('.co');
+    e.classList.toggle('off', !w);
+    if (dial) setCost(dial, UT.costOf(C, c, w || u), UT.listCost(c));
+  }
 }
 function sidebar() {
   const last = C.turn === C.limit;
@@ -799,12 +824,12 @@ function crewSelect() {
     if (!UT.buyCrew(meta, crewPick)) { snd('no'); return; }
     saveMeta(); snd('power'); B.banner(`${UT.CREWS.find(c => c.id === crewPick).n.replace('The ', '')} joins up`, 'good'); draw();
   };
-  const flag = c => { const F = A.FLAG[c.fam[0]], F2 = A.FLAG[c.fam[1]]; return `linear-gradient(115deg,${F[0]} 0 50%,${F2[0]} 50.3%)`; };
+  const flag = c => `--crew-primary:${A.FLAG[c.fam[0]][0]};--crew-secondary:${A.FLAG[c.fam[1]][0]}`;
   function draw() {
     purse.innerHTML = `${coinChip(meta.coins)}<span>Objectives</span>`;
     g.innerHTML = '';
     for (const c of UT.CREWS) {
-      const own = UT.hasCrew(meta, c.id), e = el('crewc' + (c.id === crewPick ? ' sel' : '') + (own ? '' : ' shut'), `<div class="pic" style="background:${flag(c)}"></div><h2>${c.n.replace('The ', '')}</h2>${own ? '' : `<span class="tag${meta.coins < c.price ? '' : ' can'}"><img src="${img('m', 'lock')}" alt="Locked">${c.price}<img src="${img('m', 'coin')}" alt="coins"></span>`}`, 'button');
+      const own = UT.hasCrew(meta, c.id), e = el('crewc' + (c.id === crewPick ? ' sel' : '') + (own ? '' : ' shut'), `<div class="pic" style="${flag(c)}"></div><h2>${c.n.replace('The ', '')}</h2>${own ? '' : `<span class="tag${meta.coins < c.price ? '' : ' can'}"><img src="${img('m', 'lock')}" alt="Locked">${c.price}<img src="${img('m', 'coin')}" alt="coins"></span>`}`, 'button');
       e.setAttribute('aria-pressed', c.id === crewPick);
       for (const w of c.w) e.querySelector('.pic').append(A.portrait(w, 80, 92, .78, -1));
       e.onclick = () => { if (crewPick === c.id) { if (!pg.hidden) { snd('ui'); pg.go(1); } return; } crewPick = c.id; snd('pick'); draw(); };
@@ -890,12 +915,11 @@ function map(peek) {
   };
   // depth lines, then routes
   const sd = R.seed >>> 0; let s = '';
-  for (let i = 0; i < 9; i++) { const y0 = H * (i / 8), a = 18 + (sd >> i) % 22; let d = `M-10 ${y0}`; for (let x = 0; x <= W + 120; x += 120) d += ` q60 ${(x / 120 + i) % 2 ? a : -a} 120 ${((i * 7 + x / 120 * 5) % 9 - 4) * 2}`; s += `<path d="${d}" fill="none" stroke="#b3d0c4" stroke-width="${i % 3 ? 1.5 : 3}"/>`; }
-  for (let i = 0; i < 26; i++) s += `<text x="${(i * 197 + sd % 90) % W}" y="${(i * 131 + sd % 70) % H}" font-size="14" fill="#9fc0b4" font-family="Alegreya Sans,sans-serif">${2 + (i * 7 + sd % 11) % 39}</text>`;
+  for (let i = 0; i < 9; i++) { const y0 = H * (i / 8), a = 18 + (sd >> i) % 22; let d = `M-10 ${y0}`; for (let x = 0; x <= W + 120; x += 120) d += ` q60 ${(x / 120 + i) % 2 ? a : -a} 120 ${((i * 7 + x / 120 * 5) % 9 - 4) * 2}`; s += `<path class="depth-line" d="${d}" stroke-width="${i % 3 ? 1 : 1.8}"/>`; }
   const been = [...R.path], nx = UT.nextNodes(R), isN = n => nx.includes(n);
   const seg = (a, b, n1, n2) => {
     const [x1, y1] = a, [x2, y2] = b, i = been.findIndex(p => p[0] === n1.r && p[1] === n1.c), walked = i >= 0 && been[i + 1] && been[i + 1][0] === n2.r && (been[i + 1][1] === n2.c || n2.k === 'boss'), open = n1.r === R.row && n1.c === R.col && isN(n2);
-    s += `<path d="M${x1} ${y1} Q${(x1 + x2) / 2 + (tall ? 8 : 0)} ${(y1 + y2) / 2 - (tall ? 0 : 8)} ${x2} ${y2}" fill="none" stroke="${walked ? '#d8392b' : open ? '#0c1b1f' : '#7fa79d'}" stroke-width="${walked ? 5 : open ? 4 : 3}" ${walked ? '' : 'stroke-dasharray="3 10"'} stroke-linecap="round"/>`;
+    s += `<path class="route${walked ? ' walked' : open ? ' reachable' : ''}" d="M${x1} ${y1} Q${(x1 + x2) / 2 + (tall ? 8 : 0)} ${(y1 + y2) / 2 - (tall ? 0 : 8)} ${x2} ${y2}"/>`;
   };
   for (const row of R.map.nodes) for (const n of row) if (n) { if (n.r === UT.ROWS - 1) seg(P(n.r, n.c), P(UT.ROWS, 2), n, R.map.boss); else for (const t of n.to) seg(P(n.r, n.c), P(n.r + 1, t), n, R.map.nodes[n.r + 1][t]); }
   ch.innerHTML = `<svg aria-hidden="true">${s}</svg><div class="hd"><h1>${UT.ACTS[R.act].n}</h1><p>${UT.ACTS[R.act].d}</p></div>`;
@@ -1012,7 +1036,13 @@ function shop(at) {
     let e = cardEl(w); e.onclick = get; const foot = el('foot', tag(w)); q.append(e, foot); items.push(q);
     // the blue box shows what an upgrade would make of the card; what's for sale stays the same
     if (UT.canUpgrade(w)) { const b = el('peek', '+', 'button'); let on = false; b.title = 'Preview the upgrade'; b.setAttribute('aria-label', `Preview ${CARDS[w.id].n} upgraded`); b.setAttribute('aria-pressed', 'false');
-      b.onclick = () => { on = !on; snd('ui'); hideTip(); const n = cardEl(on ? { id: w.id, up: 1 } : w); n.onclick = get; n.classList.toggle('peeking', on); e.replaceWith(n); e = n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }; foot.append(b); } }
+      b.onclick = () => {
+        on = !on; snd('ui'); hideTip();
+        const n = cardEl(on ? { id: w.id, up: 1 } : w);
+        n.onclick = get;
+        if (on) { n.classList.add('peeking'); n.append(el('preview-label', 'Upgrade preview', 'span')); }
+        e.replaceWith(n); e = n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+      }; foot.append(b); } }
   items.push(brk());
   const item = (w, kind, d, f) => { const e = el('loot', `<img src="${img(kind, w.id)}" alt=""><div><b>${d.n}</b><span>${kwIn(d.d)}</span></div>${tag(w)}`, 'button'); e.disabled = !!w.gone; if (w.gone) e.style.visibility = 'hidden'; e.onclick = () => buy(w, f); return e; };
   for (const w of s.relics) items.push(item(w, 'r', RELICS[w.id], () => { UT.addRelic(R, w.id); }));
