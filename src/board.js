@@ -629,10 +629,16 @@ function arc([x1, y1], [x2, y2], t) {
 }
 // src/sprites/groundswell.png: four 64x80 frames (cracks, wider cracks, burst, settling), the slab's top centred on (32, 57.5)
 const groundswell = new Image(); groundswell.src = 'src/sprites/groundswell.png';
+// Drawn as part of the board: the slab's top fills the tile's diamond and its thick sides are trimmed off. Once it starts to break
+// up, stones and water may rise above the tile, but nothing hangs over the tiles in front.
 function drawSwell(w) {
-  const z = 1.7 * k;
+  const z = hw / 23.5, X = px(w.x, w.y), Y = py(w.x, w.y) + (V.T[ix(w.x, w.y)] === WATER ? 7 * k : 0), far = 70 * z;
   c.save(); c.imageSmoothingEnabled = false; c.globalAlpha *= w.a;
-  c.drawImage(groundswell, w.f * 64, 0, 64, 80, px(w.x, w.y) - 32 * z, py(w.x, w.y) - 57.5 * z, 64 * z, 80 * z);
+  c.save();
+  if (w.f) { c.beginPath(); c.moveTo(X - far, Y - far); c.lineTo(X + far, Y - far); c.lineTo(X + far, Y); c.lineTo(X + hw, Y); c.lineTo(X, Y + hh); c.lineTo(X - hw, Y); c.lineTo(X - far, Y); c.closePath(); }
+  else dia(c, X, Y, .985);
+  c.clip(); c.drawImage(groundswell, w.f * 64, 0, 64, 80, X - 32.5 * z, Y - 57 * z, 64 * z, 80 * z); c.restore();
+  if (!w.f) { dia(c, X, Y, .97); c.strokeStyle = 'rgba(12,27,31,.7)'; c.lineWidth = Math.max(1.2, 2 * k); c.lineJoin = 'round'; c.stroke(); }
   c.restore();
 }
 // A burrow is the groundswell's first frame, waiting; it fades in as the wave that brings it breaks.
