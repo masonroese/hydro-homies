@@ -686,11 +686,14 @@ function spr(key, f) {
 function unit(v, live, F) {
   const u = v.s, X = px(v.x, v.y), i = ix(Math.max(0, Math.min(7, Math.round(v.x))), Math.max(0, Math.min(7, Math.round(v.y)))), wet = V.T[i] === WATER && !v.leap, sunk = wet && !u.fly;
   const Y = py(v.x, v.y) + (wet ? 7 * k : 0) + 6 * k, big = A.WIDE[u.type] || 1, s = k * SPR;
-  c.globalAlpha = .3 * v.a; A.dot(c, X, Y - 2 * k, 23 * s * big, '#04141a', 10 * s * big); c.globalAlpha = 1;
+  // a flyer over water hovers: it drifts up and down, easing in and out as it crosses the shoreline, and its shadow tightens as it rises
+  v.hov = (v.hov || 0) + ((wet && u.fly && !v.clip && !B.calm ? 1 : 0) - (v.hov || 0)) * .1;
+  const rise = v.hov * (5 + Math.sin(now * 2.8 + v.ph) * 5) * k, small = 1 - rise / k * .02;
+  c.globalAlpha = .3 * v.a; A.dot(c, X, Y - 2 * k, 23 * s * big * small, '#04141a', 10 * s * big * small); c.globalAlpha = 1;
   const bob = 0, lift = u.fly ? 8 * s : 0;  // standing units hold still; idle animations come later
   const can = u.side === 'w' && live && !u.moved;
   const o = { flip: v.face < 0, sx: v.sx * (1 - bob * .012), sy: v.sy * (1 + bob * .02), rot: v.rot, alpha: v.a, sup: u.sup, frame: u.type === 'kite' && (wet || v.leap) ? 2 : A.idle ? A.idle(u.type, now, v.ph) : 0 };   // Kite glides, feet up, over water
-  let y = Y - v.z - lift;
+  let y = Y - v.z - lift - rise;
   if (sunk) { y += 24 * k; o.clip = -24 * k; }
   if (v.clip) o.clip = v.z;       // sinking or burrowing up
   if (u.side === 'o') o.flip = false;
@@ -700,7 +703,7 @@ function unit(v, live, F) {
   if (u.stun) { c.save(); c.translate(X, y - ((A.TOP[u.type] || 60) - 2) * s); c.scale(k, k); c.rotate(Math.sin(now * 3) * .12); fxProps(p => p.stars(0, 0)); c.restore(); }
   if (u.burn) { c.save(); c.translate(X + 13 * s * big, y - 2 * k); c.scale(k, k * (1 + Math.sin(now * 12 + v.ph) * .14)); fxProps(p => p.flame(0, 0, .8)); c.restore(); }
   if (u.shield) shieldAround(u.type, X, y, s, 1, v.ph);
-  if (v.a > .5 && !v.clip) faded(pips, v, X, y - (A.TOP[u.type] || 60) * s - (u.stun ? 15 * k : 5 * k), F, can);
+  if (v.a > .5 && !v.clip) faded(pips, v, X, y + rise - v.hov * 5 * k - (A.TOP[u.type] || 60) * s - (u.stun ? 15 * k : 5 * k), F, can);
 }
 // Health: solid pips are what is left after the forecast, blinking ones are about to go.
 // Height of a unit's health bar above its tile point (as unit() places it), for previews drawn without the unit.
