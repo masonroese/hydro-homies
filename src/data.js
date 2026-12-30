@@ -143,8 +143,9 @@ UT.E = {
   angler: { n: 'Angler', hp: 4, mv: 2, atk: { k: 'pull', d: 2 }, d: 'Hooks the first unit in a line, drags it in and bites.' },
   conch: { n: 'Siren Conch', hp: 2, mv: 2, atk: { k: 'ward', n: 2, d: 0 }, d: 'Doesn\'t attack. Bubbles the two monsters closest to it.' },
   brood: { n: 'Broodmother', hp: 4, mv: 2, atk: { k: 'egg', d: 1, max: 4 }, d: 'Lays an egg. It hatches next turn unless you break it.' },
-  kelper: { n: 'Kelp Hurler', hp: 3, mv: 2, atk: { k: 'lob', d: 1, max: 4, kelp: 1, s: 'kelp' }, d: 'Lobs kelp at one tile and puts a useless Kelp card in your discard pile.' },
-  worm: { n: 'Bristleworm', hp: 4, mv: 4, leap: 1, atk: { k: 'tee', d: 1 }, d: 'Tunnels under anything. Hits three tiles side by side.' },
+  kelper: { n: 'Kelp Hurler', hp: 3, mv: 2, atk: { k: 'lob', d: 1, max: 4, kelp: 2, s: 'kelp' }, d: 'Lobs kelp at one tile and puts 2 useless Kelp cards in your discard pile.',
+    dsup: 'Lobs kelp at one tile and puts 2 useless Kelp cards in your draw pile.' },
+  worm: { n: 'Bristleworm', hp: 4, mv: 4, leap: 1, heavy: 1, dives: 1, atk: { k: 'tee', d: 1 }, d: 'Tunnels under anything. Hits three tiles side by side. Any damage sends it underground and cancels its attack. It comes up somewhere else next turn, ready to strike.' },
   egg: { n: 'Egg', hp: 1, mv: 0, small: 1, d: 'Hatches into a Fry at the start of your next turn.' },
   fry: { n: 'Fry', hp: 1, mv: 3, small: 1, atk: { k: 'melee', d: 1 }, d: 'Small, quick, hungry.' },
   // elites

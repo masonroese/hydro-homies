@@ -122,7 +122,7 @@ function hurt(C, u, n, src, by) {
   else if ((UT.E[u.type] || {}).dives) { u.dive = 1; u.intent = null; }   // it goes under once this card or attack is over (see duck)
   return n;
 }
-// Tentacles (dives in data.js) vanish underground when damaged and lose their attack. They wait in C.under, off the board, until
+// Tentacles and Bristleworms (dives in data.js) vanish underground when damaged and lose their attack. They wait in C.under, off the board, until
 // surface() brings them back. Runs after a whole card or attack, so a hit that also pushes still pushes.
 function duck(C) {
   for (const u of C.units.slice()) if (u.dive) {
@@ -144,6 +144,7 @@ function surface(C) {
     const u = Object.assign({}, d), ts = templates(C, u), claim = claimed(C);
     let best = null, bs = -1e9;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (!amph(u) && (C.T[ix(x, y)] === WATER || (x === d.x && y === d.y))) continue;   // a worm needs dry land, and moves on
       if (blocked(C, x, y) || C.F[ix(x, y)] || C.spawns.some(s => s.x === x && s.y === y)) continue;
       let near = 14; for (const w of wardens(C)) near = Math.min(near, Math.abs(w.x - x) + Math.abs(w.y - y));
       for (const it of ts) {
@@ -535,13 +536,15 @@ function attack(C, u) {
     if (!dx && !dy) { dx = Math.sign(q.x - u.x); dy = dx ? 0 : Math.sign(q.y - u.y); }
     push(C, q, dx, dy, it.push);
   }
-  if (it.kelp && !C.sim) foist(C, 'kelp', 'discard', ts[0][0], ts[0][1]);
+  if (it.kelp && !C.sim) foist(C, 'kelp', u.sup ? 'draw' : 'discard', ts[0][0], ts[0][1], it.kelp);
 }
 // The enemy adds a card to your 'draw' pile (somewhere random), 'discard' pile or 'hand', for this battle. x, y: the tile it comes from.
-function foist(C, id, pile, x, y) {
-  const c = { uid: C.nid++, id, up: 0 };
-  if (pile === 'draw') C.draw.splice(UT.ri(C, C.draw.length + 1), 0, c); else C[pile].push(c);
-  ev(C, 'foist', { id, pile, x, y });
+function foist(C, id, pile, x, y, n) {
+  for (let i = 0; i < n; i++) {
+    const c = { uid: C.nid++, id, up: 0 };
+    if (pile === 'draw') C.draw.splice(UT.ri(C, C.draw.length + 1), 0, c); else C[pile].push(c);
+  }
+  ev(C, 'foist', { id, pile, x, y, n });
 }
 UT.attack = attack;
 // The Dredger's ultimate: nothing in the line survives, Bubbled or not, and the line itself becomes sea.
@@ -655,7 +658,7 @@ function plan(C, u) {
   if (!d.atk && !d.atks && !d.plan) return;
   const r = reach(C, u, u.move), claim = claimed(C), env = envTiles(C);
   const spots = [[u.x, u.y]];
-  for (const i of r.keys()) spots.push([i % N, (i / N) | 0]);
+  if (!u.sly) for (const i of r.keys()) spots.push([i % N, (i / N) | 0]);   // fresh from underground it strikes from where it came up
   const ts = templates(C, u);
   const houses = [];
   for (let k = 0; k < 64; k++) if (C.T[k] === HOUSE) houses.push([k % N, (k / N) | 0]);
@@ -778,7 +781,7 @@ function resolve(C) {
     if (u.intent) { ev(C, 'act', { id: u.id }); attack(C, u); u.intent = null; duck(C); }
     if (C.over) return;
   }
-  C.stood = monsters(C).length;
+  C.stood = monsters(C).length + (C.under || []).length;   // one that is underground is still about
   for (const s of C.spawns.slice()) {
     const q = at(C, s.x, s.y);
     if (q || solid(C, s.x, s.y)) {
@@ -871,7 +874,7 @@ function startTurn(C, left, leak) {
 // An empty shore no longer ends the battle, but it is remembered (the Sweep bounty, Early Night).
 function checkWin(C) {
   if (C.over || C.boss) return;
-  if (!monsters(C).length && !C.routed) { C.routed = 1; C.routedAt = C.turn; }
+  if (!monsters(C).length && !(C.under || []).length && !C.routed) { C.routed = 1; C.routedAt = C.turn; }
 }
 UT.checkWin = checkWin;
 

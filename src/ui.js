@@ -149,17 +149,20 @@ B.onBeacon = n => {
 B.onCut = () => $$('.foist').forEach(e => e.remove());
 // A card the enemy gives you comes up off its tile, holds in the middle long enough to read, then drops into its pile.
 B.onFoist = async (e, [tx, ty], tween) => {
-  const c0 = C, card = cardEl({ id: e.id, up: 0 }), pile = $(e.pile === 'draw' ? '#pDraw' : '#pDisc'), b = cv.getBoundingClientRect(), p = pile.getBoundingClientRect();
-  card.classList.add('foist'); card.setAttribute('role', 'status'); card.setAttribute('aria-label', `${CARDS[e.id].n} added to your ${e.pile === 'hand' ? 'hand' : e.pile + ' pile'}`); document.body.append(card);
+  const c0 = C, n = e.n || 1, cards = Array.from({ length: n }, () => cardEl({ id: e.id, up: 0 })), pile = $(e.pile === 'draw' ? '#pDraw' : '#pDisc'), b = cv.getBoundingClientRect(), p = pile.getBoundingClientRect();
+  for (const card of cards) { card.classList.add('foist'); document.body.append(card); }
+  cards[0].setAttribute('role', 'status'); cards[0].setAttribute('aria-label', `${n > 1 ? n + ' ' : ''}${CARDS[e.id].n} added to your ${e.pile === 'hand' ? 'hand' : e.pile + ' pile'}`);
+  // several come together, side by side in the middle
+  const wide = Math.min(cards[0].offsetWidth + 10, (innerWidth - 16 - cards[0].offsetWidth) / Math.max(1, n - 1)), off = i => (i - (n - 1) / 2) * wide;
   const from = [tx + b.left, ty + b.top, .12], mid = [innerWidth / 2, innerHeight * .44, 1], to = e.pile === 'hand' ? [innerWidth / 2, innerHeight - 40, .75] : [p.left + p.width / 2, p.top + p.height / 2, .16];
-  const go = (a, z, arc, turn) => t => { const q = t * t * (3 - 2 * t); card.style.transform = `translate(${a[0] + (z[0] - a[0]) * q}px,${a[1] + (z[1] - a[1]) * q - Math.sin(Math.PI * q) * arc}px) translate(-50%,-50%) scale(${a[2] + (z[2] - a[2]) * q}) rotate(${turn * q}deg)`; };
+  const go = (a, z, arc, turn) => t => { const q = t * t * (3 - 2 * t); cards.forEach((card, i) => { const s = a[2] + (z[2] - a[2]) * q; card.style.transform = `translate(${a[0] + (z[0] - a[0]) * q + off(i) * s}px,${a[1] + (z[1] - a[1]) * q - Math.sin(Math.PI * q) * arc}px) translate(-50%,-50%) scale(${a[2] + (z[2] - a[2]) * q}) rotate(${turn * q}deg)`; }); };
   try {
     go(from, mid, 0, 0)(0); snd('deal'); await tween(380, go(from, mid, 40, 0));
     await tween(950, go(mid, mid, 0, 0));
     snd('whoosh'); await tween(460, go(mid, to, 50, e.pile === 'hand' ? 0 : -14));
-  } finally { card.remove(); }
+  } finally { for (const card of cards) card.remove(); }
   if (C !== c0 || e.pile === 'hand') return;
-  const n = pile.querySelector('b'); n.textContent = +n.textContent + 1; snd('deal');
+  const b1 = pile.querySelector('b'); b1.textContent = +b1.textContent + n; snd('deal');
   pile.classList.remove('took'); void pile.offsetWidth; pile.classList.add('took');
 };
 $('#beacon img').src = img('m', 'beacon'); $('#pearls img').src = img('m', 'pearl'); $('#bDeck img').src = img('m', 'deck'); $('#bMap img').src = img('m', 'map');
@@ -551,7 +554,7 @@ function inspect(h) {
 // the abilities a diver has chosen so far, as [name, text]
 const learned = t => { const p = UT.diver(R, t).picks, d = UT.W[t]; return [p[0] === 'skill' && [d.t, d.d], p[1] === 'skill' && [d.t2, d.d2]].filter(Boolean); };
 // a Super Puffer's burst is bigger than its description says
-const aboutFoe = (u, d) => u && u.sup && d.boom ? d.d.replace(`dealing ${d.boom}`, `dealing ${u.boom}`) : d.d;
+const aboutFoe = (u, d) => u && u.sup && d.dsup ? d.dsup : u && u.sup && d.boom ? d.d.replace(`dealing ${d.boom}`, `dealing ${u.boom}`) : d.d;
 const inspectUnit = (u, d0) => inspect(unitInfo(u, d0));
 function unitInfo(u, d0) {
   const d = d0 || UT.W[u.type] || UT.E[u.type] || UT.O[u.type], foe = u && u.side === 'e', st = [];
