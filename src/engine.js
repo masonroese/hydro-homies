@@ -892,6 +892,23 @@ function draw(C, n) {
 UT.drawCards = draw;
 
 // ---------- cards
+// A card's numbers as diver u would play it now: damage counts every bonus that doesn't depend on what gets hit.
+// d.dmg, d.shk, d.rod and d.keg say which numbers are attack damage, a Shock, a rod's strike and a barrel's blast.
+UT.shown = (C, c, u) => {
+  const d = UT.CARDS[c.id], base = UT.val(c), v = base.slice(), hit = (l, n) => { for (const i of l || []) v[i] += n; };
+  v.base = base;
+  if (d.ty === 'A') {
+    let n = H.own(C, u, c, u && !d.moves && C.T[ix(u.x, u.y)] === WATER, u && (u.shield || d.bubbles));
+    if (u && a2(u, 'shade') && UT.tgOf(c).k === 'melee') n += 2;
+    const two = u && a2(u, 'harpooner') && !C.fl.shot ? 2 : 1;
+    // a 0 is an upgrade the plain card lacks, not a hit, unless the card counts up from it
+    for (const i of d.dmg || []) if (v[i] || d.counts) v[i] = (v[i] + n) * two;
+    for (const i of d.shk || []) v[i] = (v[i] + H.spark(C, u) + n) * two;
+  }
+  hit(d.rod, C.pw.tempest || 0);
+  hit(d.keg, (C.pw.bigger || 0) + (up2(C, 'sapper') ? 2 : 0));
+  return v;
+};
 UT.val = c => { const d = UT.CARDS[c.id], v = c.up && d.vu ? d.vu : d.v || []; return c.grow ? [v[0] + c.grow, ...v.slice(1)] : v; };
 // what is printed on the card, and what this copy costs by now: drawn and played count its own discounts this battle
 UT.listCost = c => { const d = UT.CARDS[c.id]; return c.up && d.cu !== undefined ? d.cu : d.c; };
@@ -1039,20 +1056,27 @@ UT.useBottle = (C, id, userId, t) => {
 const nearSea = (C, x, y) => [[0, 0], ...DIRS].some(([a, b]) => on(x + a, y + b) && C.T[ix(x + a, y + b)] === WATER);
 // Helpers the card list uses. K = {C, u (diver), t (target), v (numbers)}
 const H = UT.H = {
+  // What an Attack deals on top of its number whatever it hits. Also what the cards in hand show (UT.shown).
+  own(C, u, card, wet, bubble) {
+    let n = (C.fl.loud || 0) + (C.fl.sheet || 0);
+    if (has(C, 'whet') && !C.fl.atk) n++;
+    if (up2(C, 'bugler') && !C.fl.atk) n += 2;
+    if (u && a1(u, 'mortar') && card && UT.tgOf(card).k === 'lob') n++;
+    if (u && a1(u, 'frogman') && wet) n++;
+    if (wet) n += C.pw.pressure || 0;
+    if (bubble) n += C.pw.fists || 0;
+    return n;
+  },
+  // What the next Shock deals on top of its number.
+  spark: (C, u) => (C.fl.prime || 0) + (C.pw.tempest || 0) + (u && a2(u, 'dynamo') && !C.fl.live ? 2 : 0) + (has(C, 'coil') && !C.fl.coil ? 1 : 0),
   atk(K, x, y, n, src) {
     const { C, u } = K, q = at(C, x, y);
     if (K.d.ty === 'A') {
+      n += H.own(C, u, K.card, C.T[ix(u.x, u.y)] === WATER, u.shield);
       if (a1(u, 'harpooner') && Math.abs(x - u.x) + Math.abs(y - u.y) >= 3) n++;
-      if (has(C, 'whet') && !C.fl.atk) n++;
-      if (up2(C, 'bugler') && !C.fl.atk) n += 2;
       if (a2(u, 'shade') && Math.abs(x - u.x) + Math.abs(y - u.y) === 1) n += 2;
       if (a2(u, 'sluice') && q && nearSea(C, x, y)) n += 2;
       if (a1(u, 'stoker') && q && q.burn) n++;
-      if (a1(u, 'mortar') && K.card && UT.tgOf(K.card).k === 'lob') n++;
-      if (a1(u, 'frogman') && C.T[ix(u.x, u.y)] === WATER) n++;
-      if (C.pw.pressure && C.T[ix(u.x, u.y)] === WATER) n += C.pw.pressure;
-      if (C.pw.fists && u.shield) n += C.pw.fists;
-      n += (C.fl.loud || 0) + (C.fl.sheet || 0);
       if (has(C, 'whirl') && q && q.side === 'e' && nearSea(C, x, y)) n++;
       if (K.twice) n *= 2;
     }
@@ -1100,9 +1124,8 @@ const H = UT.H = {
   // What a Shock of n really deals, using up anything that waits for the next Shock.
   charge(K, n) {
     const { C, u } = K;
-    n += (C.fl.prime || 0) + (C.pw.tempest || 0); C.fl.prime = 0;
-    if (a2(u, 'dynamo') && !C.fl.live) { C.fl.live = 1; n += 2; }
-    if (has(C, 'coil') && !C.fl.coil) { C.fl.coil = 1; n++; }
+    n += H.spark(C, u);
+    C.fl.prime = 0; C.fl.coil = 1; if (a2(u, 'dynamo')) C.fl.live = 1;
     return n;
   },
   // What a Shock pays back for the number of monsters it reached.

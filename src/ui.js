@@ -51,7 +51,13 @@ document.addEventListener('click', e => {
   if (p && p.onclick) { if (!touch) return; e.stopPropagation(); e.preventDefault(); }
   showKey(b);
 }, true);
-const cardText = c => CARDS[c.id].d(UT.val(c), c.up);
+// With a battle's hand (live: the diver who would play it, or null) damage shows what it would really deal, coloured where it differs.
+function cardText(c, live) {
+  if (live === undefined || !C) return CARDS[c.id].d(UT.val(c), c.up);
+  const v = UT.shown(C, c, live), t = v.map((n, i) => n === v.base[i] ? n : `<em class="${n > v.base[i] ? 'more' : 'fewer'}">${n}</em>`);
+  t.base = v.base; t.up = v.some((n, i) => n !== v.base[i]);
+  return CARDS[c.id].d(t, c.up);
+}
 const RARITY = { b: 'Starter', c: 'Common', u: 'Uncommon', r: 'Rare', e: 'Event' };
 
 function setCost(dial, cost, base) {
@@ -63,7 +69,7 @@ function setCost(dial, cost, base) {
 
 function cardEl(c, o) {
   o = o || {};
-  const d = CARDS[c.id], tx = cardText(c), plain = tx.replace(/[{}]/g, ''), base = UT.listCost(c), cost = o.u ? UT.costOf(C, c, o.u) : UT.baseCost(c);
+  const d = CARDS[c.id], tx = cardText(c, o.live), plain = tx.replace(/<[^>]+>|[{}]/g, ''), base = UT.listCost(c), cost = o.u ? UT.costOf(C, c, o.u) : UT.baseCost(c);
   const nm = d.n + (c.up ? '+' : '');
   const longName = nm.length > 13 || /\S{12}/.test(nm);
   const type = UT.TYPE[d.ty], rank = RARITY[d.r];
@@ -256,6 +262,7 @@ function update() {
     const w = casterFor(c), dial = e.querySelector('.co');
     e.classList.toggle('off', !w);
     if (dial) setCost(dial, UT.costOf(C, c, w || u), UT.listCost(c));
+    const tx = fmt(cardText(c, u || null)), s = e.querySelector('.tx span'); if (e.said !== tx) { e.said = tx; s.innerHTML = tx; }
   }
 }
 function sidebar() {
@@ -315,7 +322,7 @@ function drawHand(deal) {
   const wide = innerWidth >= 1000, probe = cardEl(C.hand[0]); hand.append(probe); const cw = probe.offsetWidth; probe.remove();
   const room = wide ? innerWidth - 2 * 250 - cw : innerWidth - cw - 22, gap = Math.min(cw + 4, n > 1 ? room / (n - 1) : 0);
   C.hand.forEach((c, i) => {
-    const e = cardEl(c, { u: casterFor(c) || UT.byId(C, active) }), q = i - (n - 1) / 2;
+    const e = cardEl(c, { u: casterFor(c) || UT.byId(C, active), live: UT.byId(C, active) || null }), q = i - (n - 1) / 2;
     e.dataset.uid = c.uid; e.style.setProperty('--x', q * gap + 'px'); e.style.setProperty('--y', Math.abs(q) ** 1.6 * (wide ? 2.6 : 1.6) + 'px'); e.style.setProperty('--r', q * (wide ? 1.9 : 1.2) + 'deg'); e.style.zIndex = i + 1;
     if (deal) { e.classList.add('in'); e.style.animationDelay = i * 45 + 'ms'; setTimeout(() => snd('deal'), i * 45); }
     if (sel && sel.uid === c.uid) e.classList.add('sel');

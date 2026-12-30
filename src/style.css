@@ -161,6 +161,7 @@ p{margin:0}
 .card .tx.long{font-size:.9em;line-height:1.19}
 .card .tx.dense{font-size:.82em;line-height:1.16}
 .card .tx b{color:#784032;font-weight:700}
+.card .tx em{font-style:normal;font-weight:800}.card .tx em.more{color:#2f7d32}.card .tx em.fewer{color:#b3261e}
 .card .ty{
   position:relative;display:flex;align-items:center;gap:.5em;
   min-height:1.5em;border-top:1px solid var(--rule);padding:.25em 0 0;
