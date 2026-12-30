@@ -224,6 +224,27 @@ p{margin:0}
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
   mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
 }
+.rewind-hourglass{
+  position:fixed;left:50%;top:50%;width:min(245px,62vw,48vh);aspect-ratio:192/232;
+  transform:translate(-50%,-50%);z-index:14;pointer-events:none;
+  background:radial-gradient(ellipse,#071f2bee 6%,#102937aa 53%,transparent 72%);
+  animation:rewind-wash var(--rewind-time) both;
+}
+.rewind-hourglass::after{
+  content:"";position:absolute;inset:0;
+  background:url('sprites/effects/rewind-hourglass.webp') 0 0/1000% 500% no-repeat;
+  animation:rewind-columns calc(var(--rewind-time)/5) steps(10,jump-none) 5 both,
+    rewind-rows var(--rewind-time) steps(5,jump-none) both;
+}
+.rewind-hourglass.still,.rewind-hourglass.still::after{animation:none}
+.rewind-hourglass.still::after{background-position:100% 100%}
+@media(prefers-reduced-motion:reduce){
+  .rewind-hourglass,.rewind-hourglass::after{animation:none}
+  .rewind-hourglass::after{background-position:100% 100%}
+}
+@keyframes rewind-wash{0%,100%{opacity:0}7%,88%{opacity:1}}
+@keyframes rewind-columns{to{background-position-x:100%}}
+@keyframes rewind-rows{to{background-position-y:100%}}
 @keyframes ban{0%{opacity:0;transform:translateX(-70px)}16%,66%{opacity:1;transform:none}100%{opacity:0;transform:translateX(60px)}}
 #coach{position:fixed;left:14px;top:146px;width:250px;flex-wrap:wrap;z-index:30;background:var(--enamel) var(--stock) center/250px;color:var(--ink);border:1px solid #77634d;border-left:4px solid var(--brass);border-radius:2px;padding:10px 14px;display:flex;gap:2px 14px;align-items:center;font-size:15px;line-height:1.35;box-shadow:0 4px 0 #10242c}
 #coach p{flex:1 1 200px}

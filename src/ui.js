@@ -198,6 +198,10 @@ function openFight(fresh) {
   B.act = R.act; B.sync(C); B.shown = C.beacon;
   SND.act = R.act; SND.mood = node.k === 'boss' ? 'boss' : 'fight';
   if (node.k === 'boss') primeBossDap(R.crew);
+  if (!rewindArt) {
+    rewindArt = new Image();
+    rewindArt.src = 'src/sprites/effects/rewind-hourglass.webp';
+  }
   undo = []; drops = {}; dropFor = 0; if (fresh || !turnStart) turnStart = pack();
   sel = null; selBottle = -1; busy = false;
   active = null; pin = null;   // nobody is chosen until the player chooses, so a card never goes to the wrong diver
@@ -522,7 +526,31 @@ async function endTurn() {
   settle(); drawHand(true);
 }
 function doUndo() { if (C && C.placing) return dropUndo(); if (busy || !undo.length) return; unpack(undo.pop()); afterJump(); }
-function doRewind() { if (busy || rewound || !turnStart) return; rewound = true; unpack(turnStart); undo = []; afterJump(); B.banner('From the top', 'good'); }
+const REWIND_MS = 2500;
+let rewindArt = null, cancelRewind = null;
+function doRewind() {
+  if (busy || !C || C.over || C.placing || rewound || !turnStart) return;
+  rewound = true; unpack(turnStart); undo = [];
+  busy = B.ui.busy = true;
+  afterJump();
+  const combat = C, effect = el('rewind-hourglass' + (B.calm ? ' still' : ''));
+  effect.setAttribute('role', 'status');
+  effect.setAttribute('aria-label', 'Turn rewound');
+  effect.style.setProperty('--rewind-time', REWIND_MS + 'ms');
+  $('#fight').append(effect);
+  const timer = setTimeout(() => {
+    cancelRewind();
+    if (C !== combat || R?.scr.k !== 'fight') return;
+    busy = B.ui.busy = false;
+    update(); syncHover(); coach();
+  }, REWIND_MS);
+  cancelRewind = () => {
+    clearTimeout(timer);
+    effect.remove();
+    B.rush(false);
+    cancelRewind = null;
+  };
+}
 function afterJump() { snd('whoosh'); sel = null; selBottle = -1; pre = null; if (!UT.byId(C, active)) active = null; B.refresh(C); B.shown = C.beacon; update(); drawHand(); syncHover(); save(); }
 $('#bEnd').onclick = endTurn; $('#bUndo').onclick = doUndo; $('#bRewind').onclick = doRewind;
 $('#pDraw').onclick = () => showCards('Draw pile', C.draw.slice().sort((a, b) => CARDS[a.id].n.localeCompare(CARDS[b.id].n)));
@@ -764,6 +792,7 @@ async function finish() {
 // ======================================================= screens
 function openScreen(cls) {
   if (cancelBossDap) cancelBossDap();
+  if (cancelRewind) cancelRewind();
   $('#fight').hidden = true; $('#coach').hidden = true; over.hidden = true; hideTip(); closeFoe(); busy = false;
   hud.hidden = !R; scr.hidden = false; scr.className = cls || 'dim'; scr.innerHTML = ''; scr.scrollTop = 0;
   B.ui.lamp = null; SND.mood = R ? 'calm' : 'title'; if (R) { SND.act = R.act; B.act = R.act; } topbar();
