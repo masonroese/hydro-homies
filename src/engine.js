@@ -1068,10 +1068,8 @@ const H = UT.H = {
   // Hits a tile and everything chained to it edge to edge: units, houses and rocks all pass it on, except the diver using it.
   // Returns how many monsters it reached. how 'foes': it still travels through everything, but only monsters are hurt.
   shock(K, x, y, n, how) {
-    const { C, u } = K, s = at(C, x, y);
-    n += C.fl.prime || 0; C.fl.prime = 0;
-    if (a2(u, 'dynamo') && !C.fl.live) { C.fl.live = 1; n += 2; }
-    if (has(C, 'coil') && !C.fl.coil) { C.fl.coil = 1; n++; }
+    const { C, u } = K, s = at(C, x, y), tempest = C.pw.tempest || 0;
+    n = H.charge(K, n) - tempest;
     if (!s && !(on(x, y) && solid(C, x, y))) { H.atk(K, x, y, n, 'shock'); return 0; }
     const tiles = [[x, y]], from = [0, 0], seen = s ? [s] : [], walls = [], rock = (a, b) => C.T[ix(a, b)] === ROCK;
     // it goes through houses, but a rock takes 1 and ends it there. from: which tile each one was reached from, for the lightning
@@ -1086,13 +1084,26 @@ const H = UT.H = {
     for (const [p, r] of tiles) if (solid(C, p, r) && (how !== 'foes' || (p === x && r === y)) && !walls.some(([e, f]) => grpOf(C, ix(e, f)).includes(ix(p, r)))) walls.push([p, r]);
     ev(C, 'shock', { tiles: [[u.x, u.y]].concat(tiles), from });
     const foes = seen.filter(a => a.side === 'e').length;
-    n += C.pw.tempest || 0;
+    n += tempest;
     // Dynamo can't be hurt by it, and still gets energy from it
     for (const a of seen) if (!a.dead && (how !== 'foes' || a.side === 'e' || a1(a, 'dynamo'))) H.atk(K, a.x, a.y, n, 'shock');
     for (const [p, r] of walls) if (C.T[ix(p, r)] !== HOUSE || !has(C, 'stake')) hitTile(C, p, r, rock(p, r) ? 1 : n, 'shock', null);
+    H.earth(K, foes);
+    return foes;
+  },
+  // What a Shock of n really deals, using up anything that waits for the next Shock.
+  charge(K, n) {
+    const { C, u } = K;
+    n += (C.fl.prime || 0) + (C.pw.tempest || 0); C.fl.prime = 0;
+    if (a2(u, 'dynamo') && !C.fl.live) { C.fl.live = 1; n += 2; }
+    if (has(C, 'coil') && !C.fl.coil) { C.fl.coil = 1; n++; }
+    return n;
+  },
+  // What a Shock pays back for the number of monsters it reached.
+  earth(K, foes) {
+    const { C } = K;
     if (has(C, 'wire') && foes >= 3 && !C.fl.wire) { C.fl.wire = 1; C.energy++; }
     if (C.pw.grid && foes >= 2) draw(C, C.pw.grid);
-    return foes;
   }
 };
 

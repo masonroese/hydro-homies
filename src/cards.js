@@ -123,7 +123,9 @@ eye: { n: 'Eye of the Storm', a: 'storm', ty: 'S', r: 'r', c: 0, tg: SELF, v: [3
 tempest: { n: 'Tempest', a: 'storm', ty: 'P', r: 'r', c: 2, cu: 1, tg: SELF, v: [1],
   d: v => `Your {Shocks} and Lightning Rods deal +${v[0]}.`, f: K => { pw(K, 'tempest', K.v[0]); } },
 century: { n: 'Storm of the Century', a: 'storm', ty: 'A', r: 'r', c: 3, cu: 2, tg: SELF, v: [2], x: 1,
-  d: v => `Lightning deals ${v[0]} to every monster on the shore. {Spent}.`, f: K => { for (const q of foes(K.C)) if (!q.dead) { UT.ev(K.C, 'strike', { x: q.x, y: q.y }); H.atk(K, q.x, q.y, K.v[0]); } } },
+  d: v => `{Shock} ${v[0]} to every monster on the shore. It doesn't jump. {Spent}.`,
+  // a Shock in every way, but each bolt stays with its own monster
+  f: K => { const l = foes(K.C).filter(q => !q.dead), n = H.charge(K, K.v[0]); for (const q of l) if (!q.dead) { UT.ev(K.C, 'strike', { x: q.x, y: q.y }); H.atk(K, q.x, q.y, n, 'shock'); } H.earth(K, l.length); } },
 
 // ===== EMBER: burn, barrels, blasts =====
 flare: { n: 'Flare', a: 'ember', ty: 'A', r: 'b', c: 1, tg: lob(), v: [1], vu: [2],

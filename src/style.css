@@ -165,9 +165,9 @@ p{margin:0}
 }
 .card .ty::before{content:"";width:.42em;height:.8em;background:currentColor;transform:skewX(-15deg)}
 .card .co{
-  position:absolute;top:calc(var(--w)*.025);left:calc(var(--w)*.026);
-  width:calc(var(--w)*.244);height:calc(var(--w)*.244);border-width:1px;
-  font:700 1.34em/1 var(--body);z-index:2;
+  position:absolute;top:calc(var(--w)*-.075);left:calc(var(--w)*-.075);
+  width:calc(var(--w)*.22);height:calc(var(--w)*.22);border-width:1px;
+  font:700 1.26em/1 var(--body);z-index:2;
 }
 .card .co.less{--rim:#a8b68b;--rim-light:#dbe0b5;--dial:#2c4c42}
 .card.up .nm{color:#346246}
@@ -522,6 +522,7 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
   .ic{width:22px;height:22px}#beacon,#pearls{font-size:16px;gap:3px}
   #bottles{flex:0 1 auto;min-width:0;gap:3px;overflow:hidden}
   .bot{flex:0 1 34px;width:auto;min-width:14px;padding:0;overflow:hidden}.bot img{width:100%;max-width:29px;height:32px;object-fit:contain}
+  #hand .card .co{left:calc(var(--w)*-.025)}
   #left{gap:4px}#orb{width:46px;height:46px}#orb b{font-size:24px}
   .pile{min-width:31px;padding:0 4px;justify-content:center}.pile b{font-size:18px}
   #right{gap:4px}#right .btn.small{padding:9px 6px 8px}#bUndo.btn.small{font-size:14px}#bRewind::after{font-size:14px}
