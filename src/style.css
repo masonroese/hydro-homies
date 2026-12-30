@@ -217,7 +217,7 @@ p{margin:0}
 .boss-dap{
   position:fixed;left:50%;top:52%;width:min(510px,94vw);transform:translate(-50%,-50%);
   z-index:14;pointer-events:none;
-  background:radial-gradient(ellipse,#10232ebf 15%,#10232e55 66%,transparent 81%);
+  background:radial-gradient(ellipse closest-side,#10232ebf 15%,#10232e55 70%,transparent);
 }
 .boss-dap canvas{
   display:block;width:100%;height:auto;image-rendering:pixelated;
