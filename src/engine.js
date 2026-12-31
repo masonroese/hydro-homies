@@ -1236,11 +1236,12 @@ UT.makeBoard = (C, o) => {
     }
     for (let k = 0, n = 2 + UT.ri(C, 3); k < n; k++) { const x = 1 + UT.ri(C, 7), y = UT.ri(C, 8); if (C.T[ix(x, y)] === GROUND) set(x, y, ROCK, 2); }
     for (let k = 0, n = 3 + UT.ri(C, 4); k < n; k++) { const x = 1 + UT.ri(C, 7), y = UT.ri(C, 8); if (C.T[ix(x, y)] === GROUND) set(x, y, REEDS); }
-    let left = o.houses, guard = 0;
+    // tall: how many are boarding houses, which take two hits and are worth 2 Beacon
+    let left = o.houses, guard = 0; const tall = Math.floor((left + 1) / 4) + 1;
     while (left > 0 && guard++ < 200) {
       let a = UT.ri(C, 5), b = UT.ri(C, 8);
       for (let k = 0, size = 1 + UT.ri(C, 3); k < size && left > 0; k++) {
-        if (on(a, b) && a <= 4 && (C.T[ix(a, b)] === GROUND || C.T[ix(a, b)] === REEDS)) { set(a, b, HOUSE, left % 4 === 0 ? 2 : 1); left--; }
+        if (on(a, b) && a <= 4 && (C.T[ix(a, b)] === GROUND || C.T[ix(a, b)] === REEDS)) { set(a, b, HOUSE, left % 2 === 0 && left <= 2 * tall ? 2 : 1); left--; }
         if (UT.ri(C, 2)) a++; else b++;
       }
     }
@@ -1290,13 +1291,13 @@ UT.newCombat = o => {
     energy: 0, pool: e.pool, perTurn: e.perTurn, extra: e.extra || 0, weather: e.weather || null, env: null,
     tough: e.tough || 0, mean: e.mean || 0, bossHp: e.bossHp || 0, sup: e.sup || 0, over: null, log: null, kind: e.kind
   };
-  const bd = e.bld && UT.BLD[e.bld], bo = { houses: (e.houses || 7) - (bd && bd.big ? 1 : 0), wet: (e.wet || 0) + (has(C, 'pump') ? 2 : 0), big: bd && bd.big ? bd.hp : 0, river: e.boat ? 1 : 0 };
+  const bd = e.bld && UT.BLD[e.bld], bo = { houses: (e.houses || 6) - (bd && bd.big ? 1 : 0), wet: (e.wet || 0) + (has(C, 'pump') ? 2 : 0), big: bd && bd.big ? bd.hp : 0, river: e.boat ? 1 : 0 };
   const starts = UT.shuffle(C, UT.makeBoard(C, bo));
-  // a big landmark was laid on its own 2x2 block; a small one takes one house's place, the dry dock by the water
+  // a big landmark was laid on its own 2x2 block; a small one takes a cottage's place, the dry dock by the water
   if (bo.bigAt) C.bld = { id: e.bld, i: bo.bigAt[0], tiles: bo.bigAt };
   else if (bd) {
     const hs = [], wet = [];
-    for (let i = 0; i < 64; i++) if (C.T[i] === HOUSE) { hs.push(i); if (DIRS.some(([dx, dy]) => on(i % N + dx, ((i / N) | 0) + dy) && C.T[ix(i % N + dx, ((i / N) | 0) + dy)] === WATER)) wet.push(i); }
+    for (let i = 0; i < 64; i++) if (C.T[i] === HOUSE && C.H[i] === 1) { hs.push(i); if (DIRS.some(([dx, dy]) => on(i % N + dx, ((i / N) | 0) + dy) && C.T[ix(i % N + dx, ((i / N) | 0) + dy)] === WATER)) wet.push(i); }
     const i = UT.pick(C, e.bld === 'drydock' && wet.length ? wet : hs);
     C.H[i] = UT.BLD[e.bld].hp; C.bld = { id: e.bld, i };
   }

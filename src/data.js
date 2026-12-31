@@ -316,7 +316,7 @@ const ELITES = UT.ELITES = [['oldpincers', 'matron'], ['stormray', 'gulper'], ['
 UT.encounter = (R, kind, row, S) => {
   const a = R.act, pool = POOL[a], st = R.storm;
   const pick = () => UT.weighted(S, pool, p => p[1])[0];
-  const e = { kind, pool, houses: 7 + (a > 0 ? 1 : 0), limit: 5, tough: [0, 0, 1][a] + (st >= 4 ? 1 : 0), mean: a === 2 && st >= 5 ? 1 : 0, bossHp: st >= 3 ? 4 : 0, start: [], perTurn: 1, extra: 0 };
+  const e = { kind, pool, houses: 6 + (a > 0 ? 1 : 0), limit: 5, tough: [0, 0, 1][a] + (st >= 4 ? 1 : 0), mean: a === 2 && st >= 5 ? 1 : 0, bossHp: st >= 3 ? 4 : 0, start: [], perTurn: 1, extra: 0 };
   if (kind === 'fight') {
     const early = a === 0 && row <= 1;
     const n = early ? 2 + (row ? 1 : 0) : 3 + (a + (row > 3 ? 1 : 0) > 1 ? 1 : 0);
@@ -328,7 +328,7 @@ UT.encounter = (R, kind, row, S) => {
     if (a > 1) e.start.push(pick());
     if (UT.rnd(S) < 0.3) e.weather = UT.pick(S, ['lightning', 'tide', 'gale']);
   } else {
-    e.boss = 1; e.limit = 99; e.houses = 8;
+    e.boss = 1; e.limit = 99; e.houses = 7;
     e.start = [UT.ACTS[a].boss].concat(a === 2 ? ['tentacle', 'tentacle'] : a === 1 ? ['jelly', pick()] : ['nipper', pick()]);
     e.perTurn = 1 + (a === 2 ? 1 : 0); e.floodFrom = 5;
   }
