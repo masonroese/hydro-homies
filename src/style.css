@@ -192,6 +192,10 @@ p{margin:0}
 .card.r-boss{--edge:#8a2f2c;--stamp:#a3312c}
 .card.r-boss::after{inset:3px}
 .card.r-boss .art{border-color:#8a2f2c}
+.card.cursed::after{background-color:#c9b9d6;background-blend-mode:multiply}
+.card.cursed{--edge:#3b2a45;--fam:#5f3a72;--stamp:#5f3a72}
+.card.cursed .art{border-color:#3b2a45}.card.cursed .tx b{color:#6b2b63}
+.card.festers{filter:drop-shadow(0 0 14px #b46be0) drop-shadow(0 3px 1px #0b2328aa)}
 .card.r-u .ty::after,.card.r-r .ty::after,.card.r-e .ty::after,.card.r-boss .ty::after{
   content:"";margin-left:auto;width:.65em;height:.65em;color:var(--stamp);
   background:currentColor;transform:rotate(45deg) scale(.78);
@@ -471,6 +475,7 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 .swap.cards{flex-wrap:nowrap;align-items:center;gap:12px}
 .swap.cards .card{--w:124px}
 .swap .arrowup{font-size:34px}
+.scene .pager{color:#5d5138}
 .gained.cards .card{--w:124px}
 
 /* stacked layout */

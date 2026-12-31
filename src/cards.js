@@ -1,10 +1,11 @@
 // Hydro Homies: every card.
-//  n name · a family · ty A attack / S skill / P power / X dead weight · r basic, common, uncommon, rare, or boss (only ever a boss's reward)
+//  n name · a family · ty A attack / S skill / P power / X curse · r basic, common, uncommon, rare, or boss (only ever a boss's reward)
 //  returns: 1 less for each time this copy was drawn this battle · practised: 1 less for each time it was played
 //  need(C, u): can only be played while this is true (u: the diver who would), and no says why not
 //  now(C): where a power has got to, added when its icon in battle is read
 //  tally(C, v): what it adds up to right now, printed after the text as v.now
 //  dmg, shk, rod, keg: which of v are attack damage, a Shock, a rod's strike, a barrel's blast (see UT.shown)
+//  dry: like an Attack, can't be played by a diver stuck in water
 //  moves: the diver is somewhere else by the time it hits · soaks: always hits from water · bubbles: gives its diver a Bubble first · counts: adds up from 0
 //  c cost (cu upgraded) · tg target (tgu) · v numbers (vu) · x used up when played (xu) · d text · f effect
 // {Curly words} in the text are keywords and get a tooltip.
@@ -180,8 +181,8 @@ bulwark: { n: 'Breakwater', a: 'tide', ty: 'S', r: 'c', c: 2, cu: 1, tg: SELF, v
   d: v => `{Bubble} yourself and every house and diver beside you.${v[0] ? ' Draw 1.' : ''}`, f: K => { UT.shieldUnit(K.C, K.u); ring(K, (x, y) => UT.shieldTile(K.C, x, y)); if (K.v[0]) UT.drawCards(K.C, K.v[0]); } },
 buoy: { n: 'Buoy', a: 'tide', ty: 'S', r: 'c', c: 1, cu: 0, tg: near(4, 'water'), v: [],
   d: () => `Set down a {buoy} in water within 4.`, f: K => { spawnObj(K, 'buoy'); } },
-march: { n: 'Double Time', a: 'tide', ty: 'S', r: 'c', c: 0, tg: near(ANY, 'moved'), v: [0], vu: [1],
-  d: v => `A diver who has moved may move again.${v[0] ? ' Draw 1.' : ''}`, f: K => { const q = unitAt(K); q.moved = 0; UT.ev(K.C, 'text', { x: q.x, y: q.y, s: 'Move again', c: 'good' }); if (K.v[0]) UT.drawCards(K.C, K.v[0]); } },
+march: { n: 'Double Time', a: 'tide', ty: 'S', r: 'c', c: 0, tg: SELF, dry: 1, v: [0], vu: [1],
+  d: v => `The diver using this may move again, unless stuck in water.${v[0] ? ' Draw 1.' : ''}`, need: (C, u) => !!u && !!u.moved, no: 'This diver can still move', f: K => { const q = K.u; q.moved = 0; UT.ev(K.C, 'text', { x: q.x, y: q.y, s: 'Move again', c: 'good' }); if (K.v[0]) UT.drawCards(K.C, K.v[0]); } },
 zip: { n: 'Grapple Line', a: 'tide', ty: 'S', r: 'c', c: 0, tg: { k: 'dir', open: 1 }, v: [0], vu: [1],
   d: v => `Fly in a straight line until something stops you.${v[0] ? ' Draw 1.' : ''}`, f: K => { dash(K); if (K.v[0]) UT.drawCards(K.C, K.v[0]); } },
 plug: { n: 'Plug the Hole', a: 'tide', ty: 'S', r: 'c', c: 1, cu: 0, tg: near(ANY, 'hole'), v: [], x: 1,
@@ -203,8 +204,8 @@ barbs: { n: 'Barbed Nets', a: 'tide', ty: 'P', r: 'u', c: 1, tg: SELF, v: [2], v
   d: v => `When a monster pops one of your {Bubbles}, it takes ${v[0]}.`, f: K => { pw(K, 'barbs', K.v[0]); } },
 legs: { n: 'Sea Legs', a: 'tide', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [2],
   d: v => `Divers can walk ${v[0]} further.`, f: K => { pw(K, 'legs', K.v[0]); } },
-rally: { n: 'All Hands', a: 'tide', ty: 'S', r: 'r', c: 1, tg: SELF, v: [1], vu: [3],
-  d: v => `Every diver may move again. Draw ${v[0]}.`, f: K => { for (const w of UT.wardens(K.C)) w.moved = 0; UT.ev(K.C, 'ring', { x: K.u.x, y: K.u.y }); UT.drawCards(K.C, K.v[0]); } },
+rally: { n: 'All Hands', a: 'tide', ty: 'S', r: 'r', c: 1, tg: SELF, dry: 1, v: [1], vu: [3],
+  d: v => `Every diver not stuck in water may move again. Draw ${v[0]}.`, f: K => { for (const w of UT.wardens(K.C)) if (!UT.sunk(K.C, w)) w.moved = 0; UT.ev(K.C, 'ring', { x: K.u.x, y: K.u.y }); UT.drawCards(K.C, K.v[0]); } },
 rekindle: { n: 'Rekindle', a: 'tide', ty: 'S', r: 'r', c: 2, cu: 1, tg: SELF, v: [1], x: 1,
   d: v => `The {Beacon} recovers ${v[0]}. {Spent}.`, f: K => { UT.gainBeacon(K.C, K.v[0]); } },
 night: { n: 'Night Watch', a: 'tide', ty: 'P', r: 'r', c: 2, cu: 1, tg: SELF, v: [1],
@@ -581,9 +582,31 @@ lung: { n: 'Iron Lung', by: 'ironworks', a: 'tide', ty: 'P', r: 'boss', c: 3, cu
 headsteam: { n: 'Head of Steam', by: 'ironworks', a: 'ember', ty: 'P', r: 'boss', c: 2, tg: SELF, v: [2], vu: [3],
   d: v => `Each turn starts with 1 more energy and card for each hit your divers just took, up to ${v[0]}.`, f: K => { pw(K, 'headsteam', K.v[0]); } },
 
-// ===== dead weight =====
+// ===== curses: bad cards you get stuck with =====
+//  fester(C): what it does if it is still in your hand when your turn ends (C.bad is what carries into the next turn)
+//  slow: how much less divers walk while it is in your hand
+// Every curse that does something can be played, to be rid of it for the battle. Dented Hull does nothing, so it can't.
 dent: { n: 'Dented Hull', a: 'scrap', ty: 'X', r: 'x', c: -1, d: () => `Can't be played. A diver fell; this is what's left to carry.` },
-leak: { n: 'Slow Leak', a: 'scrap', ty: 'X', r: 'x', c: -1, leak: 1, d: () => `Can't be played. If it's in your hand when the turn ends, start the next with 1 less energy.` },
+leak: { n: 'Slow Leak', a: 'scrap', ty: 'X', r: 'x', c: 1, tg: SELF, x: 1, f: () => {},
+  d: () => `{Festers}: 1 less energy next turn. {Spent}.`, fester: C => { C.bad.energy++; } },
+fog: { n: 'Fogged Visor', a: 'scrap', ty: 'X', r: 'x', c: 1, tg: SELF, x: 1, f: () => {},
+  d: () => `{Festers}: draw 1 less next turn. {Spent}.`, fester: C => { C.bad.draw++; } },
+bends: { n: 'The Bends', a: 'scrap', ty: 'X', r: 'x', c: 1, tg: SELF, x: 1, f: () => {},
+  d: () => `{Festers}: your healthiest diver takes 1. {Spent}.`, fester: C => { const w = UT.wardens(C).sort((a, b) => b.hp - a.hp || a.slot - b.slot)[0]; if (w) UT.hurt(C, w, 1, 'curse'); } },
+barnacles: { n: 'Barnacles', a: 'scrap', ty: 'X', r: 'x', c: 1, tg: SELF, x: 1, f: () => {}, slow: 1,
+  d: () => `While this is in your hand, divers walk 1 less. {Spent}.` },
+debt: { n: 'Old Debt', a: 'scrap', ty: 'X', r: 'x', c: 1, tg: SELF, x: 1, f: () => {},
+  d: () => `{Festers}: 8 fewer pearls from this battle. {Spent}.`, fester: C => { C.st.pearls -= 8; } },
+dinner: { n: 'Dinner Bell', a: 'scrap', ty: 'X', r: 'x', c: 1, tg: SELF, x: 1, f: () => {},
+  d: () => `{Festers}: 1 extra burrow opens next turn. {Spent}.`, fester: C => { C.bad.holes++; } },
+albatross: { n: 'Albatross', a: 'scrap', ty: 'X', r: 'x', c: 1, tg: SELF, x: 1, f: () => {},
+  d: () => `{Festers}: the healthiest monster gains a {Bubble}. {Spent}.`, fester: C => { UT.shieldUnit(C, foes(C).filter(q => !q.shield).sort((a, b) => b.hp - a.hp || a.n - b.n)[0]); } },
+frenzy: { n: 'Feeding Frenzy', a: 'scrap', ty: 'X', r: 'x', c: 2, tg: SELF, x: 1, f: () => {},
+  d: () => `{Festers}: every monster hits 1 harder this turn. {Spent}.`, fester: C => { for (const q of foes(C)) if (q.intent && q.intent.d) q.intent = Object.assign({}, q.intent, { d: q.intent.d + 1 }); } },
+gutter: { n: 'Guttering Lamp', a: 'scrap', ty: 'X', r: 'x', c: 2, tg: SELF, x: 1, f: () => {},
+  d: () => `{Festers}: lose 1 {Beacon}. {Spent}.`, fester: C => { C.beacon = Math.max(0, C.beacon - 1); if (!C.beacon) C.over = 'lose'; UT.ev(C, 'dimmed', { n: 1 }); } },
+
+// ===== what monsters put in your piles, for one battle =====
 kelp: { n: 'Kelp', a: 'scrap', ty: 'S', r: 'x', c: 1, tg: SELF, v: [], x: 1, d: () => `Does nothing. {Spent}. Gone after this battle.`, f: () => {} }
 };
 
@@ -651,8 +674,10 @@ function dash(K) {
 for (const id in UT.CARDS) UT.CARDS[id].id = id;
 UT.FAM = {
   force: { n: 'Force', w: 'Shove, haul and throw' }, storm: { n: 'Storm', w: 'Shock, stun and tempo' },
-  ember: { n: 'Ember', w: 'Fire and powder' }, tide: { n: 'Tide', w: 'Protect and outwit' }, scrap: { n: 'Scrap', w: 'Dead weight' }
+  ember: { n: 'Ember', w: 'Fire and powder' }, tide: { n: 'Tide', w: 'Protect and outwit' }, scrap: { n: 'Scrap', w: 'Curses' }
 };
-UT.TYPE = { A: 'Attack', S: 'Skill', P: 'Power', X: 'Dead weight' };
+UT.TYPE = { A: 'Attack', S: 'Skill', P: 'Power', X: 'Curse' };
+// what a random curse can be: all but Dented Hull, which only comes from losing a diver
+UT.CURSES = Object.keys(UT.CARDS).filter(id => UT.CARDS[id].ty === 'X' && id !== 'dent');
 UT.RAR = { b: 'Basic', c: 'Common', u: 'Uncommon', r: 'Rare', e: 'Event', boss: 'Boss', x: '' };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

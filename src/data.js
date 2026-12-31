@@ -17,13 +17,15 @@ UT.KEY = {
   amphibious: ['Amphibious', 'At home in deep water: can\'t be swept away, and can attack from there.'],
   returning: ['Returning', 'Costs 1 less each time this card is drawn, for the rest of the battle. The first draw counts.'],
   practised: ['Practised', 'Costs 1 less each time this card is played, for the rest of the battle.'],
+  festers: ['Festers', 'Happens if this card is still in your hand when your turn ends. Play it to be rid of it for the battle.'],
+  curse: ['Curse', 'A bad card that joins your deck. Most can be played to be rid of them for the battle. A drydock can trim them for good.'],
   spent: ['Spent', 'Leaves your deck until the battle is over.'],
   lob: ['Lob', 'Hits a tile at least 2 away in a straight line, over anything in between.'],
   buoy: ['Buoy', 'Goes in water. Has 1 health, blocks shots and can be pushed.'],
   beacon: ['Beacon', 'Your life. Every point of damage to a house dims it by 1. At 0 the coast goes dark and the run ends.'],
   heavy: ['Heavy', 'Can\'t be moved, and pushes don\'t hurt it. Pushing something else into it does.']
 };
-UT.KEYALIAS = { buoys: 'buoy', pushes: 'push', pushed: 'push', collisions: 'collision', shocks: 'shock', burning: 'burn', ignites: 'ignite', bubbles: 'bubble', bubbled: 'bubble', pulls: 'pull', pulled: 'pull', stuns: 'stun', cracks: 'crack', cracked: 'crack', burns: 'burn', ignited: 'ignite', lobs: 'lob', lobbed: 'lob', flies: 'floats', floating: 'floats' };
+UT.KEYALIAS = { curses: 'curse', buoys: 'buoy', pushes: 'push', pushed: 'push', collisions: 'collision', shocks: 'shock', burning: 'burn', ignites: 'ignite', bubbles: 'bubble', bubbled: 'bubble', pulls: 'pull', pulled: 'pull', stuns: 'stun', cracks: 'crack', cracked: 'crack', burns: 'burn', ignited: 'ignite', lobs: 'lob', lobbed: 'lob', flies: 'floats', floating: 'floats' };
 
 // ---------- divers
 // Everyone starts at level 1 with no ability. At level 2 a diver takes either +1 health and +1 move or the first ability (t, d);
@@ -386,7 +388,7 @@ UT.EVENTS = {
       { l: 'Copy its hand', h: 'Duplicate a card. Lose 1 Beacon.', pickCard: 'copy', need: R => R.beacon > 1, run: R => { R.beacon -= 1; return 'You take twice as long as you should have. Up the coast, a window goes dark.'; } },
       { l: 'Disturb the water', h: 'Nothing happens.', run: () => 'For a moment it doesn\'t ripple.' }] },
   widow: { n: 'The Net Mender', t: 'An old fisher mends a net by feel, eyes on the horizon. “You lot leave things lying about,” comes the remark. “I could tidy.”',
-    o: [{ l: 'Hand over your scraps', h: 'Remove every Dented Hull and Slow Leak.', need: R => R.deck.some(c => UT.CARDS[c.id].ty === 'X'), run: R => { R.deck = R.deck.filter(c => UT.CARDS[c.id].ty !== 'X'); return 'They go into the net, and the net goes over the side.'; } },
+    o: [{ l: 'Hand over your scraps', h: 'Remove every curse.', need: R => R.deck.some(c => UT.CARDS[c.id].ty === 'X'), run: R => { R.deck = R.deck.filter(c => UT.CARDS[c.id].ty !== 'X'); return 'They go into the net, and the net goes over the side.'; } },
       { l: 'Ask for a net', h: 'Gain Drift Net, or 40 pearls if you have it.', run: R => { if (R.relics.includes('net')) R.pearls += 40; else UT.addRelic(R, 'net'); return 'It weighs nothing at all. “It will,” the fisher says.'; } },
       { l: 'Sit a while', h: 'Restore 1 Beacon.', run: R => { UT.heal(R, 1); return 'Neither of you says anything. It helps.'; } }] },
   bargain: { n: 'A Voice in the Speaking Tube', t: 'The ship\'s speaking tube was disconnected years ago. “Evening,” it says. “I have a proposal about your lamp.”',
@@ -395,6 +397,36 @@ UT.EVENTS = {
   smugglers: { n: 'Smugglers\' Cave', t: 'Crates to the ceiling, a lamp still warm, and voices coming back up the tunnel.',
     o: [{ l: 'Take the small crate', h: 'Gain 2 random common cards.', run: (R, S) => { const a = UT.randomCard(R, S, 'c'), b = UT.randomCard(R, S, 'c'); UT.addCard(R, a); UT.addCard(R, b); return `Technical drawings: ${UT.CARDS[a].n} and ${UT.CARDS[b].n}.`; } },
       { l: 'Take the heavy crate', h: 'Gain 60 pearls. Add a Slow Leak to your deck.', run: R => { R.pearls += 60; UT.addCard(R, 'leak'); return 'You get it out, along with a bullet hole.'; } },
-      { l: 'Leave by the other tunnel', h: 'Nothing happens.', run: () => 'The voices stop exactly when you do.' }] }
+      { l: 'Leave by the other tunnel', h: 'Nothing happens.', run: () => 'The voices stop exactly when you do.' }] },
+  // the ones that deal in curses
+  strongroom: { n: 'The Flooded Strongroom', t: 'A harbour bank, three fathoms down, with the door standing open. Somebody has kept a tally on the wall. The last name on it is yours.',
+    o: [{ l: 'Empty it', h: 'Gain 200 pearls. Add a random curse to your deck.', run: (R, S) => { R.pearls += 200; return `It takes four trips. On the last one, the door swings to behind you, gently. You have ${UT.giveCurse(R, S)} now.`; } },
+      { l: 'Fill one pocket', h: 'Gain 40 pearls.', run: R => { R.pearls += 40; return 'You leave a note saying what you took. It seems wise.'; } },
+      { l: 'Rub your name out', h: 'Restore 1 Beacon.', run: R => { UT.heal(R, 1); return 'The chalk comes off on your glove, and does not come off your glove.'; } }] },
+  auction: { n: 'The Drowned Auction', t: 'Candles burn underwater in the old customs house. The bidders do not turn round. Nobody here is paying with money.',
+    o: [{ l: 'Bid on the sea chest', h: 'Gain a relic. Add The Bends to your deck.', run: (R, S) => { const r = UT.giveRelic(R, S); UT.addCard(R, 'bends'); return `Sold. ${UT.RELICS[r].n} is yours. Your joints have started to ache.`; } },
+      { l: 'Bid on the manual', h: 'Gain a random rare card. Add a Fogged Visor to your deck.', run: (R, S) => { const c = UT.randomCard(R, S, 'r'); UT.addCard(R, c); UT.addCard(R, 'fog'); return `Sold. You read ${UT.CARDS[c].n} twice through, and then the glass clouds over.`; } },
+      { l: 'Bid on the tool roll', h: 'Upgrade 3 random cards. Add Barnacles to your deck.', need: R => R.deck.some(UT.canUpgrade), run: (R, S) => { UT.upgradeRandom(R, S, 3); UT.addCard(R, 'barnacles'); return 'Sold. Everything in it is sharp. Your boots feel heavier on the stairs.'; } },
+      { l: 'Keep your hands down', h: 'Nothing happens.', run: () => 'You scratch your nose on the way out and very nearly buy a lighthouse.' }] },
+  albatross: { n: 'A Grounded Albatross', t: 'It sits in the middle of the only path, wound up in your own spare line. It looks at you as if it has read ahead.',
+    o: [{ l: 'Cut it loose', h: 'Half the time, restore 3 Beacon. Half the time, add an Albatross to your deck.', run: (R, S) => { if (UT.rnd(S) < .5) { UT.heal(R, 3); return 'It goes straight up, circles the lamp once, and the lamp burns higher for it.'; } UT.addCard(R, 'albatross'); return 'It steps out of the line, walks round behind you, and stays there.'; } },
+      { l: 'Climb round', h: 'Lose 20 pearls.', need: R => R.pearls >= 20, run: R => { R.pearls -= 20; return 'Something falls out of your pocket on the rocks. The bird watches it go.'; } },
+      { l: 'Wait for it to move', h: 'Lose 1 Beacon.', need: R => R.beacon > 1, run: R => { R.beacon -= 1; return 'It moves at midnight. By then the houses have been on their own for hours.'; } }] },
+  net: { n: 'Something in the Net', t: 'The net comes up heavy, and warm. Whatever is in it has stopped struggling and is waiting to see what you do.',
+    o: [{ l: 'Open it', h: 'Gain a relic. 1 time in 2, add a random curse to your deck.', run: (R, S) => { const r = UT.giveRelic(R, S), bad = UT.rnd(S) < .5 && UT.giveCurse(R, S); return `${UT.RELICS[r].n}, tangled in weed. ${bad ? `And, underneath, ${bad}.` : 'Nothing else. You check twice.'}`; } },
+      { l: 'Cut it away', h: 'Lose 25 pearls. Remove a card.', pickCard: 'remove', need: R => R.pearls >= 25, run: R => { R.pearls -= 25; return 'It was a good net. It sinks without a single bubble.'; } },
+      { l: 'Lower it back down', h: 'Nothing happens.', run: () => 'It lets you. That is somehow worse.' }] },
+  pier: { n: 'The Song Under the Pier', t: 'Somebody is singing below the boards, and they know all the verses you have forgotten. Up on the point, the lamp leans toward the sound.',
+    o: [{ l: 'Learn the song', h: 'Upgrade 4 random cards. Add a Guttering Lamp to your deck.', need: R => R.deck.some(UT.canUpgrade), run: (R, S) => { UT.upgradeRandom(R, S, 4); UT.addCard(R, 'gutter'); return 'By the third verse you have it by heart. The lamp has it too, and flickers in time.'; } },
+      { l: 'Sing back', h: 'Half the time, gain a random rare card. Half the time, add a random curse to your deck.', run: (R, S) => { if (UT.rnd(S) < .5) { const c = UT.randomCard(R, S, 'r'); UT.addCard(R, c); return `A pause, then applause, from a great many hands. They teach you ${UT.CARDS[c].n}.`; } return `A pause. You were flat. Somebody sends up ${UT.giveCurse(R, S)}.`; } },
+      { l: 'Stop your ears', h: 'Restore 1 Beacon.', run: R => { UT.heal(R, 1); return 'You walk home humming something else, loudly.'; } }] },
+  chumboat: { n: 'The Chum Boat', t: 'A whaler\'s tender, adrift, with its decks still wet. The lockers are full and the gulls will not land on it.',
+    o: [{ l: 'Strip the lockers', h: 'Gain 110 pearls and a bottle. Add Feeding Frenzy to your deck.', run: (R, S) => { R.pearls += 110; UT.giveBottle(R, S); UT.addCard(R, 'frenzy'); return 'You scrub for an hour. It does not come off, and something has started following the boat.'; } },
+      { l: 'Tow it home', h: 'Gain 45 pearls. 1 time in 4, add a random curse to your deck.', run: (R, S) => { R.pearls += 45; return UT.rnd(S) < .25 ? `The harbour master pays you and steps well back. You see why when you find ${UT.giveCurse(R, S)}.` : 'The harbour master pays you and asks no questions. You had several.'; } },
+      { l: 'Sink it', h: 'Restore 1 Beacon.', run: R => { UT.heal(R, 1); return 'It goes down fast, as if it had somewhere to be.'; } }] },
+  collector: { n: 'The Collector', t: 'A shop with no sign, and shelves of small sealed jars. “I buy bad luck,” says the owner. “I also sell it. You would be surprised.”',
+    o: [{ l: 'Sell some', h: 'Lose a random curse. Gain 75 pearls.', need: R => R.deck.some(c => UT.CARDS[c.id].ty === 'X'), run: (R, S) => { const c = UT.pick(S, R.deck.filter(c => UT.CARDS[c.id].ty === 'X')); UT.removeCard(R, c.cid); R.pearls += 75; return `${UT.CARDS[c.id].n} goes into a jar. The owner holds it up to the light and looks delighted.`; } },
+      { l: 'Buy some', h: 'Add a random curse to your deck. Gain a relic.', run: (R, S) => { const b = UT.giveCurse(R, S), r = UT.giveRelic(R, S); return `${b}, and ${UT.RELICS[r].n} thrown in. “No returns,” says the owner.`; } },
+      { l: 'Browse politely', h: 'Nothing happens.', run: () => 'One of the jars has your handwriting on the label.' }] }
 };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

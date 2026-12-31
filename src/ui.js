@@ -41,7 +41,7 @@ const keyOf = w => { w = w.toLowerCase(); const k = UT.KEYALIAS[w] || w; return 
 const mark = (s, tag) => s.replace(/[{}]/g, '').replace(/[A-Za-z]+/g, w => { const k = keyOf(w); return k ? `<${tag} class="kw" data-key="${k}">${w}</${tag}>` : w; });
 const kw = s => mark(s, 'button'), kwIn = s => mark(s, 'u');
 const relicTip = r => { const s = RELICS[r].d, ks = [...new Set((s.match(/[A-Za-z]+/g) || []).map(keyOf))].filter(k => UT.KEY[k] && !NOTIP.has(k) && k !== 'beacon'); return `<div><h4>${RELICS[r].n}</h4>${s}</div>${keyTip(ks)}`; };
-const showKey = e => { const [t, d] = UKEY[e.dataset.key] || UT.KEY[e.dataset.key]; const cd = !touch && e.closest('.card'); showTip(`<div><h4>${t}</h4>${d}</div>`, (cd || e).getBoundingClientRect(), !!cd); };
+const showKey = e => { const [t, d, more] = UKEY[e.dataset.key] || UT.KEY[e.dataset.key]; const cd = !touch && e.closest('.card'); showTip(`<div><h4>${t}</h4>${d}</div>${more || ''}`, (cd || e).getBoundingClientRect(), !!cd); };
 let touch = false;   // was the last press a finger?
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-key]'); if (!b || b.closest('#hand')) return;   // cards in hand: see pointerup
@@ -73,7 +73,7 @@ function cardEl(c, o) {
   const nm = d.n + (c.up ? '+' : '');
   const longName = nm.length > 13 || /\S{12}/.test(nm);
   const type = UT.TYPE[d.ty], rank = RARITY[d.r];
-  const e = el(`card a-${d.a} r-${d.r}${c.up ? ' up' : ''}`,
+  const e = el(`card a-${d.a} r-${d.r}${d.ty === 'X' ? ' cursed' : ''}${c.up ? ' up' : ''}`,
     `<div class="art" style="background-image:${A.cardBg(c.id)}"></div><div class="nm${longName ? ' long' : ''}">${nm}</div><div class="tx${plain.length > 55 ? ' long' : ''}${plain.length > 78 ? ' dense' : ''}"><span>${fmt(tx)}</span></div><div class="ty" title="${rank ? rank + ' ' : ''}${type}">${d.r === 'boss' ? 'Boss ' : ''}${type}</div>`);
   if (d.c >= 0) {
     const dial = el('co gauge', '<span></span>');
@@ -166,6 +166,17 @@ B.onFoist = async (e, [tx, ty], tween) => {
   if (C !== c0 || e.pile === 'hand') return;
   const b1 = pile.querySelector('b'); b1.textContent = +b1.textContent + n; snd('deal');
   pile.classList.remove('took'); void pile.offsetWidth; pile.classList.add('took');
+};
+// A curse still in hand as the turn ends: it looms up long enough to read, then what it does happens.
+B.onFester = async (e, tween) => {
+  const card = cardEl({ id: e.card, up: 0 }); card.classList.add('foist', 'festers'); document.body.append(card);
+  card.setAttribute('role', 'status'); card.setAttribute('aria-label', `${CARDS[e.card].n}: ${CARDS[e.card].d().replace(/[{}]/g, '')}`);
+  const [x, y] = midCard(), put = (s, o, q) => { card.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${s}) rotate(${q || 0}deg)`; card.style.opacity = o; };
+  try {
+    put(.6, 0); await tween(220, t => put(.6 + .4 * t, t));
+    await tween(780, t => put(1, 1, t < .4 ? Math.sin(t * 60) * 2.2 : 0));
+    await tween(220, t => put(1 + t * .15, 1 - t));
+  } finally { card.remove(); }
 };
 // ---------- cards on the move between hand and piles. None of this holds the game up: it plays alongside whatever the card does.
 const midCard = () => [innerWidth / 2, innerHeight * .5, .85];
@@ -445,7 +456,7 @@ function drawHand(deal) {
 }
 // Cards that don't care who plays them can be dropped anywhere.
 const GLOB = new Set(['spyglass', 'eye', 'furnace', 'phoenix', 'rekindle', 'echo', 'rally', 'century', 'detonate', 'kelp', 'telegraph', 'prime', 'shovel', 'finale', 'riff', 'bravura', 'fan', 'flashover', 'fathom', 'salvo', 'effect', 'places', 'finalchord', 'fromthetop', 'overpressure']);
-const isGlob = () => selBottle >= 0 ? curTg().k === 'self' : !!sel && (CARDS[sel.id].ty === 'P' || GLOB.has(sel.id));
+const isGlob = () => selBottle >= 0 ? curTg().k === 'self' : !!sel && ('PX'.includes(CARDS[sel.id].ty) || GLOB.has(sel.id));
 const curTg = () => selBottle >= 0 ? BOTTLES[R.bottles[selBottle]].tg : UT.tgOf(sel);
 // Who could play the selected thing, the chosen diver first.
 // Cards are played by the selected diver only; bottles can go to any diver.
@@ -471,7 +482,7 @@ function select(c) {
   if (c && !casterFor(c)) {
     snd('no');
     const u = UT.byId(C, active), d = CARDS[c.id];
-    nudge(d.c < 0 ? `${d.n} can't be played` : !u ? 'Choose a diver first' : UT.costOf(C, c, u) > C.energy ? 'Not enough energy' : d.need && !d.need(C, u) ? d.no : UT.canPlay(C, c, u) ? 'No target in reach' : `${UT.W[u.type].n} can't play that here`);
+    nudge(d.c < 0 ? `${d.n} can't be played` : !u ? 'Choose a diver first' : UT.costOf(C, c, u) > C.energy ? 'Not enough energy' : d.need && !d.need(C, u) ? d.no : UT.canPlay(C, c, u) ? 'No target in reach' : `${UT.W[u.type].n} can't play that ${UT.sunk(C, u) ? 'in the water' : 'here'}`);
     c = null;
   } else snd('pick');
   sel = c;
@@ -756,6 +767,7 @@ function turnList() {
   const ms = UT.monsters(C).sort((a, b) => a.n - b.n), acts = ms.filter(m => m.intent && !m.stun), burn = C.units.filter(u => u.burn), eggs = ms.filter(m => m.type === 'egg').length;
   const e = C.env, last = !C.boss && C.turn >= C.limit, name = UT.nameOf, L = [];
   const step = (t, now, none) => L.push(`<li${now ? '' : ' class="none"'}><b>${t}</b>${now || none ? `<span>${now || none}</span>` : ''}</li>`);
+  const bad = C.hand.filter(c => CARDS[c.id].fester).map(c => CARDS[c.id].n); if (bad.length) step('Curses in your hand', bad.join(', '));
   step('Fire', burn.map(name).join(', '));
   if (e) step(e.rise ? 'Rising tide' : UT.WEATHER[e.k][0], e.k === 'lightning' ? 'Strikes the marked tiles for 3.' : e.k === 'gale' ? kw('Wind pushes everything 1 tile.') : 'The marked tiles fall into the sea.');
   step('Enemies act', acts.length && acts.map((m, i) => `<i>${i + 1}</i> ${name(m)}${m.intent.ult ? `: ${UT.E[m.type].ult.n}` : ''}`).join('<br>'), 'No enemy has an action.');
@@ -1337,19 +1349,22 @@ function shop(at) {
 }
 
 // ---------- drydock, salvage, events
+// Curses named in a choice can be pointed at (or tapped) like keywords, to see what they do before you agree to one.
+for (const id of UT.CURSES) UKEY['x-' + id] = [`${CARDS[id].n} (${CARDS[id].c} energy)`, CARDS[id].d().replace(/[{}]/g, ''), CARDS[id].fester ? keyTip(['festers']) : ''];
+const hint = h => UT.CURSES.reduce((s, id) => s.replace(CARDS[id].n, `<u class="kw" data-key="x-${id}">${CARDS[id].n}</u>`), kwIn(h));
 function scene(title, text, sprites, opts) {
   openScreen('dim'); B.clear();
   const s = el('scene', `<div class="pic"></div><div class="bd"><h1>${title}</h1><p>${text}</p><div class="opts"></div></div>`), o = s.querySelector('.opts'), p = s.querySelector('.pic');
   for (const t of sprites) p.append(typeof t === 'string' ? A.portrait(t, 150, 178, 1.3, -14) : t);
-  for (const [l, h, f, off] of opts) { const b = el('opt', `<b>${l}</b>${h ? `<span>${kwIn(h)}</span>` : ''}`, 'button'); b.disabled = !!off; b.onclick = () => { snd('ui'); f(); }; o.append(b); }
+  for (const [l, h, f, off] of opts) { const b = el('opt', `<b>${l}</b>${h ? `<span>${hint(h)}</span>` : ''}`, 'button'); b.disabled = !!off; b.onclick = () => { snd('ui'); f(); }; o.append(b); }
   scr.append(s); fitScene();
 }
 // The picture gives up its height, as far as it takes, so that a scene fits the screen.
 function fitScene() {
   const p = scr.querySelector('.scene .pic'); if (!p) return;
   p.style.height = ''; p.hidden = false;
-  const h = p.offsetHeight - (scr.scrollHeight - scr.clientHeight);
-  if (h < p.offsetHeight) { p.style.height = h + 'px'; p.hidden = h < 56; }
+  const more = scr.scrollHeight - scr.clientHeight, h = p.offsetHeight - more - 1;   // the 1 is for heights that round up
+  if (more > 0) { p.style.height = h + 'px'; p.hidden = h < 56; }
 }
 const pic = (kind, id) => { const i = new Image(); i.src = img(kind, id); i.style.cssText = 'width:132px;height:132px;margin-bottom:14px'; i.alt = ''; return i; };
 function rest() {
@@ -1357,7 +1372,7 @@ function rest() {
   scene('Drydock', 'Hot water, dry socks, and a workbench. There is time for one thing before the tide turns.', UT.crewOf(R).w, [
     ['Rekindle', idol ? 'The Salt Idol won\'t let you rekindle.' : `Restore ${Math.min(n, R.maxBeacon - R.beacon)} Beacon.`, () => { UT.heal(R, n); snd('heal'); map(); }, idol || R.beacon >= R.maxBeacon],
     ['Blacksmith', 'Upgrade a card.', () => chooseCard('upgrade', () => { map(); }), !R.deck.some(UT.canUpgrade)],
-    ...(junk ? [['Trim', `Remove ${plural(junk, 'card')} of dead weight.`, () => { R.deck = R.deck.filter(c => CARDS[c.id].ty !== 'X'); snd('bump'); map(); }]] : []),
+    ...(junk ? [['Trim', junk === 1 ? 'Remove your curse.' : `Remove all ${junk} of your curses.`, () => { R.deck = R.deck.filter(c => CARDS[c.id].ty !== 'X'); snd('bump'); map(); }]] : []),
     ['Push on', 'Do nothing.', () => map()]
   ]);
 }
@@ -1365,7 +1380,7 @@ function chest() {
   const r = RELICS[R.scr.id];
   scene(r.n, `Wedged in the rocks, half full of sand. ${kwIn(r.d)}`, [pic('m', 'chest'), pic('r', R.scr.id)], [['Take it', '', () => { snd('power'); map(); }]]); snd('chest');
 }
-const EPIC = { cutlass: ['barrel'], diver: ['lineman'], tollgirl: ['fry', 'buoy'], wreck: ['barrel', 'buoy', 'barrel'], bellbuoy: ['buoy'], kiln: ['stoker'], gulls: [], twin: ['keeper', 'keeper'], widow: ['harpooner'], bargain: ['conch'], smugglers: ['barrel', 'barrel', 'barrel'] };
+const EPIC = { cutlass: ['barrel'], diver: ['lineman'], tollgirl: ['fry', 'buoy'], wreck: ['barrel', 'buoy', 'barrel'], bellbuoy: ['buoy'], kiln: ['stoker'], gulls: [], twin: ['keeper', 'keeper'], widow: ['harpooner'], bargain: ['conch'], smugglers: ['barrel', 'barrel', 'barrel'], strongroom: ['barrel', 'barrel'], auction: ['jelly', 'angler', 'conch'], albatross: ['buoy'], net: ['fry', 'fry', 'fry'], pier: ['jelly'], chumboat: ['boat'], collector: ['hermit'] };
 // Cards before and after, side by side.
 function swaps(l) {
   return l.map(([a, b]) => { const r = el('swap cards'); r.append(cardEl(a), el('arrowup', '→'), cardEl(b)); return r; });
@@ -1375,8 +1390,10 @@ function event() {
   if (S.res) {
     scene(e.n, S.res, sp, [['Continue', '', () => map()]]);
     const put = (g, l) => { const pg = pager(scr, g, l), o = scr.querySelector('.opts'); o.before(g, pg); fitScene(); pg.fit(); };
-    if (S.swap && S.swap.length) put(el('swaps'), swaps(S.swap));
-    if (S.got && S.got.length) { put(el('cards gained'), S.got.map(c => cardEl(c))); }
+    const sw = S.swap || [], got = (S.got || []).map(c => cardEl(c));
+    // both at once share one set of pages, new cards first, so a phone never has to scroll
+    if (sw.length) { const l = swaps(sw); if (got.length) { const g = el('swap cards'); g.append(...got); l.unshift(g); } put(el('swaps'), l); }
+    else if (got.length) put(el('cards gained'), got);
     return;
   }
   scene(e.n, e.t, sp, e.o.map(o => {

@@ -444,7 +444,7 @@ function reach(C, u, mv) {
 }
 UT.reach = reach;
 UT.path = (r, i) => { const p = []; while (i !== -1 && i !== undefined) { p.unshift([i % N, (i / N) | 0]); i = r.prev.get(i); } return p; };
-UT.moveOf = (C, u) => Math.max(1, u.move + (C.pw.legs || 0) + (has(C, 'sprung') ? 1 : 0) + (has(C, 'fins') && C.T[ix(u.x, u.y)] === WATER ? 2 : 0) - (has(C, 'compass') ? 1 : 0));
+UT.moveOf = (C, u) => Math.max(1, u.move + (C.pw.legs || 0) + (has(C, 'sprung') ? 1 : 0) + (has(C, 'fins') && C.T[ix(u.x, u.y)] === WATER ? 2 : 0) - (has(C, 'compass') ? 1 : 0) - C.hand.reduce((n, c) => n + (UT.CARDS[c.id].slow || 0), 0));
 // In and Out: compares which divers were in water (inSea) before a walk, card or bottle with now.
 const inSea = C => wardens(C).filter(u => C.T[ix(u.x, u.y)] === WATER).map(u => u.id);
 function tideline(C, was) {
@@ -778,8 +778,9 @@ UT.plan = plan; UT.claimed = claimed;
 // CROWD caps monsters and open burrows together, so one big wave is not followed by a second.
 const CROWD = 7;
 UT.arrivals = n => n === 0 ? 5 : n < 3 ? 2 : n < 5 ? 1 : 0;
-function opening(C, n) {
-  const want = UT.arrivals(n) + (n && UT.rnd(C) < C.extra ? 1 : 0);
+// more: extra ones, on top (Dinner Bell)
+function opening(C, n, more) {
+  const want = UT.arrivals(n) + (n && UT.rnd(C) < C.extra ? 1 : 0) + more;
   return Math.max(0, Math.min(want, CROWD - monsters(C).length - (C.under || []).length - C.spawns.length));
 }
 const rollSup = C => C.sup && UT.rnd(C) < C.sup ? 1 : 0;
@@ -870,6 +871,11 @@ function sail(C) {
 }
 
 // ---------- phases
+// Curses still in your hand as the turn ends do their worst, before anything else moves (fester in cards.js).
+function fester(C) {
+  C.bad = { energy: 0, draw: 0, holes: 0 };
+  for (const c of C.hand) { const d = UT.CARDS[c.id]; if (d.fester && !C.over) { ev(C, 'fester', { card: c.id }); d.fester(C); } }
+}
 // Everything the player can foresee: fire, weather, attacks, emergence.
 function resolve(C) {
   for (const u of C.units.slice()) if (u.burn && !u.dead) {
@@ -913,15 +919,16 @@ function resolve(C) {
 UT.forecast = (C, all) => {
   const D = UT.clone(C);
   D.sim = 1; D.still = all ? 0 : 1;
+  if (!D.over) fester(D);
   if (!D.over) resolve(D);
   return D;
 };
 
 UT.endTurn = C => {
   if (C.over) return;
-  let leak = 0;
-  for (const c of C.hand) { if (UT.CARDS[c.id].leak) leak++; C.discard.push(c); }
-  C.hand = [];
+  fester(C);
+  C.discard.push(...C.hand); C.hand = [];
+  if (C.over) return;
   C.st.took = 0;
   C.fl.long = C.fl.theirs = 1;   // Longshoremen and the Ship's Manifest only watch your own turn
   const left = C.energy;
@@ -940,17 +947,18 @@ UT.endTurn = C => {
     const f = addUnit(C, 'fry', u.x, u.y, { sup: u.sup || 0 }); f.burn = u.burn; f.hot = u.hot; f.lit = u.lit; f.crack = u.crack;
   }
   rollEnv(C); risingTide(C);
-  const n = C.boss ? (C.turn % 2 === 0 ? C.perTurn : 0) : C.turn >= C.limit ? 0 : opening(C, C.stood);
+  const n = C.boss ? (C.turn % 2 === 0 ? C.perTurn : 0) + C.bad.holes : C.turn >= C.limit ? 0 : opening(C, C.stood, C.bad.holes);
   for (const u of monsters(C).sort((a, b) => a.n - b.n)) if (!u.dead) plan(C, u);
   if (n && monsters(C).length < (C.boss ? 5 : 7)) markSpawns(C, n);
-  startTurn(C, left, leak);
+  startTurn(C, left);
   duck(C);
   checkWin(C);
 };
-function startTurn(C, left, leak) {
-  C.fl = {};
+function startTurn(C, left) {
+  const bad = C.bad || { energy: 0, draw: 0 };   // what curses held over from the last turn cost
+  C.fl = {}; C.bad = null;
   const first = C.turn === 1, steam = Math.min(C.pw.headsteam || 0, C.st.took || 0);   // Head of Steam
-  C.energy = Math.max(0, C.maxEnergy + (C.pw.capacitor ? left : 0) + (C.pw.steam || 0) + steam - leak
+  C.energy = Math.max(0, C.maxEnergy + (C.pw.capacitor ? left : 0) + (C.pw.steam || 0) + steam - bad.energy
     + (first && has(C, 'lantern') ? 1 : 0)
     + (has(C, 'gauge') && monsters(C).filter(u => u.burn).length >= 2 ? 1 : 0)
     + (up2(C, 'keeper') ? 1 : 0));
@@ -970,7 +978,7 @@ function startTurn(C, left, leak) {
   if (has(C, 'mirror') && C.st.ff > (C.ffSeen || 0)) { n++; C.energy++; }
   if (C.pw.applause && C.st.ff > (C.ffSeen || 0)) n += C.pw.applause;
   C.ffSeen = C.st.ff;
-  draw(C, n);
+  draw(C, Math.max(1, n - bad.draw));
   if (has(C, 'boiler')) { const w = wardens(C).filter(u => !u.shield).sort((a, b) => a.hp - b.hp || a.slot - b.slot)[0]; if (w && C.turn % 2) shieldUnit(C, w); }
   for (const u of C.units.slice()) if (u.type === 'rod' && !u.dead) {
     const list = DIRS.map(([p, q]) => at(C, u.x + p, u.y + q)).filter(q => q && q.side === 'e');
@@ -1117,7 +1125,7 @@ UT.canPlay = (C, c, u) => {
   const d = UT.CARDS[c.id];
   if (!u || u.dead || C.over || d.c < 0) return false;
   if (UT.costOf(C, c, u) > C.energy) return false;
-  if (d.ty === 'A' && UT.sunk(C, u)) return false;
+  if ((d.ty === 'A' || d.dry) && UT.sunk(C, u)) return false;
   return !d.need || d.need(C, u);
 };
 UT.sunk = (C, u) => C.T[ix(u.x, u.y)] === WATER && !u.fly && !amph(u) && !has(C, 'cork');
@@ -1133,7 +1141,6 @@ UT.targets = (C, u, tg) => {
       case 'turns': return !!q && q.side === 'e' && !!q.intent && !!(q.intent.dx || q.intent.dy) && !q.boss;
       case 'other': return !!q && q !== u && !q.heavy;
       case 'ally': return !!q && q.side === 'w';
-      case 'moved': return !!q && q.side === 'w' && !!q.moved;
       case 'hurt': return !!q && q.side === 'w' && q.hp < q.max;
       case 'guard': return q ? friend(q) && !q.shield : t === HOUSE && !C.SH[ix(x, y)];
       case 'empty': return !q && !solid(C, x, y) && t !== WATER;
@@ -1180,7 +1187,7 @@ UT.play = (C, uid, userId, t) => {
   // Mimic's first Attack and Piper's first Skill each turn come back, unless the card is Spent
   const again = !UT.exhausts(c) && !C.fl.again && ((a2(u, 'mimic') && d.ty === 'A') || (a2(u, 'piper') && d.ty === 'S'));
   if (again) C.fl.again = 1;
-  const echo = C.fl.echo && c.id !== 'echo' && d.ty !== 'P';
+  const echo = C.fl.echo && c.id !== 'echo' && (d.ty === 'A' || d.ty === 'S');
   if (echo) C.fl.echo = 0;
   ev(C, 'play', { id: u.id, card: c.id, uid: c.uid, ty: d.ty, tx: tt.x, ty2: tt.y });
   const swept = C.st.swept;
@@ -1498,7 +1505,7 @@ function begin(C) {
   rollEnv(C);
   for (const u of monsters(C).sort((a, b) => a.n - b.n)) if (!u.dead) plan(C, u);
   if (!C.boss) markSpawns(C, opening(C, Math.max(1, monsters(C).length - 1)));   // every battle starts with one extra monster, which does not thin the first wave
-  startTurn(C, 0, 0);
+  startTurn(C, 0);
   C.revealed = 0;
 }
 // The sea tile a diver would leap from to land on x, y.
