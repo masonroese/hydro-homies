@@ -133,24 +133,25 @@ UT.CREWS = [
 for (const k in UT.W) UT.W[k].id = k;
 
 // ---------- monsters. atk.k is the shape; d the damage.
+// t: threat, how much of a battle's budget one of these takes up (UT.threat below). Elites and bosses stand outside the budget.
 UT.E = {
-  nipper: { n: 'Nipper', hp: 3, mv: 3, atk: { k: 'melee', d: 1 }, d: 'Pinches the tile in front.' },
-  spitter: { n: 'Spitfish', hp: 2, mv: 3, atk: { k: 'shot', d: 1 }, d: 'Spits in a line and hits the first thing in the way.' },
-  urchin: { n: 'Mortar Urchin', hp: 2, mv: 2, atk: { k: 'lob', d: 1, max: 5 }, d: 'Lobs a spine over obstacles onto one tile.' },
-  skipper: { n: 'Mudskipper', hp: 2, mv: 5, leap: 1, atk: { k: 'melee', d: 2 }, d: 'Leaps over anything, then bites hard.' },
-  puffer: { n: 'Puffer', hp: 3, mv: 3, boom: 1, atk: { k: 'melee', d: 1 }, d: 'Bursts when killed, dealing 1 to everything beside it. Houses too.' },
-  hermit: { n: 'Hermit', hp: 2, mv: 2, armor: 1, atk: { k: 'melee', d: 2 }, d: 'Shell takes 1 off every attack. Collisions and fire get through.' },
-  sawfish: { n: 'Sawfish', hp: 3, mv: 2, atk: { k: 'charge', d: 2 }, d: 'Charges in a line, even across water, then hits the first thing in the way and pushes it 1. If it stops in the sea, it sinks.' },
-  jelly: { n: 'Lantern Jelly', hp: 2, mv: 3, fly: 1, atk: { k: 'burst', d: 1 }, d: 'Floats, so water can\'t take it. Stings all four tiles around it.' },
-  eel: { n: 'Conger', hp: 3, mv: 3, atk: { k: 'beam', n: 3, d: 1 }, d: 'A jolt that goes through everything in the next three tiles.' },
-  angler: { n: 'Angler', hp: 4, mv: 2, atk: { k: 'pull', d: 2 }, d: 'Hooks the first unit in a line, drags it in and bites.' },
-  conch: { n: 'Siren Conch', hp: 2, mv: 2, atk: { k: 'ward', n: 2, d: 0 }, d: 'Doesn\'t attack. Bubbles the two monsters closest to it.' },
-  brood: { n: 'Broodmother', hp: 4, mv: 2, atk: { k: 'egg', d: 1, max: 4 }, d: 'Lays an egg. It hatches next turn unless you break it.' },
-  kelper: { n: 'Kelp Hurler', hp: 3, mv: 2, atk: { k: 'lob', d: 1, max: 4, kelp: 2, s: 'kelp' }, d: 'Lobs kelp at one tile and puts 2 useless Kelp cards in your discard pile.',
+  nipper: { n: 'Nipper', hp: 3, t: 1, mv: 3, atk: { k: 'melee', d: 1 }, d: 'Pinches the tile in front.' },
+  spitter: { n: 'Spitfish', hp: 2, t: 1, mv: 3, atk: { k: 'shot', d: 1 }, d: 'Spits in a line and hits the first thing in the way.' },
+  urchin: { n: 'Mortar Urchin', hp: 2, t: 1, mv: 2, atk: { k: 'lob', d: 1, max: 5 }, d: 'Lobs a spine over obstacles onto one tile.' },
+  skipper: { n: 'Mudskipper', hp: 2, t: 1.25, mv: 5, leap: 1, atk: { k: 'melee', d: 2 }, d: 'Leaps over anything, then bites hard.' },
+  puffer: { n: 'Puffer', hp: 3, t: 1.25, mv: 3, boom: 1, atk: { k: 'melee', d: 1 }, d: 'Bursts when killed, dealing 1 to everything beside it. Houses too.' },
+  hermit: { n: 'Hermit', hp: 2, t: 1.5, mv: 2, armor: 1, atk: { k: 'melee', d: 2 }, d: 'Shell takes 1 off every attack. Collisions and fire get through.' },
+  sawfish: { n: 'Sawfish', hp: 3, t: 1.5, mv: 2, atk: { k: 'charge', d: 2 }, d: 'Charges in a line, even across water, then hits the first thing in the way and pushes it 1. If it stops in the sea, it sinks.' },
+  jelly: { n: 'Lantern Jelly', hp: 2, t: 1.5, mv: 3, fly: 1, atk: { k: 'burst', d: 1 }, d: 'Floats, so water can\'t take it. Stings all four tiles around it.' },
+  eel: { n: 'Conger', hp: 3, t: 1.5, mv: 3, atk: { k: 'beam', n: 3, d: 1 }, d: 'A jolt that goes through everything in the next three tiles.' },
+  angler: { n: 'Angler', hp: 4, t: 2, mv: 2, atk: { k: 'pull', d: 2 }, d: 'Hooks the first unit in a line, drags it in and bites.' },
+  conch: { n: 'Siren Conch', hp: 2, t: 1.25, mv: 2, atk: { k: 'ward', n: 2, d: 0 }, d: 'Doesn\'t attack. Bubbles the two monsters closest to it.' },
+  brood: { n: 'Broodmother', hp: 4, t: 2, mv: 2, atk: { k: 'egg', d: 1, max: 4 }, d: 'Lays an egg. It hatches next turn unless you break it.' },
+  kelper: { n: 'Kelp Hurler', hp: 3, t: 1.25, mv: 2, atk: { k: 'lob', d: 1, max: 4, kelp: 2, s: 'kelp' }, d: 'Lobs kelp at one tile and puts 2 useless Kelp cards in your discard pile.',
     dsup: 'Lobs kelp at one tile and puts 2 useless Kelp cards in your draw pile.' },
-  worm: { n: 'Bristleworm', hp: 4, mv: 4, leap: 1, heavy: 1, dives: 1, atk: { k: 'tee', d: 1 }, d: 'Tunnels under anything. Hits three tiles side by side. Any damage sends it underground and cancels its attack. It comes up somewhere else next turn, ready to strike.' },
-  egg: { n: 'Egg', hp: 1, mv: 0, small: 1, d: 'Hatches into a Fry at the start of your next turn.' },
-  fry: { n: 'Fry', hp: 1, mv: 3, small: 1, atk: { k: 'melee', d: 1 }, d: 'Small, quick, hungry.' },
+  worm: { n: 'Bristleworm', hp: 4, t: 1.75, mv: 4, leap: 1, heavy: 1, dives: 1, atk: { k: 'tee', d: 1 }, d: 'Tunnels under anything. Hits three tiles side by side. Any damage sends it underground and cancels its attack. It comes up somewhere else next turn, ready to strike.' },
+  egg: { n: 'Egg', hp: 1, t: 0.5, mv: 0, small: 1, d: 'Hatches into a Fry at the start of your next turn.' },
+  fry: { n: 'Fry', hp: 1, t: 0.5, mv: 3, small: 1, atk: { k: 'melee', d: 1 }, d: 'Small, quick, hungry.' },
   // elites
   oldpincers: { n: 'Old Pincers', hp: 7, mv: 3, elite: 1, amph: 1, armor: 0, atk: { k: 'tee', d: 2 }, d: 'Sweeps three tiles side by side.' },
   matron: { n: 'The Matron', hp: 6, mv: 2, elite: 1, amph: 1, atks: [{ k: 'egg', d: 2, max: 5 }, { k: 'burst8', d: 1 }], d: 'Lays eggs one turn, thrashes at everything around it the next.' },
@@ -173,7 +174,7 @@ UT.E = {
     ult: { n: 'The Deep Calls', d: 'Drags every diver 3 tiles toward her, then slams all eight tiles around her for 4.', atk: { k: 'drag', pull: 3, d: 4, ult: 1 } },
     // tentacles are raised once, so a dead one stays dead
     plan: C => C.turn === 2 ? { k: 'call', n: 2, type: 'tentacle', d: 0 } : C.turn === 1 ? marks(C, 5, 2) : [{ k: 'melee', d: 4, slam: 1 }, { k: 'burst8', d: 2, push: 2 }, marks(C, 5, 2)][C.turn % 3] },
-  tentacle: { n: 'Tentacle', hp: 3, mv: 0, amph: 1, dives: 1, small: 1, atk: { k: 'beam', n: 4, d: 1 }, d: 'Amphibious. Comes down across four tiles in a line. Any damage sends it underground and cancels its attack. At the end of the enemy turn it comes up wherever it can strike the most divers and houses.' }
+  tentacle: { n: 'Tentacle', hp: 3, t: 1.25, mv: 0, amph: 1, dives: 1, small: 1, atk: { k: 'beam', n: 4, d: 1 }, d: 'Amphibious. Comes down across four tiles in a line. Any damage sends it underground and cancels its attack. At the end of the enemy turn it comes up wherever it can strike the most divers and houses.' }
 };
 // Marks a set of tiles, favouring houses and divers that are there right now.
 function marks(C, n, d) {
@@ -323,28 +324,49 @@ const ELITES = UT.ELITES = [['oldpincers', 'matron'], ['stormray', 'gulper'], ['
 // How many turns a battle in each act lasts, elites included. Bosses have no clock. Tide Tables takes one off ordinary battles.
 UT.TURNS = [4, 5, 5];
 UT.turnsIn = (R, kind) => kind === 'boss' ? 99 : UT.TURNS[R.act] - (kind === 'fight' && R.relics.includes('tides') ? 1 : 0);
-// Tuned with tools/sim.js. Storm is the difficulty level, 0 to 5.
+// ---------- how hard a battle presses
+// Every battle has a threat level: what the monsters on the shore should add up to. It climbs steadily through each act, from
+// the first number here at the first stop to the second at the last. It sets who is there at the start, and after that each
+// turn's wave (UT.wave): some always come, and fewer the more that are still standing. So killing one never brings a whole one
+// back, and an empty shore still isn't a safe one. Elites and bosses bring a smaller escort, because they aren't counted.
+UT.THREAT = [[2.7, 3.6], [4, 5], [5.4, 6.6]];
+UT.threat = (R, kind, row, rows) => {
+  const [lo, hi] = UT.THREAT[R.act], base = lo + (hi - lo) * Math.min(1, row / (rows - 1));
+  return base * (kind === 'boss' ? .6 : kind === 'elite' ? (R.storm >= 2 ? .85 : .6) : R.storm >= 1 ? 1.1 : 1);
+};
+const SUPER = .75;   // what being Super adds
+UT.threatIn = u => { const d = UT.E[u.type]; return d && d.t ? d.t + (u.sup ? d.small ? SUPER / 2 : SUPER : 0) : 0; };
+// The threat of a new wave, on turn t with this much still standing. Waves grow a little as the battle goes on.
+UT.wave = (level, t, standing) => Math.max(0, .7 * level * (1 + .08 * Math.min(5, t - 1)) - .5 * standing);
+// Spends a budget on monsters from a pool, rounding to the nearest one. late: above 0 leans to the dangerous ones, below 0 to the easy.
+// Returns [types, what is left over (it can be a little below zero)].
+UT.buy = (S, pool, budget, late, max, extra) => {
+  const l = [], price = k => UT.E[k].t + (extra || 0);
+  while (l.length < max) {
+    const can = pool.filter(p => price(p[0]) / 2 <= budget); if (!can.length) break;
+    const k = UT.weighted(S, can, p => p[1] * Math.pow(UT.E[p[0]].t, late))[0];
+    l.push(k); budget -= price(k);
+  }
+  return [l, budget];
+};
+// Storm is the difficulty level, 0 to 5.
 UT.encounter = (R, kind, row, S) => {
   const a = R.act, pool = POOL[a], st = R.storm;
-  const pick = () => UT.weighted(S, pool, p => p[1])[0];
-  const e = { kind, pool, houses: 6 + (a > 0 ? 1 : 0), tough: [0, 0, 1][a] + (st >= 4 ? 1 : 0), mean: a === 2 && st >= 5 ? 1 : 0, bossHp: st >= 3 ? 4 : 0, start: [], perTurn: 1, extra: 0 };
+  const level = UT.threat(R, kind, row, UT.ROWS), sup = UT.superOdds(R, { r: row }).sup;
+  const e = { kind, pool, houses: 6 + (a > 0 ? 1 : 0), tough: [0, 0, 1][a] + (st >= 4 ? 1 : 0), mean: a === 2 && st >= 5 ? 1 : 0, bossHp: st >= 3 ? 4 : 0, start: [], level };
   if (kind === 'fight') {
     const early = a === 0 && row <= 1;
-    const n = early ? 2 + (row ? 1 : 0) : 3 + (a + (row > 3 ? 1 : 0) > 1 ? 1 : 0);
-    while (e.start.length < n) e.start.push(pick());
     if (!early && UT.rnd(S) < 0.4) e.weather = UT.pick(S, ['lightning', 'tide', 'gale']);
   } else if (kind === 'elite') {
-    e.start = [UT.pick(S, ELITES[a]), pick(), pick()];
-    if (a > 1) e.start.push(pick());
+    e.start = [UT.pick(S, ELITES[a])];
     if (UT.rnd(S) < 0.3) e.weather = UT.pick(S, ['lightning', 'tide', 'gale']);
   } else {
     e.boss = 1; e.houses = 7;
-    e.start = [UT.ACTS[a].boss].concat(a === 2 ? ['tentacle', 'tentacle'] : a === 1 ? ['jelly', pick()] : ['nipper', pick()]);
-    e.perTurn = 1 + (a === 2 ? 1 : 0); e.floodFrom = 5;
+    e.start = [UT.ACTS[a].boss].concat(a === 2 ? ['tentacle', 'tentacle'] : a === 1 ? ['jelly'] : ['nipper']);
+    e.floodFrom = 5;
   }
-  e.start.push(pick());   // one more in every battle
-  if (st >= 1 && kind === 'fight') e.extra += 0.25;
-  if (st >= 2 && kind === 'elite') e.start.push(pick());
+  // the rest of the opening line-up, leaving room for the ones that turn out Super
+  e.start.push(...UT.buy(S, pool, level - e.start.reduce((n, k) => n + (UT.E[k].t || 0), 0), -.5, 6, sup * SUPER / 2)[0]);
   return e;
 };
 // Super monsters (sup on the unit): blue, 2 more health (small ones 1) and 1 more damage. The chance for each ordinary monster

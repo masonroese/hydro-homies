@@ -772,20 +772,27 @@ function plan(C, u) {
 }
 UT.plan = plan; UT.claimed = claimed;
 
-// The emptier the shore, the more come up: how many burrows should be open with n monsters about.
-// n leaves out the ones that just emerged. Clearing the shore brings 5, more than three divers can stand on.
-// Blocked burrows stay open until the last turn and do not shrink the next wave, so blocking only buys time. Bosses keep their own pace.
-// CROWD caps monsters and open burrows together, so one big wave is not followed by a second.
-const CROWD = 7;
-UT.arrivals = n => n === 0 ? 5 : n < 3 ? 2 : n < 5 ? 1 : 0;
+// The next wave (UT.wave in data.js): what it may spend depends on the threat still standing, leaving out the ones that just emerged.
+// Whatever a wave over- or underspends is carried to the next (C.purse). Blocked burrows stay open until the last turn and don't
+// shrink the wave, so blocking only buys time. CROWD caps monsters and open burrows together. A boss calls a wave every second turn.
+const CROWD = 6;
+const about = C => monsters(C).concat(C.under || []);   // one that is underground is still about
+const standing = C => about(C).reduce((n, u) => n + UT.threatIn(u), 0);
 // more: extra ones, on top (Dinner Bell)
-function opening(C, n, more) {
-  const want = UT.arrivals(n) + (n && UT.rnd(C) < C.extra ? 1 : 0) + more;
-  return Math.max(0, Math.min(want, CROWD - monsters(C).length - (C.under || []).length - C.spawns.length));
+function opening(C, threat, more) {
+  const room = (C.boss ? 5 : CROWD) - about(C).length - C.spawns.length;
+  let l = [];
+  if (!C.boss || C.turn % 2 === 0) {
+    C.purse = Math.max(-1, Math.min(.5, C.purse || 0)) + UT.wave(C.level || 3, C.turn, threat);
+    [l, C.purse] = UT.buy(C, C.pool, C.purse, (C.turn - 1) * .5, Math.max(0, Math.min(4, room)));
+  }
+  while (more-- > 0 && l.length < room) l.push(UT.weighted(C, C.pool, p => p[1])[0]);
+  return l;
 }
-const rollSup = C => C.sup && UT.rnd(C) < C.sup ? 1 : 0;
-function markSpawns(C, n) {
-  for (let k = 0; k < n; k++) {
+// Few of the first monsters are Super, and more of each wave after.
+const rollSup = (C, k) => C.sup && UT.rnd(C) < C.sup * k ? 1 : 0;
+function markSpawns(C, l) {
+  for (let k = 0; k < l.length; k++) {
     const c = [], env = envTiles(C);
     for (let y = 0; y < N; y++) for (let x = 3; x < N; x++) {
       const i = ix(x, y);
@@ -794,7 +801,8 @@ function markSpawns(C, n) {
     }
     if (!c.length) return;
     const [x, y] = UT.weighted(C, c, t => t[0] >= 5 ? 3 : 1);
-    C.spawns.push({ x, y, type: UT.weighted(C, C.pool, p => p[1])[0], sup: rollSup(C) });
+    const s = { x, y, type: l[k], sup: rollSup(C, .6 + .2 * Math.min(5, C.turn)) };
+    C.spawns.push(s); if (s.sup) C.purse = (C.purse || 0) - (UT.threatIn(s) - UT.E[s.type].t);
     ev(C, 'hole', { x, y, i: k });
   }
 }
@@ -896,7 +904,7 @@ function resolve(C) {
   if (!C.still) sail(C);
   duck(C);
   if (C.over) return;
-  C.stood = monsters(C).length + (C.under || []).length;   // one that is underground is still about
+  C.stood = standing(C);
   for (const s of C.spawns.slice()) {
     const q = at(C, s.x, s.y);
     if (q || solid(C, s.x, s.y)) {
@@ -947,9 +955,9 @@ UT.endTurn = C => {
     const f = addUnit(C, 'fry', u.x, u.y, { sup: u.sup || 0 }); f.burn = u.burn; f.hot = u.hot; f.lit = u.lit; f.crack = u.crack;
   }
   rollEnv(C); risingTide(C);
-  const n = C.boss ? (C.turn % 2 === 0 ? C.perTurn : 0) + C.bad.holes : C.turn >= C.limit ? 0 : opening(C, C.stood, C.bad.holes);
+  const wave = !C.boss && C.turn >= C.limit ? [] : opening(C, C.stood, C.bad.holes);
   for (const u of monsters(C).sort((a, b) => a.n - b.n)) if (!u.dead) plan(C, u);
-  if (n && monsters(C).length < (C.boss ? 5 : 7)) markSpawns(C, n);
+  markSpawns(C, wave);
   startTurn(C, left);
   duck(C);
   checkWin(C);
@@ -1433,7 +1441,7 @@ UT.makeBoard = (C, o) => {
 };
 
 // o: {seed, crew:[types], deck, relics, beacon, maxBeacon,
-//     enc:{kind, start, pool, perTurn, extra, limit, boss, weather, houses, tough, mean, bossHp}}
+//     enc:{kind, start, pool, level, limit, boss, weather, houses, tough, mean, bossHp}}
 UT.newCombat = o => {
   const e = o.enc;
   const C = {
@@ -1442,7 +1450,7 @@ UT.newCombat = o => {
     st: { kills: 0, swept: 0, bumpKills: 0, ff: 0, blocked: 0, house: 0, wardHurt: 0, cards: 0, most: 0, pearls: 0, tar: 0 },
     fallen: [], relics: o.relics.slice(), beacon: o.beacon, maxBeacon: o.maxBeacon,
     maxEnergy: 3 + ['flag', 'compass', 'idol', 'crate'].filter(r => o.relics.includes(r)).length,
-    energy: 0, pool: e.pool, perTurn: e.perTurn, extra: e.extra || 0, weather: e.weather || null, env: null,
+    energy: 0, pool: e.pool, level: e.level, purse: 0, weather: e.weather || null, env: null,
     tough: e.tough || 0, mean: e.mean || 0, bossHp: e.bossHp || 0, sup: e.sup || 0, over: null, log: null, kind: e.kind
   };
   const bd = e.bld && UT.BLD[e.bld], bo = { houses: (e.houses || 6) - (bd && bd.big ? 1 : 0), wet: (e.wet || 0) + (has(C, 'pump') ? 2 : 0), big: bd && bd.big ? bd.hp : 0, river: e.boat ? 1 : 0 };
@@ -1481,7 +1489,7 @@ UT.newCombat = o => {
     for (let y = 0; y < N; y++) for (let x = 5; x < N; x++) if (!blocked(C, x, y) && C.T[ix(x, y)] !== WATER) c.push([x, y]);
     if (d.boss) c.sort((a, b) => Math.abs(a[0] - 6) + Math.abs(a[1] - 3.5) - Math.abs(b[0] - 6) - Math.abs(b[1] - 3.5));
     const [x, y] = d.boss ? c[0] : UT.pick(C, c);
-    return addUnit(C, type, x, y, { sup: d.boss || d.elite || d.small ? e.supBig || 0 : rollSup(C) });
+    return addUnit(C, type, x, y, { sup: d.boss || d.elite || d.small ? e.supBig || 0 : rollSup(C, .5) });
   };
   for (const t of e.start) put(t);
   if (has(C, 'flag')) put(UT.weighted(C, C.pool, p => p[1])[0]);
@@ -1504,7 +1512,7 @@ function begin(C) {
   if (has(C, 'leaky')) for (const u of wardens(C)) { const i = ix(u.x, u.y); C.T[i] = WATER; C.H[i] = C.K[i] = 0; }
   rollEnv(C);
   for (const u of monsters(C).sort((a, b) => a.n - b.n)) if (!u.dead) plan(C, u);
-  if (!C.boss) markSpawns(C, opening(C, Math.max(1, monsters(C).length - 1)));   // every battle starts with one extra monster, which does not thin the first wave
+  if (!C.boss) markSpawns(C, opening(C, standing(C) * .6, 0));   // as if a few were already dealt with, so turn 2 isn't a lull
   startTurn(C, 0);
   C.revealed = 0;
 }

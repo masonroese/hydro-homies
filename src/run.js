@@ -177,7 +177,7 @@ UT.rollCards = (R, S, n, kind) => {
 // place: the player chooses where the divers land (UT.deploy); otherwise they are set down for them
 UT.startFight = (R, node, place) => {
   const enc = Object.assign({}, node.enc, UT.superOdds(R, node));
-  enc.limit = UT.turnsIn(R, node.k);
+  enc.limit = UT.turnsIn(R, node.k); enc.level = UT.threat(R, node.k, node.r, R.map.nodes.length);
   if (node.bld) enc.bld = node.bld;
   const C = UT.newCombat({ seed: (R.rng ^ 0x5bd1e995) | 0, crew: UT.crewOf(R).w, deck: R.deck, div: R.div, relics: R.relics, beacon: R.beacon, maxBeacon: R.maxBeacon, enc, place });
   UT.rnd(R);
