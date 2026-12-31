@@ -76,6 +76,8 @@ p{margin:0}
 #goal.open .chev{transform:translateY(2px) rotate(-135deg)}
 .gbody{display:none;position:absolute;top:calc(100% + 6px);right:0;width:240px;background:#18323c;border:1px solid var(--line);border-top-color:var(--brass);border-radius:3px;padding:9px 12px;z-index:3}
 #goal.open .gbody{display:block}
+#goal.warn .gbody{cursor:pointer;padding-right:30px;border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 16px 3px #dfb76a73}
+#goal .x{position:absolute;right:9px;top:7px;font:700 15px/1 var(--body);color:var(--gold)}
 #goal .row{flex-wrap:nowrap;justify-content:flex-start;gap:8px}
 #goal .row+.row{margin-top:7px;padding-top:7px;border-top:1.5px solid #20545c}
 #goal img{width:30px;height:30px;flex:none}

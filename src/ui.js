@@ -354,11 +354,21 @@ function sidebar() {
   }
   if (C.weather) { rows += `<div class="row"><img src="${img('m', C.weather)}" alt=""><span><b>${UT.WEATHER[C.weather][0]}</b><br>${kwIn(UT.WEATHER[C.weather][1])}</span></div>`; chips += `<span class="gi"><img src="${img('m', C.weather)}" alt=""></span>`; }
   else if (C.env && C.env.rise) { rows += `<div class="row"><img src="${img('m', 'tide')}" alt=""><span><b>Rising tide</b><br>Marked tiles go under when you end your turn.</span></div>`; chips += `<span class="gi"><img src="${img('m', 'tide')}" alt=""></span>`; }
-  const open = !!meta.seen.goalOpen, G = $('#goal');
-  G.classList.toggle('open', open);
-  G.innerHTML = rows ? `<button class="gtog" type="button" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Show'} the bonus objective">${chips}<b class="chev"></b></button><div class="gbody">${rows}</div>` : '';
+  const warn = untold(), open = warn || !!meta.seen.goalOpen, G = $('#goal');
+  G.classList.toggle('open', open); G.classList.toggle('warn', warn);
+  G.innerHTML = rows ? `<button class="gtog" type="button" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Show'} the bonus objective">${chips}<b class="chev"></b></button><div class="gbody">${rows}${warn ? '<b class="x" aria-hidden="true">✕</b>' : ''}</div>` : '';
+  // whoever is being looked at is described below the open box, not behind it
+  const g = open && G.querySelector('.gbody'); $('#inspect').style.marginTop = g ? g.offsetHeight + 6 + 'px' : '';
 }
-$('#goal').addEventListener('click', e => { if (!e.target.closest('.gtog')) return; meta.seen.goalOpen = meta.seen.goalOpen ? 0 : 1; saveMeta(); snd('ui'); sidebar(); });
+// a battle with weather starts with that box open and highlighted, until the player closes it
+const untold = () => !!C.weather && !node.told;
+$('#goal').addEventListener('click', e => {
+  if (e.target.closest('.kw')) return;
+  if ($('#goal').classList.contains('warn')) { node.told = 1; meta.seen.goalOpen = 0; save(); }   // a click anywhere on it closes it
+  else if (e.target.closest('.gtog')) meta.seen.goalOpen = meta.seen.goalOpen ? 0 : 1;
+  else return;
+  saveMeta(); snd('ui'); sidebar(); coach();
+});
 const prizeIcon = p => p === 'bottle' ? img('b', 'rum') : img('m', p === 'beacon' ? 'beacon' : 'pearl');
 const faces = {};
 // the pixel-art sheets load a moment after start: redraw any face made before them
@@ -805,7 +815,7 @@ function brew(e) {
 function coachStep(e) {
   if (C && R && R.scr.k === 'fight' && selBottle >= 0 && !busy) return brew(e);
   e.className = '';
-  if (!C || R.scr.k !== 'fight' || meta.seen.coach || R.dev || busy || C.placing) { e.hidden = true; return; }
+  if (!C || R.scr.k !== 'fight' || meta.seen.coach || R.dev || busy || C.placing || untold()) { e.hidden = true; return; }
   let s = STEPS.find(q => !meta.seen['c_' + q[0]]);
   while (s && s[2]()) { meta.seen['c_' + s[0]] = 1; s = STEPS.find(q => !meta.seen['c_' + q[0]]); }
   if (!s) { meta.seen.coach = 1; saveMeta(); e.hidden = true; return; }
