@@ -155,17 +155,20 @@ UT.pickCard = (R, S, ok, own) => {
 };
 // Which of n offers come from the crew's half: exactly half of them, an odd one going either way.
 const halves = (S, n) => { const k = Math.floor(n / 2) + (n % 2 && UT.rnd(S) < .5 ? 1 : 0); return UT.shuffle(S, Array.from({ length: n }, (_, i) => i < k)); };
+// The crew's own boss cards that the deck doesn't have yet.
+UT.bossCards = R => Object.keys(UT.CARDS).filter(k => UT.CARDS[k].r === 'boss' && UT.CARDS[k].by === R.crew && !R.deck.some(c => c.id === k));
 UT.rollCards = (R, S, n, kind) => {
-  const out = [], own = halves(S, n);
+  const out = [], own = halves(S, n), chance = [0, 0.15, 0.3][R.act], add = id => out.push({ id, up: UT.rnd(S) < chance ? 1 : 0 });
+  // after a boss each boss card has a 50% chance to be on offer, and every other card is rare
+  if (kind === 'boss') for (const id of UT.bossCards(R)) if (UT.rnd(S) < .5) add(id);
   while (out.length < n) {
     const rare = kind === 'boss' ? 1 : (kind === 'elite' ? 0.12 : 0.04) + R.rarePity;
     const x = UT.rnd(S), rar = x < rare ? 'r' : x < rare + 0.36 ? 'u' : 'c';
     if (rar === 'r') R.rarePity = -0.02; else R.rarePity += 0.008;
     const id = UT.pickCard(R, S, k => UT.CARDS[k].r === rar && !out.some(c => c.id === k), own[out.length]);
-    const chance = [0, 0.15, 0.3][R.act];
-    out.push({ id, up: UT.rnd(S) < chance ? 1 : 0 });
+    add(id);
   }
-  return out;
+  return kind === 'boss' ? UT.shuffle(S, out) : out;
 };
 
 // ---------- battles
@@ -276,7 +279,7 @@ UT.devRun = (crew, storm, act, what, foe, seed) => {
       for (const o of UT.owed(R)) UT.levelUp(R, o.w, o.lv, UT.rnd(R) < .5 ? 'body' : 'skill');
       if (rw.relic) UT.addRelic(R, rw.relic);
       if (rw.bottle) UT.giveBottle(R, R, rw.bottle);
-      const worth = c => 'bcur'.indexOf(UT.CARDS[c.id].r) + UT.rnd(R) * 3, c = rw.cards.map(c => [worth(c), c]).sort((a, b) => b[0] - a[0])[0][1];
+      const worth = c => ['b', 'c', 'u', 'r', 'boss'].indexOf(UT.CARDS[c.id].r) + UT.rnd(R) * 3, c = rw.cards.map(c => [worth(c), c]).sort((a, b) => b[0] - a[0])[0][1];
       if (R.deck.length < 20 || UT.rnd(R) < .4) UT.addCard(R, c.id, c.up);
       if (n.k === 'boss') { UT.addRelic(R, UT.pick(R, rw.choose)); UT.nextAct(R); }
     } else if (n.k === 'rest') UT.upgradeRandom(R, R, 1);

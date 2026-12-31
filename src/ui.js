@@ -58,7 +58,7 @@ function cardText(c, live) {
   t.base = v.base; t.now = v.now; t.up = v.some((n, i) => n !== v.base[i]);
   return CARDS[c.id].d(t, c.up);
 }
-const RARITY = { b: 'Starter', c: 'Common', u: 'Uncommon', r: 'Rare', e: 'Event' };
+const RARITY = { b: 'Starter', c: 'Common', u: 'Uncommon', r: 'Rare', e: 'Event', boss: 'Boss' };
 
 function setCost(dial, cost, base) {
   const reduced = cost < base;
@@ -74,7 +74,7 @@ function cardEl(c, o) {
   const longName = nm.length > 13 || /\S{12}/.test(nm);
   const type = UT.TYPE[d.ty], rank = RARITY[d.r];
   const e = el(`card a-${d.a} r-${d.r}${c.up ? ' up' : ''}`,
-    `<div class="art" style="background-image:${A.cardBg(c.id)}"></div><div class="nm${longName ? ' long' : ''}">${nm}</div><div class="tx${plain.length > 55 ? ' long' : ''}${plain.length > 78 ? ' dense' : ''}"><span>${fmt(tx)}</span></div><div class="ty" title="${rank ? rank + ' ' : ''}${type}">${type}</div>`);
+    `<div class="art" style="background-image:${A.cardBg(c.id)}"></div><div class="nm${longName ? ' long' : ''}">${nm}</div><div class="tx${plain.length > 55 ? ' long' : ''}${plain.length > 78 ? ' dense' : ''}"><span>${fmt(tx)}</span></div><div class="ty" title="${rank ? rank + ' ' : ''}${type}">${d.r === 'boss' ? 'Boss ' : ''}${type}</div>`);
   if (d.c >= 0) {
     const dial = el('co gauge', '<span></span>');
     dial.setAttribute('role', 'img');

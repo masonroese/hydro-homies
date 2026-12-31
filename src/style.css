@@ -187,11 +187,15 @@ p{margin:0}
 .card.r-u{--stamp:#396578}
 .card.r-r{--edge:#a27340;--stamp:#8d5d2c}
 .card.r-e{--stamp:#775574}
-.card.r-u .ty::after,.card.r-r .ty::after,.card.r-e .ty::after{
+.card.r-boss{--edge:#8a2f2c;--stamp:#a3312c}
+.card.r-boss::after{inset:3px}
+.card.r-boss .art{border-color:#8a2f2c}
+.card.r-u .ty::after,.card.r-r .ty::after,.card.r-e .ty::after,.card.r-boss .ty::after{
   content:"";margin-left:auto;width:.65em;height:.65em;color:var(--stamp);
   background:currentColor;transform:rotate(45deg) scale(.78);
 }
 .card.r-r .ty::after{margin-right:.7em;box-shadow:.58em -.58em currentColor}
+.card.r-boss .ty::after{margin-right:1.2em;box-shadow:.58em -.58em currentColor,1.16em -1.16em currentColor}
 .card.r-e .ty::after{background:transparent;border:1px solid currentColor}
 .a-force{--fam:#8c3e36}.a-storm{--fam:#765216}.a-ember{--fam:#a05028}.a-tide{--fam:#285c77}.a-scrap{--fam:#556053}
 .card.off{filter:saturate(.64) brightness(.86) drop-shadow(0 3px 1px #0b2328aa)}

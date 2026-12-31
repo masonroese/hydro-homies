@@ -2,7 +2,7 @@
 'use strict';
 const UT = globalThis.UT;
 const N = 8;
-const PW = { momentum: 4, undertow: 4, capacitor: 2, tempest: 4, stoke: 3, wildfire: 3, barbs: 3, legs: 3, night: 8, steam: 9, longshore: 4, grid: 4, smoke: 6, flotsam: 3, bigger: 3, applause: 3, setlist: 4, fists: 4, pressure: 5, roast: 4, inout: 4, earworm: 4, valve: 4 };
+const PW = { momentum: 4, undertow: 4, capacitor: 2, tempest: 4, stoke: 3, wildfire: 3, barbs: 3, legs: 3, night: 8, steam: 9, longshore: 4, grid: 4, smoke: 6, flotsam: 3, bigger: 3, applause: 3, setlist: 4, fists: 4, pressure: 5, roast: 4, inout: 4, earworm: 4, valve: 4, wrecking: 6, minefield: 4, thunderhead: 5, superconductor: 5, hellmouth: 7, salamander: 2, subsidence: 3, davy: 3, weightless: 6, bloodwater: 6, magazine: 4, bombardment: 5, strings: 7, doubles: 6, wallsound: 6, jazz: 6, lung: 7, headsteam: 3 };
 function value(C) {
   // Judge a position by what the board looks like after the monsters have acted.
   const D = UT.forecast(C);

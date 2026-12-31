@@ -1,5 +1,5 @@
 // Hydro Homies: every card.
-//  n name · a family · ty A attack / S skill / P power / X dead weight · r basic, common, uncommon, rare
+//  n name · a family · ty A attack / S skill / P power / X dead weight · r basic, common, uncommon, rare, or boss (only ever a boss's reward)
 //  returns: 1 less for each time this copy was drawn this battle · practised: 1 less for each time it was played
 //  need(C, u): can only be played while this is true (u: the diver who would), and no says why not
 //  now(C): where a power has got to, added when its icon in battle is read
@@ -551,6 +551,44 @@ cutlass: { n: 'Notched Cutlass', a: 'force', ty: 'A', r: 'e', c: 3, cu: 2, tg: D
   f: K => { const { C, u, t } = K, l = []; for (let i = 1; i <= K.v[1]; i++) { const x = u.x + t.dx * i, y = u.y + t.dy * i; if (on(x, y)) l.push([x, y]); }
     const was = l.map(([x, y]) => at(C, x, y)).filter(q => q && q.side === 'e'); UT.ev(C, 'gust', { x: u.x, y: u.y, dx: t.dx, dy: t.dy }); for (const [x, y] of l) H.atk(K, x, y, K.v[0]); K.grow = was.filter(q => q.dead).length; } },
 
+// ===== boss cards: two for each crew, only offered after a boss (UT.rollCards). Those that start a turn are in dawn() in engine.js =====
+wrecking: { n: 'Wrecking Crew', by: 'breakwater', a: 'force', ty: 'P', r: 'boss', c: 3, cu: 2, tg: SELF, v: [1],
+  d: () => `Monsters take double damage from {collisions}.`, f: K => { pw(K, 'wrecking', K.v[0]); } },
+minefield: { n: 'Minefield', by: 'breakwater', a: 'tide', ty: 'P', r: 'boss', c: 2, tg: SELF, v: [2], vu: [3],
+  d: v => `Each turn starts with a {buoy} beside a monster. Broken {buoys} deal ${v[0]} to monsters beside them.`, f: K => { pw(K, 'minefield', K.v[0]); } },
+thunderhead: { n: 'Thunderhead', by: 'stormwatch', a: 'storm', ty: 'P', r: 'boss', c: 2, tg: SELF, v: [2], vu: [3],
+  d: v => `Each turn starts with a {Shock} ${v[0]} on the healthiest monster. Allies unaffected.`, f: K => { pw(K, 'thunderhead', K.v[0]); } },
+superconductor: { n: 'Superconductor', by: 'stormwatch', a: 'storm', ty: 'P', r: 'boss', c: 3, cu: 2, tg: SELF, v: [1],
+  d: () => `Your {Shocks} jump across gaps of 1 tile.`, f: K => { pw(K, 'superconductor', K.v[0]); } },
+hellmouth: { n: 'Hellmouth', by: 'furnace', a: 'ember', ty: 'P', r: 'boss', c: 3, cu: 2, tg: SELF, v: [1],
+  d: () => `Each turn starts with every monster {burning}.`, f: K => { pw(K, 'hellmouth', K.v[0]); } },
+salamander: { n: 'Salamander', by: 'furnace', a: 'ember', ty: 'P', r: 'boss', c: 2, tg: SELF, v: [2], vu: [3],
+  d: v => `Divers can't {Burn}. Attacks played from a burning tile deal +${v[0]}.`, f: K => { for (const w of UT.wardens(K.C)) w.burn = 0; pw(K, 'salamander', K.v[0]); } },
+subsidence: { n: 'Subsidence', by: 'sluicegate', a: 'tide', ty: 'P', r: 'boss', c: 2, tg: SELF, v: [2], vu: [3],
+  d: v => `Each turn starts by turning ${v[0]} empty tiles beside monsters into deep water.`, f: K => { pw(K, 'subsidence', K.v[0]); } },
+davy: { n: 'Davy Jones', by: 'sluicegate', a: 'tide', ty: 'P', r: 'boss', c: 3, cu: 2, tg: SELF, v: [2],
+  d: v => `When a monster is {swept} away, every other monster takes ${v[0]}.`, f: K => { pw(K, 'davy', K.v[0]); } },
+weightless: { n: 'Weightless', by: 'riptide', a: 'tide', ty: 'P', r: 'boss', c: 3, cu: 2, tg: SELF, v: [1],
+  d: v => `Attacks played from water cost ${v[0]} less.`, f: K => { pw(K, 'weightless', K.v[0]); } },
+bloodwater: { n: 'Blood in the Water', by: 'riptide', a: 'tide', ty: 'P', r: 'boss', c: 3, cu: 2, tg: SELF, v: [1],
+  d: v => `Each turn, divers in water start by dealing ${v[0]} to the nearest monster and repairing 1.`, f: K => { pw(K, 'bloodwater', K.v[0]); } },
+magazine: { n: 'Powder Magazine', by: 'powder', a: 'ember', ty: 'P', r: 'boss', c: 2, tg: SELF, v: [1], vu: [2],
+  d: v => `Each turn starts with ${v[0] > 1 ? v[0] + ' Powder Barrels beside monsters' : 'a Powder Barrel beside a monster'}.`, f: K => { pw(K, 'magazine', K.v[0]); } },
+bombardment: { n: 'Bombardment', by: 'powder', a: 'ember', ty: 'P', r: 'boss', c: 3, cu: 2, tg: SELF, v: [1],
+  d: () => `The first {Lob} you play each turn happens twice.`, f: K => { pw(K, 'bombardment', K.v[0]); } },
+strings: { n: 'Puppet Strings', by: 'masquerade', a: 'tide', ty: 'P', r: 'boss', c: 3, cu: 2, tg: SELF, v: [1],
+  d: () => `Each turn starts with a monster turning to hit another, if one can.`, f: K => { pw(K, 'strings', K.v[0]); } },
+doubles: { n: 'Stunt Doubles', by: 'masquerade', a: 'tide', ty: 'P', r: 'boss', c: 2, tg: SELF, v: [1], vu: [2],
+  d: v => `Each turn, the first ${v[0] > 1 ? v[0] + ' monster hits on divers land' : 'monster hit on a diver lands'} on the nearest other monster instead.`, f: K => { pw(K, 'doubles', K.v[0]); } },
+wallsound: { n: 'Wall of Sound', by: 'band', a: 'storm', ty: 'P', r: 'boss', c: 3, cu: 2, tg: SELF, v: [1], now: C => `Played so far: ${C.fl.cards || 0}.`,
+  d: v => `Every third card you play each turn deals ${v[0]} to every monster.`, f: K => { pw(K, 'wallsound', K.v[0]); } },
+jazz: { n: 'Free Jazz', by: 'band', a: 'storm', ty: 'P', r: 'boss', c: 2, tg: SELF, v: [1], vu: [2],
+  d: v => `The first ${v[0] > 1 ? v[0] + ' cards' : 'card'} you play each turn that cost${v[0] > 1 ? '' : 's'} energy ${v[0] > 1 ? 'are' : 'is'} free.`, f: K => { pw(K, 'jazz', K.v[0]); } },
+lung: { n: 'Iron Lung', by: 'ironworks', a: 'tide', ty: 'P', r: 'boss', c: 3, cu: 2, tg: SELF, v: [1],
+  d: () => `Each turn starts with a {Bubble} on every diver.`, f: K => { pw(K, 'lung', K.v[0]); } },
+headsteam: { n: 'Head of Steam', by: 'ironworks', a: 'ember', ty: 'P', r: 'boss', c: 2, tg: SELF, v: [2], vu: [3],
+  d: v => `Each turn starts with 1 more energy and card for each hit your divers just took, up to ${v[0]}.`, f: K => { pw(K, 'headsteam', K.v[0]); } },
+
 // ===== dead weight =====
 dent: { n: 'Dented Hull', a: 'scrap', ty: 'X', r: 'x', c: -1, d: () => `Can't be played. A diver fell; this is what's left to carry.` },
 leak: { n: 'Slow Leak', a: 'scrap', ty: 'X', r: 'x', c: -1, leak: 1, d: () => `Can't be played. If it's in your hand when the turn ends, start the next with 1 less energy.` },
@@ -595,6 +633,7 @@ function dig(C, l) {
   for (const [x, y] of l) { const q = at(C, x, y); if (q && !q.boss) UT.enter(C, q); }
   if (C.pw.spillway) for (const [x, y] of dug) for (const [a, b] of DIRS) { const q = on(x + a, y + b) && at(C, x + a, y + b); if (q && q.side === 'e') UT.hurt(C, q, C.pw.spillway, 'spill'); }
 }
+Object.assign(UT, { dig, canDig });
 // n tiles on the board from the target on, leading away from the diver.
 function row(K, n) {
   const ax = K.t.x - K.u.x, ay = K.t.y - K.u.y, dx = Math.abs(ax) >= Math.abs(ay) ? Math.sign(ax) : 0, dy = dx ? 0 : Math.sign(ay), l = [];
@@ -607,7 +646,8 @@ function swapWith(K) {
   C.fl.swaps = (C.fl.swaps || 0) + 1;
   if (C.pw.mirrors && q.side === 'e' && !q.dead) { UT.hurt(C, q, C.pw.mirrors, 'mirror'); UT.crack(C, q); }
 }
-function pw(K, k, n) { K.C.pw[k] = (K.C.pw[k] || 0) + n; UT.ev(K.C, 'power', { x: K.u.x, y: K.u.y, id: K.u.id, s: K.d.n }); }
+// C.st.who: which diver played each power, so what it kills later counts as theirs
+function pw(K, k, n) { K.C.pw[k] = (K.C.pw[k] || 0) + n; K.C.st.who = Object.assign({}, K.C.st.who, { [k]: K.u.type }); UT.ev(K.C, 'power', { x: K.u.x, y: K.u.y, id: K.u.id, s: K.d.n }); }
 function ev(K, s) { UT.ev(K.C, 'proj', { x: K.u.x, y: K.u.y, tx: K.t.x, ty: K.t.y, s }); }
 function lobEv(K, s) { UT.ev(K.C, 'lob', { x: K.u.x, y: K.u.y, tx: K.t.x, ty: K.t.y, s }); }
 function dash(K) {
@@ -622,5 +662,5 @@ UT.FAM = {
   ember: { n: 'Ember', w: 'Fire and powder' }, tide: { n: 'Tide', w: 'Protect and outwit' }, scrap: { n: 'Scrap', w: 'Dead weight' }
 };
 UT.TYPE = { A: 'Attack', S: 'Skill', P: 'Power', X: 'Dead weight' };
-UT.RAR = { b: 'Basic', c: 'Common', u: 'Uncommon', r: 'Rare', e: 'Event', x: '' };
+UT.RAR = { b: 'Basic', c: 'Common', u: 'Uncommon', r: 'Rare', e: 'Event', boss: 'Boss', x: '' };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -7,7 +7,7 @@ const { Worker, isMainThread, parentPort, workerData } = require('worker_threads
 for (const f of ['engine', 'cards', 'data', 'run', 'meta']) require(path.join(__dirname, '../src', f + '.js'));
 const UT = globalThis.UT, bot = require('./bot.js');
 
-const CARDW = { r: 3, u: 2, c: 1, b: 0 };
+const CARDW = { boss: 4, r: 3, u: 2, c: 1, b: 0 };
 function playRun(crew, storm, seed, o) {
   const R = UT.newRun(crew, storm, seed), log = [], picked = [];
   let dead = null;
