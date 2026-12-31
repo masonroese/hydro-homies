@@ -73,7 +73,7 @@ function cardEl(c, o) {
   const nm = d.n + (c.up ? '+' : '');
   const longName = nm.length > 13 || /\S{12}/.test(nm);
   const type = UT.TYPE[d.ty], rank = RARITY[d.r];
-  const e = el(`card a-${d.a} r-${d.r}${d.ty === 'X' ? ' cursed' : ''}${c.up ? ' up' : ''}`,
+  const e = el(`card a-${d.a} r-${d.r}${d.ty === 'X' ? ' ominous' : ''}${c.up ? ' up' : ''}`,
     `<div class="art" style="background-image:${A.cardBg(c.id)}"></div><div class="nm${longName ? ' long' : ''}">${nm}</div><div class="tx${plain.length > 55 ? ' long' : ''}${plain.length > 78 ? ' dense' : ''}"><span>${fmt(tx)}</span></div><div class="ty" title="${rank ? rank + ' ' : ''}${type}">${d.r === 'boss' ? 'Boss ' : ''}${type}</div>`);
   if (d.c >= 0) {
     const dial = el('co gauge', '<span></span>');
@@ -167,7 +167,7 @@ B.onFoist = async (e, [tx, ty], tween) => {
   const b1 = pile.querySelector('b'); b1.textContent = +b1.textContent + n; snd('deal');
   pile.classList.remove('took'); void pile.offsetWidth; pile.classList.add('took');
 };
-// A curse still in hand as the turn ends: it looms up long enough to read, then what it does happens.
+// An omen still in hand as the turn ends: it looms up long enough to read, then what it does happens.
 B.onFester = async (e, tween) => {
   const card = cardEl({ id: e.card, up: 0 }); card.classList.add('foist', 'festers'); document.body.append(card);
   card.setAttribute('role', 'status'); card.setAttribute('aria-label', `${CARDS[e.card].n}: ${CARDS[e.card].d().replace(/[{}]/g, '')}`);
@@ -767,7 +767,7 @@ function turnList() {
   const ms = UT.monsters(C).sort((a, b) => a.n - b.n), acts = ms.filter(m => m.intent && !m.stun), burn = C.units.filter(u => u.burn), eggs = ms.filter(m => m.type === 'egg').length;
   const e = C.env, last = !C.boss && C.turn >= C.limit, name = UT.nameOf, L = [];
   const step = (t, now, none) => L.push(`<li${now ? '' : ' class="none"'}><b>${t}</b>${now || none ? `<span>${now || none}</span>` : ''}</li>`);
-  const bad = C.hand.filter(c => CARDS[c.id].fester).map(c => CARDS[c.id].n); if (bad.length) step('Curses in your hand', bad.join(', '));
+  const bad = C.hand.filter(c => CARDS[c.id].fester).map(c => CARDS[c.id].n); if (bad.length) step('Omens in your hand', bad.join(', '));
   step('Fire', burn.map(name).join(', '));
   if (e) step(e.rise ? 'Rising tide' : UT.WEATHER[e.k][0], e.k === 'lightning' ? 'Strikes the marked tiles for 3.' : e.k === 'gale' ? kw('Wind pushes everything 1 tile.') : 'The marked tiles fall into the sea.');
   step('Enemies act', acts.length && acts.map((m, i) => `<i>${i + 1}</i> ${name(m)}${m.intent.ult ? `: ${UT.E[m.type].ult.n}` : ''}`).join('<br>'), 'No enemy has an action.');
@@ -1307,7 +1307,7 @@ function reward(at) {
       e.onclick = take; g.append(e);
       pickOver(d.n, `${UT.W[h.w].n} went down. This joins your deck.`, g, ['Add to deck', take]);
     }));
-    items[items.length - 1].classList.add('curse');
+    items[items.length - 1].classList.add('omen');
   }
   // a relic is never left behind by accident, and a boss's relic has to be chosen
   const left = !rw.cardDone || (rw.bottle && rw.bottleOpen), must = (rw.choose && !rw.chosen) || hull || up;
@@ -1364,9 +1364,9 @@ function shop(at) {
 }
 
 // ---------- drydock, salvage, events
-// Curses named in a choice can be pointed at (or tapped) like keywords, to see what they do before you agree to one.
-for (const id of UT.CURSES) UKEY['x-' + id] = [`${CARDS[id].n} (${CARDS[id].c} energy)`, CARDS[id].d().replace(/[{}]/g, ''), CARDS[id].fester ? keyTip(['festers']) : ''];
-const hint = h => UT.CURSES.reduce((s, id) => s.replace(CARDS[id].n, `<u class="kw" data-key="x-${id}">${CARDS[id].n}</u>`), kwIn(h));
+// Omens named in a choice can be pointed at (or tapped) like keywords, to see what they do before you agree to one.
+for (const id of UT.OMENS) UKEY['x-' + id] = [`${CARDS[id].n} (${CARDS[id].c} energy)`, CARDS[id].d().replace(/[{}]/g, ''), CARDS[id].fester ? keyTip(['festers']) : ''];
+const hint = h => UT.OMENS.reduce((s, id) => s.replace(CARDS[id].n, `<u class="kw" data-key="x-${id}">${CARDS[id].n}</u>`), kwIn(h));
 function scene(title, text, sprites, opts) {
   openScreen('dim'); B.clear();
   const s = el('scene', `<div class="pic"></div><div class="bd"><h1>${title}</h1><p>${text}</p><div class="opts"></div></div>`), o = s.querySelector('.opts'), p = s.querySelector('.pic');
@@ -1387,7 +1387,7 @@ function rest() {
   scene('Drydock', 'Hot water, dry socks, and a workbench. There is time for one thing before the tide turns.', UT.crewOf(R).w, [
     ['Rekindle', idol ? 'The Salt Idol won\'t let you rekindle.' : `Restore ${Math.min(n, R.maxBeacon - R.beacon)} Beacon.`, () => { UT.heal(R, n); snd('heal'); map(); }, idol || R.beacon >= R.maxBeacon],
     ['Blacksmith', 'Upgrade a card.', () => chooseCard('upgrade', () => { map(); }), !R.deck.some(UT.canUpgrade)],
-    ...(junk ? [['Trim', junk === 1 ? 'Remove your curse.' : `Remove all ${junk} of your curses.`, () => { R.deck = R.deck.filter(c => CARDS[c.id].ty !== 'X'); snd('bump'); map(); }]] : []),
+    ...(junk ? [['Trim', junk === 1 ? 'Remove your omen.' : `Remove all ${junk} of your omens.`, () => { R.deck = R.deck.filter(c => CARDS[c.id].ty !== 'X'); snd('bump'); map(); }]] : []),
     ['Push on', 'Do nothing.', () => map()]
   ]);
 }

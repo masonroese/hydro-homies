@@ -879,7 +879,7 @@ function sail(C) {
 }
 
 // ---------- phases
-// Curses still in your hand as the turn ends do their worst, before anything else moves (fester in cards.js).
+// Omens still in your hand as the turn ends do their worst, before anything else moves (fester in cards.js).
 function fester(C) {
   C.bad = { energy: 0, draw: 0, holes: 0 };
   for (const c of C.hand) { const d = UT.CARDS[c.id]; if (d.fester && !C.over) { ev(C, 'fester', { card: c.id }); d.fester(C); } }
@@ -963,7 +963,7 @@ UT.endTurn = C => {
   checkWin(C);
 };
 function startTurn(C, left) {
-  const bad = C.bad || { energy: 0, draw: 0 };   // what curses held over from the last turn cost
+  const bad = C.bad || { energy: 0, draw: 0 };   // what omens held over from the last turn cost
   C.fl = {}; C.bad = null;
   const first = C.turn === 1, steam = Math.min(C.pw.headsteam || 0, C.st.took || 0);   // Head of Steam
   C.energy = Math.max(0, C.maxEnergy + (C.pw.capacitor ? left : 0) + (C.pw.steam || 0) + steam - bad.energy

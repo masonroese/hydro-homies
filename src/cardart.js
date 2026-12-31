@@ -74,7 +74,7 @@ const lamp = (x, y, s) => { c.save(); c.translate(x, y); c.scale(s, s); glow(c, 
 const night = a => { c.fillStyle = `rgba(14,16,40,${a})`; c.fillRect(0, 0, 150, 84); };
 const fin = (x, y, s) => shape(c, '#4b5a60', p => { p.moveTo(x - 15 * s, y); p.quadraticCurveTo(x - 2 * s, y - 8 * s, x + 5 * s, y - 25 * s); p.quadraticCurveTo(x + 8 * s, y - 8 * s, x + 14 * s, y); p.closePath(); }, { s: 2 });
 const S = {
-  // the curses
+  // the omens
   fog: () => { night(.35); ell(c, 75, 46, 38, 36, '#b98a3e', { s: 6 }); dot(c, 75, 46, 25, INK); dot(c, 75, 46, 21, '#cfdcdc'); for (const [x, y, r] of [[66, 40, 11], [84, 50, 12], [70, 57, 9]]) ell(c, x, y, r, r * .7, '#eef4f2', { s: 0, lw: 0 }); line(c, [[64, 34], [76, 44, 88, 36]], '#1d3338', 5); for (const [x, y] of [[43, 28], [107, 28], [43, 64], [107, 64]]) dot(c, x, y, 3.4, INK); },
   bends: () => { c.fillStyle = '#1d5f73'; c.fillRect(0, 0, 150, 84); u('bosun', 78, 80, .72, 0, { rot: .55 }); for (const [x, y, r] of [[34, 60, 8], [46, 36, 5], [28, 22, 10], [112, 62, 6], [124, 34, 11], [102, 14, 6], [58, 12, 7]]) bubble(x, y, r); stars(96, 20); },
   barnacles: () => { sea(60); for (const x of [54, 92]) { tube(c, [[x, -4], [x, 56]], '#2d6ca8', 18); shape(c, '#5b4a3c', p => { p.moveTo(x - 13, 74); p.lineTo(x - 13, 48); p.lineTo(x + 11, 48); p.lineTo(x + 12, 60); p.quadraticCurveTo(x + 27, 62, x + 27, 74); p.closePath(); }, { s: 3 }); for (const [a, b, r] of [[-8, 26, 6], [6, 34, 7], [-5, 46, 7], [8, 56, 6], [-7, 64, 7], [13, 68, 6], [4, 16, 5]]) { poly(c, [[x + a - r, b + r * .7], [x + a - r * .5, b - r * .7], [x + a + r * .5, b - r * .7], [x + a + r, b + r * .7]], '#d9d3bd', { s: 1.5 }); dot(c, x + a, b - r * .5, r * .3, INK); } } },

@@ -271,7 +271,7 @@ const ANIM = {
     await tween(150, t => { const p = Math.sin(t * Math.PI); v.sx = 1 + p * .16; v.sy = 1 - p * .16; }); },
   // the enemy slips a card into your pile: the interface shows it (B.onFoist in ui.js)
   async foist(e) { if (B.onFoist) await B.onFoist(e, at(e.x, e.y), tween); },
-  // a curse left in your hand takes effect: the interface shows which (B.onFester in ui.js)
+  // an omen left in your hand takes effect: the interface shows which (B.onFester in ui.js)
   async fester(e) { snd('no'); if (B.onFester) await B.onFester(e, tween); },
   async dimmed(e) { snd('house'); bang(5, .16, '#3b2a45'); float(W / 2, 110, 'Beacon −' + e.n, '#ff8a6a', 1); await wait(260); },
   // a played card that returns to your hand by way of the discard pile (B.onEcho in ui.js)

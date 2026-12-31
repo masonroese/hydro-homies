@@ -135,8 +135,8 @@ UT.rollRelic = (R, S, rar) => {
   if (!l.length) l = Object.keys(UT.RELICS).filter(k => 'cur'.includes(UT.RELICS[k].r) && ours(k) && !R.relics.includes(k));
   return l.length ? UT.pick(S, l) : 'purse';
 };
-// Adds a random curse the deck doesn't have yet (or any, once it has them all). Returns its name.
-UT.giveCurse = (R, S) => { const l = UT.CURSES.filter(k => !R.deck.some(c => c.id === k)), id = UT.pick(S, l.length ? l : UT.CURSES); UT.addCard(R, id); return UT.CARDS[id].n; };
+// Adds a random omen the deck doesn't have yet (or any, once it has them all). Returns its name.
+UT.giveOmen = (R, S) => { const l = UT.OMENS.filter(k => !R.deck.some(c => c.id === k)), id = UT.pick(S, l.length ? l : UT.OMENS); UT.addCard(R, id); return UT.CARDS[id].n; };
 UT.giveRelic = (R, S) => { const id = UT.rollRelic(R, S); UT.addRelic(R, id); return id; };
 UT.rollBottle = S => UT.weighted(S, Object.keys(UT.BOTTLES), k => UT.BOTTLES[k].rare ? 1 : 2);
 UT.giveBottle = (R, S, id) => { if (R.bottles.length >= R.slots) return null; id = id || UT.rollBottle(S); R.bottles.push(id); return id; };

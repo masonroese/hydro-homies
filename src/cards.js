@@ -1,5 +1,5 @@
 // Hydro Homies: every card.
-//  n name · a family · ty A attack / S skill / P power / X curse · r basic, common, uncommon, rare, or boss (only ever a boss's reward)
+//  n name · a family · ty A attack / S skill / P power / X omen · r basic, common, uncommon, rare, or boss (only ever a boss's reward)
 //  returns: 1 less for each time this copy was drawn this battle · practised: 1 less for each time it was played
 //  need(C, u): can only be played while this is true (u: the diver who would), and no says why not
 //  now(C): where a power has got to, added when its icon in battle is read
@@ -582,17 +582,17 @@ lung: { n: 'Iron Lung', by: 'ironworks', a: 'tide', ty: 'P', r: 'boss', c: 3, cu
 headsteam: { n: 'Head of Steam', by: 'ironworks', a: 'ember', ty: 'P', r: 'boss', c: 2, tg: SELF, v: [2], vu: [3],
   d: v => `Each turn starts with 1 more energy and card for each hit your divers just took, up to ${v[0]}.`, f: K => { pw(K, 'headsteam', K.v[0]); } },
 
-// ===== curses: bad cards you get stuck with =====
+// ===== omens: bad cards you get stuck with =====
 //  fester(C): what it does if it is still in your hand when your turn ends (C.bad is what carries into the next turn)
 //  slow: how much less divers walk while it is in your hand
-// Every curse that does something can be played, to be rid of it for the battle. Dented Hull does nothing, so it can't.
+// Every omen that does something can be played, to be rid of it for the battle. Dented Hull does nothing, so it can't.
 dent: { n: 'Dented Hull', a: 'scrap', ty: 'X', r: 'x', c: -1, d: () => `Can't be played. A diver fell; this is what's left to carry.` },
 leak: { n: 'Slow Leak', a: 'scrap', ty: 'X', r: 'x', c: 1, tg: SELF, x: 1, f: () => {},
   d: () => `{Festers}: 1 less energy next turn. {Spent}.`, fester: C => { C.bad.energy++; } },
 fog: { n: 'Fogged Visor', a: 'scrap', ty: 'X', r: 'x', c: 1, tg: SELF, x: 1, f: () => {},
   d: () => `{Festers}: draw 1 less next turn. {Spent}.`, fester: C => { C.bad.draw++; } },
 bends: { n: 'The Bends', a: 'scrap', ty: 'X', r: 'x', c: 1, tg: SELF, x: 1, f: () => {},
-  d: () => `{Festers}: your healthiest diver takes 1. {Spent}.`, fester: C => { const w = UT.wardens(C).sort((a, b) => b.hp - a.hp || a.slot - b.slot)[0]; if (w) UT.hurt(C, w, 1, 'curse'); } },
+  d: () => `{Festers}: your healthiest diver takes 1. {Spent}.`, fester: C => { const w = UT.wardens(C).sort((a, b) => b.hp - a.hp || a.slot - b.slot)[0]; if (w) UT.hurt(C, w, 1, 'omen'); } },
 barnacles: { n: 'Barnacles', a: 'scrap', ty: 'X', r: 'x', c: 1, tg: SELF, x: 1, f: () => {}, slow: 1,
   d: () => `While this is in your hand, divers walk 1 less. {Spent}.` },
 debt: { n: 'Old Debt', a: 'scrap', ty: 'X', r: 'x', c: 1, tg: SELF, x: 1, f: () => {},
@@ -674,10 +674,10 @@ function dash(K) {
 for (const id in UT.CARDS) UT.CARDS[id].id = id;
 UT.FAM = {
   force: { n: 'Force', w: 'Shove, haul and throw' }, storm: { n: 'Storm', w: 'Shock, stun and tempo' },
-  ember: { n: 'Ember', w: 'Fire and powder' }, tide: { n: 'Tide', w: 'Protect and outwit' }, scrap: { n: 'Scrap', w: 'Curses' }
+  ember: { n: 'Ember', w: 'Fire and powder' }, tide: { n: 'Tide', w: 'Protect and outwit' }, scrap: { n: 'Scrap', w: 'Omens' }
 };
-UT.TYPE = { A: 'Attack', S: 'Skill', P: 'Power', X: 'Curse' };
-// what a random curse can be: all but Dented Hull, which only comes from losing a diver
-UT.CURSES = Object.keys(UT.CARDS).filter(id => UT.CARDS[id].ty === 'X' && id !== 'dent');
+UT.TYPE = { A: 'Attack', S: 'Skill', P: 'Power', X: 'Omen' };
+// what a random omen can be: all but Dented Hull, which only comes from losing a diver
+UT.OMENS = Object.keys(UT.CARDS).filter(id => UT.CARDS[id].ty === 'X' && id !== 'dent');
 UT.RAR = { b: 'Basic', c: 'Common', u: 'Uncommon', r: 'Rare', e: 'Event', boss: 'Boss', x: '' };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -193,9 +193,9 @@ p{margin:0}
 .card.r-boss{--edge:#8a2f2c;--stamp:#a3312c}
 .card.r-boss::after{inset:3px}
 .card.r-boss .art{border-color:#8a2f2c}
-.card.cursed::after{background-color:#c9b9d6;background-blend-mode:multiply}
-.card.cursed{--edge:#3b2a45;--fam:#5f3a72;--stamp:#5f3a72}
-.card.cursed .art{border-color:#3b2a45}.card.cursed .tx b{color:#6b2b63}
+.card.ominous::after{background-color:#c9b9d6;background-blend-mode:multiply}
+.card.ominous{--edge:#3b2a45;--fam:#5f3a72;--stamp:#5f3a72}
+.card.ominous .art{border-color:#3b2a45}.card.ominous .tx b{color:#6b2b63}
 .card.festers{filter:drop-shadow(0 0 14px #b46be0) drop-shadow(0 3px 1px #0b2328aa)}
 .card.r-u .ty::after,.card.r-r .ty::after,.card.r-e .ty::after,.card.r-boss .ty::after{
   content:"";margin-left:auto;width:.65em;height:.65em;color:var(--stamp);
@@ -320,7 +320,7 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 .spoils{display:grid;gap:9px;width:min(460px,100%)}
 .spoils .loot{max-width:none;width:100%}
 .spoils .got{background:none;border-style:dashed}.spoils .got>img:first-child,.spoils .got>div{opacity:.6}
-.spoils .curse:not(.got){border-color:var(--red);background:#4a1c1a}.spoils button.curse:hover{background:#5e2420}
+.spoils .omen:not(.got){border-color:var(--red);background:#4a1c1a}.spoils button.omen:hover{background:#5e2420}
 .spoils .tick{width:30px;height:30px;margin-left:auto}
 .price{display:flex;align-items:center;justify-content:center;gap:5px;font:400 calc(23px*var(--fs))/1 var(--head);margin-top:9px}
 .price img{width:25px;height:25px}
