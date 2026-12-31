@@ -2,7 +2,8 @@
 (function (G) {
 'use strict';
 const UT = G.UT;
-UT.ROWS = 7; UT.COLS = 6;
+UT.ROWS = 12; UT.COLS = 6;   // how many stops before the boss, for maps made from now on; a saved run keeps the map it has (UT.rows)
+UT.rows = R => R.map.nodes.length;
 const START_BEACON = 10;
 
 UT.newRun = (crewId, storm, seed) => {
@@ -57,8 +58,10 @@ UT.makeMap = R => {
       n.to.sort((a, b) => a - b);
     }
     const w = [
-      { fight: 1 }, { fight: 5, event: 4 }, { fight: 5, event: 3, shop: 1.5, elite: R.act > 0 ? 1 : 0 }, { chest: 1 },
-      { fight: 4, elite: 5, event: 1 }, { fight: 4, event: 3, shop: 3, elite: 2 }, { rest: 1 }
+      { fight: 1 }, { fight: 5, event: 4 }, { fight: 4, event: 4, shop: 2 }, { chest: 1 },
+      { fight: 5, elite: R.act > 0 ? 3 : 2, event: 2 }, { event: 5, shop: 4, fight: 2 }, { fight: 5, elite: 4, event: 1 },
+      { rest: 4, chest: 3, event: 1 },   // halfway: a breather
+      { fight: 5, elite: 3, event: 2 }, { event: 4, shop: 4, fight: 2 }, { chest: 3, elite: 3, event: 1 }, { rest: 1 }
     ];
     const parents = (r, c) => r ? nodes[r - 1].filter(n => n && n.to.includes(c)) : [];
     for (let r = 0; r < ROWS; r++) for (const n of nodes[r]) if (n) {
@@ -75,7 +78,7 @@ UT.makeMap = R => {
       }
     }
     const all = nodes.flat().filter(Boolean), cnt = k => all.filter(n => n.k === k).length;
-    if (cnt('elite') < 1 || cnt('shop') < 1 || cnt('event') < 2) continue;
+    if (cnt('elite') < 3 || cnt('shop') < 3 || cnt('event') < 6) continue;
     const boss = { r: ROWS, c: 2, k: 'boss', enc: UT.encounter(R, 'boss', ROWS, R) };
     const chart = { rng: R.rng };
     // Give forced stops another way out whenever an existing stop fits the route.
@@ -89,7 +92,7 @@ UT.makeMap = R => {
       n.to.push(to); n.to.sort((a, b) => a - b);
     }
     // Keep shops at their usual points on the map. Replacing a stop also drops its encounter and bounty.
-    const market = [...nodes[2], ...nodes[5]].filter(Boolean);
+    const market = [2, 5, 9].flatMap(r => nodes[r]).filter(Boolean);
     const spare = market.filter(n => n.k === 'fight');
     const shop = UT.pick(chart, spare.length ? spare
       : market.filter(n => (n.k === 'event' && cnt('event') > 2) || (n.k === 'elite' && cnt('elite') > 1)));
@@ -98,10 +101,10 @@ UT.makeMap = R => {
   }
 };
 function boatFight(n) { delete n.bld; n.enc.boat = 1; n.bounty = 'boat'; }
-UT.nodeAt = (R, r, c) => r >= UT.ROWS ? R.map.boss : R.map.nodes[r][c];
+UT.nodeAt = (R, r, c) => r >= UT.rows(R) ? R.map.boss : R.map.nodes[r][c];
 UT.nextNodes = R => {
   if (R.row < 0) return R.map.nodes[0].filter(Boolean);
-  if (R.row >= UT.ROWS - 1) return [R.map.boss];
+  if (R.row >= UT.rows(R) - 1) return [R.map.boss];
   return UT.nodeAt(R, R.row, R.col).to.map(c => R.map.nodes[R.row + 1][c]);
 };
 
@@ -177,7 +180,7 @@ UT.rollCards = (R, S, n, kind) => {
 // place: the player chooses where the divers land (UT.deploy); otherwise they are set down for them
 UT.startFight = (R, node, place) => {
   const enc = Object.assign({}, node.enc, UT.superOdds(R, node));
-  enc.limit = UT.turnsIn(R, node.k); enc.level = UT.threat(R, node.k, node.r, R.map.nodes.length);
+  enc.limit = UT.turnsIn(R, node.k); enc.level = UT.threat(R, node.k, node.r, UT.rows(R));
   if (node.bld) enc.bld = node.bld;
   const C = UT.newCombat({ seed: (R.rng ^ 0x5bd1e995) | 0, crew: UT.crewOf(R).w, deck: R.deck, div: R.div, relics: R.relics, beacon: R.beacon, maxBeacon: R.maxBeacon, enc, place });
   UT.rnd(R);
@@ -272,7 +275,7 @@ UT.rollEvent = R => {
 // Returns the run and the node to enter next. what: 'boss', 'elite', 'shop' or 'boat' (an escort battle); foe: which elite.
 UT.devRun = (crew, storm, act, what, foe, seed) => {
   const R = UT.newRun(crew, storm, seed); R.dev = 1;
-  const route = n => { const l = [n]; while (l[0].r > 0) l.unshift(UT.pick(R, l[0].r >= UT.ROWS ? R.map.nodes[UT.ROWS - 1].filter(Boolean) : R.map.nodes[l[0].r - 1].filter(p => p && p.to.includes(l[0].c)))); return l; };
+  const route = n => { const l = [n]; while (l[0].r > 0) l.unshift(UT.pick(R, l[0].r >= UT.rows(R) ? R.map.nodes[UT.rows(R) - 1].filter(Boolean) : R.map.nodes[l[0].r - 1].filter(p => p && p.to.includes(l[0].c)))); return l; };
   const stop = n => {
     R.row = n.r; R.col = n.c; R.path.push([n.r, n.c]);
     if (n.enc) {

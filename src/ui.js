@@ -1020,7 +1020,7 @@ function resume(sv) {
 }
 function how() {
   over.hidden = false; over.scrollTop = 0;
-  const I = [['m', 'fight', 'Read the red tiles', 'Monsters show exactly what they will hit, and blinking health shows who gets hurt. It leaves out anything the wind or the boat will move. The number above each monster is the order they act in.'], ['m', 'beacon', 'Guard the houses', 'Each hit on a house dims the Beacon. It carries over between battles. At 0, the run is over.'], ['m', 'card', 'Any diver, any card', 'Play cards through whoever is best placed. Each diver also walks once a turn.'], ['m', 'tick', 'Level up', 'Divers earn 10 XP for a kill and 25 for an elite. If a monster gets itself killed, everyone earns 3. At levels 2 and 3, choose more health and movement or a special ability.'], ['m', 'push', 'Push beats punch', 'Attacks move with the monster. Push it and it misses, or bites its neighbour. Run it into something and both get hurt.'], ['m', 'swept', 'Use the sea', 'A monster pushed into deep water is gone, whatever its health. Floating ones don\'t care.'], ['m', 'map', 'Build a deck', 'Win cards, relics and bottles on the way along three coasts. Hold out until the turn limit, or clear the shore to win early.'], ['m', 'coin', 'Earn coins', 'Finishing a run, completing bounties and ticking off objectives all pay coins. Coins are yours to keep, win or lose, and unlock new crews.'], ['m', 'lock', 'Eight crews', 'Three are ready now. The other five each bring their own divers, abilities, relic and starting deck.']];
+  const I = [['m', 'fight', 'Read the red tiles', 'Monsters show exactly what they will hit, and blinking health shows who gets hurt. It leaves out anything the wind or the boat will move. The number above each monster is the order they act in.'], ['m', 'beacon', 'Guard the houses', 'Each hit on a house dims the Beacon. It carries over between battles. At 0, the run is over.'], ['m', 'card', 'Any diver, any card', 'Play cards through whoever is best placed. Each diver also walks once a turn.'], ['m', 'tick', 'Level up', 'Divers earn 10 XP for a kill and 25 for an elite. If a monster gets itself killed, everyone earns 3. At levels 2 and 3, choose more health and movement or a special ability.'], ['m', 'push', 'Push beats punch', 'Attacks move with the monster. Push it and it misses, or bites its neighbour. Run it into something and both get hurt.'], ['m', 'swept', 'Use the sea', 'A monster pushed into deep water is gone, whatever its health. Floating ones don\'t care.'], ['m', 'map', 'Build a deck', 'Win cards, relics and bottles on the way along three coasts. Hold out until the turn limit. Each monster you clear means fewer to face next turn.'], ['m', 'coin', 'Earn coins', 'Finishing a run, completing bounties and ticking off objectives all pay coins. Coins are yours to keep, win or lose, and unlock new crews.'], ['m', 'lock', 'Nine crews', 'Three are ready now. The other six each bring their own divers, abilities, relic and starting deck.']];
   over.innerHTML = ''; const s = el('sheet', '<h1>How to play</h1>'), g = el('how'), items = I.map(i => el('', `<img src="${img(i[0], i[1])}" alt=""><span><b>${i[2]}</b>${kwIn(i[3])}</span>`));
   items.push(el('sub', `Keys: 1 to 9 pick a card, Q W E pick a diver, Space ends the turn, Z undoes, Esc lets go. You can also drag cards onto the shore.`, 'p'));
   const b = el('btn red', 'Close', 'button');
@@ -1162,34 +1162,36 @@ function map(peek) {
   const ch = el('', ''); ch.id = 'chart';
   if (peek) ch.style.top = '0';
   root.append(ch);
-  const W = ch.clientWidth, H = ch.clientHeight, tall = W < 1000, rows = UT.ROWS + 1;
+  // the title and the panel keep still; the coast between them scrolls, up on a phone and sideways on a wide screen
+  ch.innerHTML = `<div class="hd"><h1>${UT.ACTS[R.act].n}</h1><p>${UT.ACTS[R.act].d}</p></div>`;
+  const box = el('sail'), land = el('land'), info = el(''); info.id = 'nodeinfo'; box.append(land); ch.append(box, info);
+  info.innerHTML = peek ? '<h3>The way so far</h3>' : R.row < 0 ? '<h3>Choose a landing</h3><div>Crabs mark battles. Follow the inked routes.</div>' : '<h3>Where next?</h3><div>Choose a marked stop on your route.</div>';
+  const W = ch.clientWidth, w = box.clientWidth, h = box.clientHeight, tall = W < 1000, rows = UT.rows(R);
   const cols = R.map.nodes[0].length, middle = (cols - 1) / 2;
-  const lane = tall ? Math.min(W * .84 / cols, 88) : Math.min(H * .975 / cols, 112);
+  const lane = tall ? Math.min(w * .92 / cols, 88) : Math.min(h * .975 / cols, 112);
   const stamp = Math.min(W <= 620 ? 52 : 64, Math.floor(lane * .82));
   ch.style.setProperty('--map-stamp', stamp + 'px');
   ch.style.setProperty('--map-elite', Math.min(stamp + 8, Math.floor(lane * .88)) + 'px');
-  // a phone too short for full-size stops gets smaller ones and a shorter panel, so rows never overlap
-  const short = tall && W < 620 && H < 840, foot = short ? (peek ? 226 : 162) : W < 620 ? (peek ? 326 : 266) : 185, top = short ? 140 : 190;
-  if (short) { ch.classList.add('short'); ch.style.setProperty('--n', Math.round(Math.max(23, Math.min(stamp, (H - foot - top) / (UT.ROWS - 1) - 11))) + 'px'); }
-  // stops sit close together in the middle of a wide screen rather than spreading to fill it
-  const step = Math.min(W * .83 / rows, 100);
-  const x0 = W * .46 - (UT.ROWS * step + 30) / 2, rowGap = Math.max(16, (H - foot - top) / (UT.ROWS - 1));
+  // room between one row of stops and the next: comfortable first, wider if the whole coast would still fit
+  const step = tall ? Math.max(W <= 620 ? 74 : 92, (h - 160) / rows) : Math.max(106, (w - 210) / rows);
+  const long = Math.round(tall ? 144 + rows * step : 210 + rows * step), rowGap = step;
+  land.style.width = (tall ? w : long) + 'px'; land.style.height = (tall ? long : h) + 'px';
   // The ink has its own seed so opening or resizing the map cannot change what the run rolls.
   const ink = { rng: R.seed ^ Math.imul(R.act + 1, 0x9e3779b9) };
   const jitter = n => (UT.rnd(ink) * 2 - 1) * n;
   const bendScale = Math.min(lane * .61, tall ? 30 : 58);
-  const bends = Array.from({ length: UT.ROWS }, () => (UT.rnd(ink) < .5 ? -1 : 1) * bendScale * (.61 + .39 * UT.rnd(ink)));
-  const points = Array.from({ length: UT.ROWS }, (_, r) => {
+  const bends = Array.from({ length: rows }, () => (UT.rnd(ink) < .5 ? -1 : 1) * bendScale * (.61 + .39 * UT.rnd(ink)));
+  const points = Array.from({ length: rows }, (_, r) => {
     const stagger = jitter(tall ? Math.min(3.5, rowGap * .08) : 8), slant = jitter(lane * (tall ? .13 : .19));
     return Array.from({ length: cols }, (_, col) => {
       const aside = (col - middle) * lane + slant + jitter(lane * .13);
       const along = stagger + jitter(tall ? Math.min(1.6, rowGap * .036) : 4);
-      return tall ? [W / 2 + aside, H - foot - r * rowGap + along] : [x0 + r * step + along, H / 2 + aside];
+      return tall ? [w / 2 + aside, long - 44 - r * step + along] : [74 + r * step + along, h / 2 + aside];
     });
   });
-  const bossPoint = tall ? [W / 2, short ? 58 : 96] : [x0 + UT.ROWS * step + 30, H / 2];
-  const P = (r, col) => r < UT.ROWS ? points[r][col] : bossPoint;
-  const compass = `<g class="chart-compass" transform="translate(${tall ? W - 42 : 65} ${tall ? 57 : 69}) scale(${tall ? .66 : 1})">
+  const bossPoint = tall ? [w / 2, 62] : [long - 92, h / 2];
+  const P = (r, col) => r < rows ? points[r][col] : bossPoint;
+  const compass = `<g class="chart-compass" transform="translate(${tall ? w - 38 : long - 62} ${tall ? 44 : 60}) scale(${tall ? .62 : 1})">
     <circle r="27"/><circle r="22"/>
     <path d="M0-36 5-7 19-20 8-3 35 0 8 4 20 20 4 8 0 35-5 8-20 20-8 4-35 0-8-4-19-20-5-7Z"/>
     <path class="needle" d="M0-36 0 0-5-7ZM35 0 0 0 8-3ZM0 35 0 0 4 8ZM-35 0 0 0-8 4Z"/><circle r="3"/>
@@ -1205,9 +1207,8 @@ function map(peek) {
     const bx = x1 + dx * .73 + (tall ? g : 0), by = y1 + dy * .73 + (tall ? 0 : g);
     routes[walked ? 2 : open ? 1 : 0].push(`<path class="route${walked ? ' walked' : open ? ' reachable' : ''}" d="M${x1} ${y1} C${ax} ${ay} ${bx} ${by} ${x2} ${y2}"/>`);
   };
-  for (const row of R.map.nodes) for (const n of row) if (n) { if (n.r === UT.ROWS - 1) seg(P(n.r, n.c), P(UT.ROWS, 2), n, R.map.boss); else for (const t of n.to) seg(P(n.r, n.c), P(n.r + 1, t), n, R.map.nodes[n.r + 1][t]); }
-  ch.innerHTML = `<svg aria-hidden="true">${compass}${routes.flat().join('')}</svg><div class="hd"><h1>${UT.ACTS[R.act].n}</h1><p>${UT.ACTS[R.act].d}</p></div>`;
-  const info = el(''); info.id = 'nodeinfo';
+  for (const row of R.map.nodes) for (const n of row) if (n) { if (n.r === rows - 1) seg(P(n.r, n.c), P(rows, 2), n, R.map.boss); else for (const t of n.to) seg(P(n.r, n.c), P(n.r + 1, t), n, R.map.nodes[n.r + 1][t]); }
+  land.innerHTML = `<svg aria-hidden="true">${compass}${routes.flat().join('')}</svg>`;
   const tell = n => {
     const b = n.bounty && UT.BOUNTY[n.bounty];
     info.innerHTML = `<h3>${n.k === 'boss' ? UT.E[UT.ACTS[R.act].boss].n : n.k === 'elite' ? UT.E[n.enc.start[0]].n : KN[n.k]}</h3><div>${kwIn(KD[n.k])}</div>${b ? `<div class="li"><img src="${prizeIcon(n.prize)}" alt=""><span><b>Bounty:</b> ${kwIn(b.d.toLowerCase())} for ${kwIn(UT.prizeText(n))}.</span></div>` : ''}${n.enc && n.enc.weather ? `<div class="li"><img src="${img('m', n.enc.weather)}" alt=""><span><b>${UT.WEATHER[n.enc.weather][0]}.</b> ${kwIn(UT.WEATHER[n.enc.weather][1])}</span></div>` : ''}`;
@@ -1219,16 +1220,30 @@ function map(peek) {
     const can = !peek && isN(n); if (can) e.classList.add('open');
     e.onpointerenter = () => tell(n);
     e.onclick = ev => {
-      tell(n); snd('ui'); if (!can) return;
+      tell(n); snd('ui'); e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); if (!can) return;
       if (ev.pointerType !== 'touch' || picked === n) return enter(n);
       picked = n; $$('.node').forEach(q => q.classList.toggle('sel', q === e)); const b = el('btn red small', 'Go here', 'button'); b.onclick = () => enter(n); info.append(b);
     };
-    ch.append(e);
+    land.append(e);
   };
   for (const row of R.map.nodes) for (const n of row) if (n) put(n); put(R.map.boss);
-  info.innerHTML = peek ? '' : R.row < 0 ? '<h3>Choose a landing</h3><div>Crabs mark battles. Follow the inked routes.</div>' : '<h3>Where next?</h3><div>Choose a marked stop on your route.</div>'; ch.append(info);
+  // open where the crew is, with the way ahead in view
+  const [hx, hy] = P(Math.max(0, R.row), 0);
+  if (tall) box.scrollTop = hy - h * .74; else box.scrollLeft = hx - w * .2;
+  // a mouse can scroll it sideways with the wheel, or drag it
+  if (!tall) box.addEventListener('wheel', e => { if (!e.deltaX && !e.ctrlKey) { box.scrollLeft += e.deltaY * (e.deltaMode ? 30 : 1); e.preventDefault(); } }, { passive: false });
+  let from = null, moved = false;
+  box.onpointerdown = e => { moved = false; if (e.pointerType === 'mouse' && e.button === 0) from = [e.clientX, e.clientY, box.scrollLeft, box.scrollTop]; };
+  box.onpointermove = e => {
+    if (!from) return; if (!e.buttons) { from = null; return; }
+    const dx = e.clientX - from[0], dy = e.clientY - from[1];
+    if (!moved && Math.hypot(dx, dy) > 6) { moved = true; box.setPointerCapture(e.pointerId); }
+    if (moved) { box.scrollLeft = from[2] - dx; box.scrollTop = from[3] - dy; }
+  };
+  box.onpointerup = box.onpointercancel = () => { from = null; };
+  box.addEventListener('click', e => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);
   // peeking: a Back button pinned to the corner, so tapping markers (which rewrites the panel) can't hide it
-  if (peek) { const b = el('btn red mapback', 'Back', 'button'); b.onclick = () => { over.hidden = true; over.className = ''; snd('ui'); }; info.innerHTML = '<h3>The way so far</h3>'; peek.append(b); }
+  if (peek) { const b = el('btn red mapback', 'Back', 'button'); b.onclick = () => { over.hidden = true; over.className = ''; snd('ui'); }; peek.append(b); }
 }
 function peekMap() { over.hidden = false; over.innerHTML = ''; over.className = 'peekmap'; map(over); }
 function enter(n) {
