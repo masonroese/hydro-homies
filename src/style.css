@@ -45,7 +45,7 @@ p{margin:0}
 #beacon .track{width:84px;height:9px;border-radius:2px;background:#0b232a;border:1px solid var(--line);overflow:hidden}
 #beacon i{display:block;height:100%;background:#d4ad6b;transition:width .4s}
 #beacon.low i{background:#d67557}
-#beacon.hurt{animation:hurt .5s}
+#beacon.hurt,#pearls.hurt{animation:hurt .5s}
 @keyframes hurt{20%{transform:translateX(-6px)}45%{transform:translateX(6px)}70%{transform:translateX(-3px)}}
 #relics{flex:1 1 0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;align-items:center}
 #relics::-webkit-scrollbar{display:none}

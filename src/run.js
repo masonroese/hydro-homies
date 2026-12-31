@@ -189,9 +189,12 @@ UT.startFight = (R, node, place) => {
 };
 // The elite of an elite battle, while it is still alive. Outlasting it wins the battle but none of the rewards.
 UT.eliteLeft = C => C.kind === 'elite' ? UT.monsters(C).find(u => UT.E[u.type].elite) || null : null;
+// What you have left mid-battle: Old Debt takes pearls as it goes (C.st.lost), but never more than you have.
+UT.pearlsNow = (R, C) => Math.max(0, R.pearls - (C.st.lost || 0));
 // Takes the finished battle's result and works out the rewards.
 UT.finishFight = (R, C, node) => {
   R.beacon = C.beacon;
+  R.pearls = UT.pearlsNow(R, C); C.st.lost = 0;
   R.st.fights++; R.st.kills += C.st.kills; R.st.swept += C.st.swept; R.st.houses += C.st.house; R.st.turns += C.turn;
   // what the Notched Cutlass learned stays with it
   for (const c of [].concat(C.hand || [], C.draw || [], C.discard || [], C.exhaust || [])) if (c.grow) { const o = R.deck.find(q => q.cid === c.cid); if (o) o.grow = c.grow; }
@@ -206,7 +209,7 @@ UT.finishFight = (R, C, node) => {
   const base = { fight: [14, 8], elite: [28, 10], boss: [70, 15] }[node.k];
   rw.pearls = base[0] + UT.ri(S, base[1]) + R.act * 3;
   if (R.relics.includes('purse')) rw.pearls = Math.round(rw.pearls * 4 / 3);
-  rw.pearls = Math.max(0, rw.pearls + C.st.pearls);   // Old Debt can take it all, but never what you already had
+  rw.pearls += C.st.pearls;
   if (!C.st.house) { R.st.flawless++; const g = UT.heal(R, 1); rw.notes.push(g ? 'Not one house touched: +1 Beacon.' : 'Not one house touched.'); }
   if (R.relics.includes('wickbox')) UT.heal(R, 1);
   if (node.bounty) {

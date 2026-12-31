@@ -132,7 +132,7 @@ function topbar() {
   const b = C && R.scr.k === 'fight' ? B.shown === undefined ? C.beacon : B.shown : R.beacon;
   $('#beacon b').textContent = `${b}/${R.maxBeacon}`; $('#beacon i').style.width = 100 * b / R.maxBeacon + '%';
   $('#beacon').classList.toggle('low', b <= R.maxBeacon * .34);
-  $('#pearls b').textContent = R.pearls; $('#bDeck b').textContent = R.deck.length;
+  $('#pearls b').textContent = C && R.scr.k === 'fight' ? UT.pearlsNow(R, C) : R.pearls; $('#bDeck b').textContent = R.deck.length;
   $('#relics').innerHTML = R.relics.map(r => `<img src="${img('r', r)}" alt="${RELICS[r].n}" data-relic="${r}">`).join('');
   const bx = $('#bottles'); bx.innerHTML = '';
   for (let i = 0; i < R.slots; i++) {
@@ -147,6 +147,7 @@ B.onBeacon = n => {
   if (B.shown !== undefined && n < B.shown) { const e = $('#beacon'); e.classList.remove('hurt'); void e.offsetWidth; e.classList.add('hurt'); }
   B.shown = n; topbar();
 };
+B.onPay = () => { const e = $('#pearls'); e.classList.remove('hurt'); void e.offsetWidth; e.classList.add('hurt'); topbar(); };
 // leaving a battle mid-animation takes its card with it
 B.onCut = () => $$('.foist').forEach(e => e.remove());
 // A card the enemy gives you comes up off its tile, holds in the middle long enough to read, then drops into its pile.

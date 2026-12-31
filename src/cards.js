@@ -596,7 +596,7 @@ bends: { n: 'The Bends', a: 'scrap', ty: 'X', r: 'x', c: 1, tg: SELF, x: 1, f: (
 barnacles: { n: 'Barnacles', a: 'scrap', ty: 'X', r: 'x', c: 1, tg: SELF, x: 1, f: () => {}, slow: 1,
   d: () => `While this card is in your hand, divers walk 1 less. {Spent}.` },
 debt: { n: 'Old Debt', a: 'scrap', ty: 'X', r: 'x', c: 1, tg: SELF, x: 1, f: () => {},
-  d: () => `If this card is in your hand at the end of the turn, earn 8 fewer pearls. {Spent}.`, fester: C => { C.st.pearls -= 8; } },
+  d: () => `If this card is in your hand at the end of the turn, lose 8 pearls. {Spent}.`, fester: C => { C.st.lost = (C.st.lost || 0) + 8; UT.ev(C, 'pay', { n: 8 }); } },
 dinner: { n: 'Dinner Bell', a: 'scrap', ty: 'X', r: 'x', c: 1, tg: SELF, x: 1, f: () => {},
   d: () => `If this card is in your hand at the end of the turn, an extra burrow opens. {Spent}.`, fester: C => { C.bad.holes++; } },
 albatross: { n: 'Albatross', a: 'scrap', ty: 'X', r: 'x', c: 1, tg: SELF, x: 1, f: () => {},

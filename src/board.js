@@ -273,6 +273,7 @@ const ANIM = {
   async foist(e) { if (B.onFoist) await B.onFoist(e, at(e.x, e.y), tween); },
   // an omen left in your hand takes effect: the interface shows which (B.onFester in ui.js)
   async fester(e) { snd('no'); if (B.onFester) await B.onFester(e, tween); },
+  async pay(e) { snd('coin'); if (B.onPay) B.onPay(); float(W / 2, 110, `−${e.n} pearls`, '#ff8a6a', 1); await wait(260); },
   async dimmed(e) { snd('house'); bang(5, .16, '#3b2a45'); float(W / 2, 110, 'Beacon −' + e.n, '#ff8a6a', 1); await wait(260); },
   // a played card that returns to your hand by way of the discard pile (B.onEcho in ui.js)
   async echo(e) { if (B.onEcho) await B.onEcho(e, tween); },
