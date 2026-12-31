@@ -234,7 +234,7 @@ gaff: { n: 'Gaff Hook', by: 'breakwater', a: 'force', ty: 'A', r: 'b', c: 1, tg:
 pileup: { n: 'Pile Up', by: 'breakwater', a: 'force', ty: 'A', r: 'c', c: 1, tg: STRIKE, dmg: [0], v: [1], vu: [2],
   d: v => `Deal ${v[0]}, +1 for each house, rock or unit beside the target, counting you.`,
   f: K => { let n = K.v[0]; ring(K, (x, y) => { if (on(x, y) && UT.blocked(K.C, x, y)) n++; }); H.atk(K, K.t.x, K.t.y, n); } },
-crates: { n: 'Stack Crates', by: 'breakwater', a: 'tide', ty: 'S', r: 'c', c: 1, tg: near(3, 'empty'), v: [],
+crates: { n: 'Buoy Crate', by: 'breakwater', a: 'tide', ty: 'S', r: 'c', c: 1, tg: near(3, 'empty'), v: [],
   d: (v, up) => `Set down a {buoy} within 3${up ? ' and another beside it' : ''}. Draw 1.`,
   f: K => {
     const { C, t } = K;
