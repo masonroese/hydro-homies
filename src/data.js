@@ -318,30 +318,31 @@ const POOL = [
   [['skipper', 2], ['urchin', 2], ['hermit', 2], ['jelly', 2], ['eel', 3], ['sawfish', 2], ['angler', 3], ['worm', 3], ['brood', 2], ['kelper', 2], ['conch', 1.5]]
 ];
 const ELITES = UT.ELITES = [['oldpincers', 'matron'], ['stormray', 'gulper'], ['ironsaw', 'choir']];
+// How many turns a battle in each act lasts, elites included. Bosses have no clock. Tide Tables takes one off ordinary battles.
+UT.TURNS = [4, 5, 5];
+UT.turnsIn = (R, kind) => kind === 'boss' ? 99 : UT.TURNS[R.act] - (kind === 'fight' && R.relics.includes('tides') ? 1 : 0);
 // Tuned with tools/sim.js. Storm is the difficulty level, 0 to 5.
 UT.encounter = (R, kind, row, S) => {
   const a = R.act, pool = POOL[a], st = R.storm;
   const pick = () => UT.weighted(S, pool, p => p[1])[0];
-  const e = { kind, pool, houses: 6 + (a > 0 ? 1 : 0), limit: 5, tough: [0, 0, 1][a] + (st >= 4 ? 1 : 0), mean: a === 2 && st >= 5 ? 1 : 0, bossHp: st >= 3 ? 4 : 0, start: [], perTurn: 1, extra: 0 };
+  const e = { kind, pool, houses: 6 + (a > 0 ? 1 : 0), tough: [0, 0, 1][a] + (st >= 4 ? 1 : 0), mean: a === 2 && st >= 5 ? 1 : 0, bossHp: st >= 3 ? 4 : 0, start: [], perTurn: 1, extra: 0 };
   if (kind === 'fight') {
     const early = a === 0 && row <= 1;
     const n = early ? 2 + (row ? 1 : 0) : 3 + (a + (row > 3 ? 1 : 0) > 1 ? 1 : 0);
     while (e.start.length < n) e.start.push(pick());
-    e.limit = early ? 4 : 5;
     if (!early && UT.rnd(S) < 0.4) e.weather = UT.pick(S, ['lightning', 'tide', 'gale']);
   } else if (kind === 'elite') {
     e.start = [UT.pick(S, ELITES[a]), pick(), pick()];
     if (a > 1) e.start.push(pick());
     if (UT.rnd(S) < 0.3) e.weather = UT.pick(S, ['lightning', 'tide', 'gale']);
   } else {
-    e.boss = 1; e.limit = 99; e.houses = 7;
+    e.boss = 1; e.houses = 7;
     e.start = [UT.ACTS[a].boss].concat(a === 2 ? ['tentacle', 'tentacle'] : a === 1 ? ['jelly', pick()] : ['nipper', pick()]);
     e.perTurn = 1 + (a === 2 ? 1 : 0); e.floodFrom = 5;
   }
   e.start.push(pick());   // one more in every battle
   if (st >= 1 && kind === 'fight') e.extra += 0.25;
   if (st >= 2 && kind === 'elite') e.start.push(pick());
-  if (kind === 'fight' && R.relics.includes('tides')) e.limit--;
   return e;
 };
 // Super monsters (sup on the unit): blue, 2 more health (small ones 1) and 1 more damage. The chance for each ordinary monster
