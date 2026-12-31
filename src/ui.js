@@ -1051,6 +1051,19 @@ function crewSelect() {
     if (!UT.buyCrew(meta, crewPick)) { snd('no'); return; }
     saveMeta(); snd('power'); B.banner(`${UT.CREWS.find(c => c.id === crewPick).n.replace('The ', '')} joins up`, 'good'); draw();
   };
+  // Every squad's text is laid out at once, one on top of the other with only the picked one showing, so each line keeps
+  // the room the longest one needs and nothing on the screen moves from squad to squad.
+  const slot = (box, row, c, e) => { e.dataset.crew = c.id; e.style.gridArea = `${row} / 1`; box.append(e); };
+  for (const c of UT.CREWS) {
+    const n = {};
+    for (const id of c.deck) n[id] = (n[id] || 0) + 1;
+    [`<h2>${c.n}</h2>`, `<p>${c.d} <b>${c.lv}.</b></p>`, `<div class="rl"><img src="${img('r', c.relic)}" alt=""><span><b>${RELICS[c.relic].n}.</b> ${kwIn(RELICS[c.relic].d)}</span></div>`,
+      `<div class="dk">Starts with ${Object.keys(n).map(id => `${n[id]} ${CARDS[id].n}`).join(', ')}.</div>`].forEach((h, i) => slot(about, i + 1, c, el('', h)));
+    c.w.forEach((w, i) => {
+      const W = UT.W[w], r = el('wr', `<span><b>${W.n}</b><i>${W.hp} health, moves ${W.mv}${W.amph ? `, ${kwIn('amphibious')}` : ''}</i><b class="l">Level 2: ${W.t}.</b> ${kwIn(W.d)}<br><b class="l">Level 3: ${W.t2}.</b> ${kwIn(W.d2)}</span>`);
+      r.prepend(A.portrait(w, 70, 76, .68, -1)); slot(ws, i + 1, c, r);
+    });
+  }
   const flag = c => `--crew-primary:${A.FLAG[c.fam[0]][0]};--crew-secondary:${A.FLAG[c.fam[1]][0]}`;
   function draw() {
     purse.innerHTML = `${coinChip(meta.coins)}<span>Objectives</span>`;
@@ -1062,13 +1075,11 @@ function crewSelect() {
       e.onclick = () => { if (crewPick === c.id) { if (!pg.hidden) { snd('ui'); pg.go(1); } return; } crewPick = c.id; snd('pick'); draw(); };
       g.append(e);
     }
-    const c = UT.CREWS.find(q => q.id === crewPick), own = UT.hasCrew(meta, c.id), n = {};
-    for (const id of c.deck) n[id] = (n[id] || 0) + 1;
-    about.innerHTML = `<h2>${c.n}</h2><p>${c.d} <b>${c.lv}.</b></p><div class="rl"><img src="${img('r', c.relic)}" alt=""><span><b>${RELICS[c.relic].n}.</b> ${kwIn(RELICS[c.relic].d)}</span></div>`; ws.innerHTML = '';
-    about.append(el('dk', `Starts with ${Object.keys(n).map(id => `${n[id]} ${CARDS[id].n}`).join(', ')}.`));
-    for (const w of c.w) { const W = UT.W[w], r = el('wr', `<span><b>${W.n}</b><i>${W.hp} health, moves ${W.mv}${W.amph ? `, ${kwIn('amphibious')}` : ''}</i><b class="l">Level 2: ${W.t}.</b> ${kwIn(W.d)}<br><b class="l">Level 3: ${W.t2}.</b> ${kwIn(W.d2)}</span>`); r.prepend(A.portrait(w, 70, 76, .68, -1)); ws.append(r); }
-    const short = own ? 0 : c.price - meta.coins;
-    go.textContent = own ? 'Set out' : short > 0 ? plural(short, 'more coin') : `Unlock for ${c.price} coins`; go.disabled = short > 0; go.className = 'btn ' + (own ? 'red' : 'gold'); if (s.isConnected) pg.fit();
+    // the button keeps the width of its longest label too
+    const c = UT.CREWS.find(q => q.id === crewPick), own = UT.hasCrew(meta, c.id), more = q => UT.hasCrew(meta, q.id) ? 0 : q.price - meta.coins;
+    const label = q => UT.hasCrew(meta, q.id) ? 'Set out' : more(q) > 0 ? plural(more(q), 'more coin') : `Unlock for ${q.price} coins`;
+    go.innerHTML = UT.CREWS.map(q => `<span data-crew="${q.id}">${label(q)}</span>`).join(''); go.disabled = more(c) > 0; go.className = 'btn go ' + (own ? 'red' : 'gold');
+    for (const e of [about, ws, go].flatMap(b => [...b.children])) e.classList.toggle('off', e.dataset.crew !== crewPick);
   }
   draw(); act.append(bk); if (meta.storm) act.append(st); act.append(dk, go); s.append(top, flow, pg, act); scr.append(s); pg.fit();
 }

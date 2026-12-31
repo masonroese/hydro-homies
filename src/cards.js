@@ -178,8 +178,8 @@ opener: { n: 'Shell Cracker', a: 'tide', ty: 'A', r: 'c', c: 1, tg: MELEE, dmg: 
   d: v => `{Crack} the target, then deal ${v[0]}.`, f: K => { const q = unitAt(K); UT.crack(K.C, q); H.atk(K, K.t.x, K.t.y, K.v[0]); } },
 bulwark: { n: 'Breakwater', a: 'tide', ty: 'S', r: 'c', c: 2, cu: 1, tg: SELF, v: [0], vu: [1],
   d: v => `{Bubble} yourself and every house and diver beside you.${v[0] ? ' Draw 1.' : ''}`, f: K => { UT.shieldUnit(K.C, K.u); ring(K, (x, y) => UT.shieldTile(K.C, x, y)); if (K.v[0]) UT.drawCards(K.C, K.v[0]); } },
-buoy: { n: 'Buoy', a: 'tide', ty: 'S', r: 'c', c: 1, cu: 0, tg: near(3, 'empty'), v: [],
-  d: () => `Set down a {buoy} within 3.`, f: K => { spawnObj(K, 'buoy'); } },
+buoy: { n: 'Buoy', a: 'tide', ty: 'S', r: 'c', c: 1, cu: 0, tg: near(3, 'water'), v: [],
+  d: () => `Set down a {buoy} in water within 3.`, f: K => { spawnObj(K, 'buoy'); } },
 march: { n: 'Double Time', a: 'tide', ty: 'S', r: 'c', c: 0, tg: near(ANY, 'moved'), v: [0], vu: [1],
   d: v => `A diver who has moved may move again.${v[0] ? ' Draw 1.' : ''}`, f: K => { const q = unitAt(K); q.moved = 0; UT.ev(K.C, 'text', { x: q.x, y: q.y, s: 'Move again', c: 'good' }); if (K.v[0]) UT.drawCards(K.C, K.v[0]); } },
 zip: { n: 'Grapple Line', a: 'tide', ty: 'S', r: 'c', c: 0, tg: { k: 'dir', open: 1 }, v: [0], vu: [1],
@@ -236,21 +236,13 @@ gaff: { n: 'Gaff Hook', by: 'breakwater', a: 'force', ty: 'A', r: 'b', c: 1, tg:
 pileup: { n: 'Pile Up', by: 'breakwater', a: 'force', ty: 'A', r: 'c', c: 1, tg: STRIKE, dmg: [0], v: [1], vu: [2],
   d: v => `Deal ${v[0]}, +1 for each house, rock or unit beside the target, counting you.`,
   f: K => { let n = K.v[0]; ring(K, (x, y) => { if (on(x, y) && UT.blocked(K.C, x, y)) n++; }); H.atk(K, K.t.x, K.t.y, n); } },
-crates: { n: 'Buoy Crate', by: 'breakwater', a: 'tide', ty: 'S', r: 'c', c: 1, tg: near(3, 'empty'), v: [],
-  d: (v, up) => `Set down a {buoy} within 3${up ? ' and another beside it' : ''}. Draw 1.`,
+crates: { n: 'Buoy Crate', by: 'breakwater', a: 'tide', ty: 'S', r: 'c', c: 1, tg: near(3, 'water'), v: [],
+  d: (v, up) => `Set down a {buoy} in water within 3${up ? ' and another near it' : ''}. Draw 1.`,
   f: K => {
     const { C, t } = K;
     spawnObj(K, 'buoy');
-    if (K.up) {   // the second goes on the free tile that touches the most monsters
-      let best = null, most = -1;
-      for (const [dx, dy] of DIRS) {
-        const x = t.x + dx, y = t.y + dy;
-        if (!on(x, y) || UT.blocked(C, x, y) || wet(C, x, y)) continue;
-        const n = DIRS.filter(([a, b]) => { const q = on(x + a, y + b) && at(C, x + a, y + b); return q && q.side === 'e'; }).length;
-        if (n > most) { most = n; best = [x, y]; }
-      }
-      if (best) UT.addUnit(C, 'buoy', best[0], best[1]);
-    }
+    // the second goes in the nearest open water, beside as many monsters as it can
+    if (K.up) UT.moor(C, (x, y, foes) => foes - 9 * (Math.abs(x - t.x) + Math.abs(y - t.y)));
     UT.drawCards(C, 1);
   } },
 longshore: { n: 'Longshoremen', by: 'breakwater', a: 'force', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
@@ -555,7 +547,7 @@ cutlass: { n: 'Notched Cutlass', a: 'force', ty: 'A', r: 'e', c: 3, cu: 2, tg: D
 wrecking: { n: 'Wrecking Crew', by: 'breakwater', a: 'force', ty: 'P', r: 'boss', c: 3, cu: 2, tg: SELF, v: [1],
   d: () => `Monsters take double damage from {collisions}.`, f: K => { pw(K, 'wrecking', K.v[0]); } },
 minefield: { n: 'Minefield', by: 'breakwater', a: 'tide', ty: 'P', r: 'boss', c: 2, tg: SELF, v: [2], vu: [3],
-  d: v => `Each turn starts with a {buoy} beside a monster. Broken {buoys} deal ${v[0]} to monsters beside them.`, f: K => { pw(K, 'minefield', K.v[0]); } },
+  d: v => `Each turn starts with a {buoy} near a monster. Broken {buoys} deal ${v[0]} to monsters beside them.`, f: K => { pw(K, 'minefield', K.v[0]); } },
 thunderhead: { n: 'Thunderhead', by: 'stormwatch', a: 'storm', ty: 'P', r: 'boss', c: 2, tg: SELF, v: [2], vu: [3],
   d: v => `Each turn starts with a {Shock} ${v[0]} on the healthiest monster. Allies unaffected.`, f: K => { pw(K, 'thunderhead', K.v[0]); } },
 superconductor: { n: 'Superconductor', by: 'stormwatch', a: 'storm', ty: 'P', r: 'boss', c: 3, cu: 2, tg: SELF, v: [1],

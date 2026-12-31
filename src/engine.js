@@ -730,7 +730,8 @@ function plan(C, u) {
   const ts = templates(C, u), boat = C.units.find(q => q.type === 'boat');
   const houses = [];
   for (let k = 0; k < 64; k++) if (C.T[k] === HOUSE) houses.push([k % N, (k / N) | 0]);
-  for (const q of C.units) if (q.type === 'buoy') houses.push([q.x, q.y]);
+  // a buoy out at sea draws only those that can get beside it
+  for (const q of C.units) if (q.type === 'buoy' && (u.fly || amph(u) || DIRS.some(([a, b]) => on(q.x + a, q.y + b) && !solid(C, q.x + a, q.y + b) && C.T[ix(q.x + a, q.y + b)] !== WATER))) houses.push([q.x, q.y]);
   // the burning tiles it would step on, on its way to x, y
   const onFire = (x, y) => (u.fly || u.leap ? [[x, y]] : UT.path(r, ix(x, y))).filter(([a, b]) => (a !== u.x || b !== u.y) && C.F[ix(a, b)]);
   let best = null, bs = -1e9;
@@ -984,7 +985,7 @@ function dawn(C) {
   const on1 = (k, f) => { if (C.pw[k] && !C.over) { C.actor = whose(C, k); f(C.pw[k]); C.actor = null; } };
   on1('subsidence', n => UT.dig(C, beside(C, n, UT.canDig, q => q.side === 'e' && !q.fly && !q.heavy && !amph(q) ? 1 : 0)));
   const free = (_, x, y) => !blocked(C, x, y) && C.T[ix(x, y)] === GROUND && !C.F[ix(x, y)] && !C.spawns.some(s => s.x === x && s.y === y);
-  on1('minefield', () => { for (const [x, y] of beside(C, 1, free, q => q.side === 'e' ? 1 : 0)) addUnit(C, 'buoy', x, y); });
+  on1('minefield', () => { const l = monsters(C); if (l.length) UT.moor(C, (x, y, foes) => foes - 9 * Math.min(...l.map(m => Math.abs(m.x - x) + Math.abs(m.y - y)))); });
   // barrels keep clear of divers and houses if they can
   on1('magazine', n => { for (const [x, y] of beside(C, n, free, q => q.side === 'e' ? 1 : friend(q) ? -5 : 0, -5)) addUnit(C, 'barrel', x, y); });
   on1('strings', n => { for (let i = 0; i < n; i++) puppet(C); });
@@ -999,6 +1000,15 @@ function dawn(C) {
   });
   on1('thunderhead', n => { const m = monsters(C).sort((a, b) => b.hp - a.hp || a.n - b.n)[0]; if (m) UT.H.shock({ C, u: { x: m.x, y: m.y }, d: { ty: 'P' }, v: [] }, m.x, m.y, n, 'sky'); });
 }
+// Floats a buoy in the open water that scores best (worth: x, y, how many monsters are beside it). Ties are random.
+// It never picks a tile the boat has yet to cross, which would hold the boat up.
+UT.moor = (C, worth) => {
+  const b = boatOf(C), l = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (C.T[ix(x, y)] === WATER && !at(C, x, y) && !(b && y === b.y && (x - b.x) * b.dx > 0))
+    l.push([x, y, worth(x, y, DIRS.filter(([p, q]) => { const m = on(x + p, y + q) && at(C, x + p, y + q); return m && m.side === 'e'; }).length)]);
+  const t = UT.shuffle(C, l).sort((p, q) => q[2] - p[2])[0];
+  if (t) addUnit(C, 'buoy', t[0], t[1]);
+};
 // n tiles beside monsters that pass ok, those with the best neighbours first (worth: each one's value, house: a house's). Ties are random.
 function beside(C, n, ok, worth, house) {
   const l = [];

@@ -781,7 +781,7 @@ function unit(v, live, F) {
   const can = u.side === 'w' && live && !u.moved;
   const o = { flip: v.face < 0, sx: v.sx * (1 - bob * .012), sy: v.sy * (1 + bob * .02), rot: v.rot, alpha: v.a, sup: u.sup, frame: u.type === 'kite' && (wet || v.leap) ? 2 : A.idle ? A.idle(u.type, now, v.ph) : 0 };   // Kite glides, feet up, over water
   let y = Y - v.z - lift - rise;
-  if (boat && !B.calm) { y += Math.sin(now * 1.7) * 2 * k; o.rot += Math.sin(now * 1.3) * .025; }   // it rides the swell
+  if ((boat || (wet && u.type === 'buoy')) && !B.calm) { y += Math.sin(now * 1.7) * 2 * k; o.rot += Math.sin(now * 1.3) * .025; }   // it rides the swell
   if (sunk) { y += 24 * k; o.clip = -24 * k; }
   if (v.clip) o.clip = v.z;       // sinking or burrowing up
   if (u.side === 'o') o.flip = false;
