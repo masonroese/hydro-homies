@@ -95,7 +95,7 @@ const TIPS = {
   undo: () => '<div><h4>Undo (Z)</h4>Take back a move. Playing a card or using a bottle locks in your moves so far; Rewind turn can still take those back.</div>',
   rewind: () => '<div><h4>Rewind turn</h4>Start this turn again from the top. Once per battle.</div>'
 };
-const powerTip = e => { if (e.dataset.say) return showTip(`<div><h4>${CARDS[e.dataset.power].n}</h4>${fmt(e.dataset.say)}</div>`, e.getBoundingClientRect(), false, true); const c = { id: e.dataset.power, up: +e.dataset.up }, n = +e.dataset.n; showTip(`<div><h4>${CARDS[c.id].n}${c.up ? '+' : ''}${n > 1 ? ` ×${n}` : ''}</h4>${fmt(cardText(c))}</div>${keyTip(keysIn(cardText(c)))}`, e.getBoundingClientRect(), false, true); };
+const powerTip = e => { if (e.dataset.say) return showTip(`<div><h4>${CARDS[e.dataset.power].n}</h4>${fmt(e.dataset.say)}</div>`, e.getBoundingClientRect(), false, true); const c = { id: e.dataset.power, up: +e.dataset.up }, n = +e.dataset.n; showTip(`<div><h4>${CARDS[c.id].n}${c.up ? '+' : ''}${n > 1 ? ` ×${n}` : ''}</h4>${fmt(cardText(c))}${CARDS[c.id].now && C ? ' ' + CARDS[c.id].now(C) : ''}</div>${keyTip(keysIn(cardText(c)))}`, e.getBoundingClientRect(), false, true); };
 function showTip(html, r, side, over) {
   tip.innerHTML = html; tip.hidden = false;
   const w = tip.offsetWidth, h = tip.offsetHeight;
@@ -211,20 +211,24 @@ function dealIn(l, gap, sound) {
   setTimeout(() => l.forEach(e => e.classList.remove('in')), 480 + l.length * gap);   // even if the page wasn't being drawn
 }
 // A played card that returns (Echo Shell, Mimic, Piper) drops into the discard pile, then flies back to its place in your hand.
+// back: it was in the pile already (From the Top), so it only does the second half.
 B.onEcho = async (e, tween) => {
-  const c0 = C, card = (held && held.isConnected && held) || cardEl(e.card), pile = $('#pDisc'), b1 = pile.querySelector('b'), p = pile.getBoundingClientRect(), slot = $(`#hand .card[data-uid="${e.card.uid}"]`);
+  const c0 = C, card = (!e.back && held && held.isConnected && held) || cardEl(e.card), pile = $('#pDisc'), b1 = pile.querySelector('b'), p = pile.getBoundingClientRect(), slot = $(`#hand .card[data-uid="${e.card.uid}"]`);
   const s = slot && slot.getBoundingClientRect(), disc = [p.left + p.width / 2, p.top + p.height / 2, .16];
   if (card !== held) { card.classList.add('foist'); document.body.append(card); }
-  held = null; for (const a of card.getAnimations()) a.cancel();
+  if (!e.back) held = null;
+  for (const a of card.getAnimations()) a.cancel();
   const home = s ? [s.left + s.width / 2, s.top + s.height / 2, slot.offsetWidth / card.offsetWidth] : [innerWidth / 2, innerHeight - 40, .75], mid = midCard();
   const go = (a, z, arc, r0, r1) => t => { const q = t * t * (3 - 2 * t); card.style.transform = `translate(${a[0] + (z[0] - a[0]) * q}px,${a[1] + (z[1] - a[1]) * q - Math.sin(Math.PI * q) * arc}px) translate(-50%,-50%) scale(${a[2] + (z[2] - a[2]) * q}) rotate(${r0 + (r1 - r0) * q}deg)`; };
   const bump = () => { pile.classList.remove('took'); void pile.offsetWidth; pile.classList.add('took'); };
   try {
-    go(mid, disc, 0, 0, 0)(0); snd('whoosh'); await tween(480, go(mid, disc, 50, 0, -14));
-    if (C !== c0) return;
-    card.style.visibility = 'hidden'; b1.textContent = +b1.textContent + 1; snd('deal'); bump();
-    await tween(320, () => {});
-    if (C !== c0) return;
+    if (!e.back) {
+      go(mid, disc, 0, 0, 0)(0); snd('whoosh'); await tween(480, go(mid, disc, 50, 0, -14));
+      if (C !== c0) return;
+      card.style.visibility = 'hidden'; b1.textContent = +b1.textContent + 1; snd('deal'); bump();
+      await tween(320, () => {});
+      if (C !== c0) return;
+    }
     card.style.visibility = ''; b1.textContent = C.discard.length; bump(); snd('whoosh');
     await tween(520, go(disc, home, 70, -14, 0));
     snd('deal');
@@ -385,6 +389,7 @@ function powersIn() {
   const l = [];
   for (const c of C.exhaust) if (CARDS[c.id].ty === 'P') { const q = l.find(p => p.id === c.id && p.up === (c.up ? 1 : 0)); if (q) q.n++; else l.push({ id: c.id, up: c.up ? 1 : 0, n: 1 }); }
   const hands = C.st.hands || 0; if (hands) l.push({ id: 'allhands', up: 0, n: hands, say: `Your next {push} goes ${2 * hands} further and its {collision} deals +${hands}.` });   // waiting for a push
+  if (C.fl.effect) l.push({ id: 'effect', up: 0, n: C.fl.effect, say: `Your next ${C.fl.effect > 1 ? C.fl.effect + ' {Lobs}' : '{Lob}'} this turn ${C.fl.effect > 1 ? 'happen' : 'happens'} twice.` });
   const old = powersFor === node ? [...powersBox.children].map(e => e.dataset.key0) : null;
   const key = p => `${p.id}|${p.up}|${p.n}`;
   if (old && old.join() === l.map(key).join()) return powersBox;
@@ -430,7 +435,7 @@ function drawHand(deal) {
   if (deal) dealIn($$('#hand .card'), 90, true);
 }
 // Cards that don't care who plays them can be dropped anywhere.
-const GLOB = new Set(['spyglass', 'eye', 'furnace', 'phoenix', 'rekindle', 'echo', 'rally', 'century', 'detonate', 'kelp', 'telegraph', 'prime', 'shovel', 'finale', 'riff', 'bravura']);
+const GLOB = new Set(['spyglass', 'eye', 'furnace', 'phoenix', 'rekindle', 'echo', 'rally', 'century', 'detonate', 'kelp', 'telegraph', 'prime', 'shovel', 'finale', 'riff', 'bravura', 'fan', 'flashover', 'fathom', 'salvo', 'effect', 'places', 'finalchord', 'fromthetop', 'overpressure']);
 const isGlob = () => selBottle >= 0 ? curTg().k === 'self' : !!sel && (CARDS[sel.id].ty === 'P' || GLOB.has(sel.id));
 const curTg = () => selBottle >= 0 ? BOTTLES[R.bottles[selBottle]].tg : UT.tgOf(sel);
 // Who could play the selected thing, the chosen diver first.
@@ -457,7 +462,7 @@ function select(c) {
   if (c && !casterFor(c)) {
     snd('no');
     const u = UT.byId(C, active), d = CARDS[c.id];
-    nudge(d.c < 0 ? `${d.n} can't be played` : !u ? 'Choose a diver first' : UT.costOf(C, c, u) > C.energy ? 'Not enough energy' : d.need && !d.need(C) ? d.no : UT.canPlay(C, c, u) ? 'No target in reach' : `${UT.W[u.type].n} can't play that here`);
+    nudge(d.c < 0 ? `${d.n} can't be played` : !u ? 'Choose a diver first' : UT.costOf(C, c, u) > C.energy ? 'Not enough energy' : d.need && !d.need(C, u) ? d.no : UT.canPlay(C, c, u) ? 'No target in reach' : `${UT.W[u.type].n} can't play that here`);
     c = null;
   } else snd('pick');
   sel = c;
@@ -589,7 +594,7 @@ async function act(f, move) {
   // a card on its way back stays out of the hand until it lands there
   for (const e of log) if (e.t === 'echo') { const q = $(`#hand .card[data-uid="${e.card.uid}"]`); if (q) q.classList.add('away'); }
   if (C.hand.length >= n && C.revealed !== rev) { dealIn($$('#hand .card:not(.away)').slice(-(C.revealed - rev)), 90, true); }
-  if (from && !B.calm) sendOff(put.uid, from, log.some(e => e.t === 'echo'));
+  if (from && !B.calm) sendOff(put.uid, from, log.some(e => e.t === 'echo' && e.card.uid === put.uid));
   // cards the played one threw away (All Hands) go too
   if (put && !B.calm) spots.filter(q => q[0] !== put.uid).forEach(([id, r], i) => { const c = C.discard.find(q => q.uid === id); if (c) flyCard(c, r, toPile($('#pDisc')), 430, 60 + i * 50); });
   B.ui.walkTo = null; B.ui.focus = null; B.ui.hover = null; B.ui.house = null;

@@ -85,7 +85,7 @@ UT.W = {
   otter: { n: 'Otter', hp: 2, mv: 4, amph: 1, t: 'Slippery', d: 'The first time Otter walks into water each turn, draw 1.',
     t2: 'Quick Paws', d2: 'When Otter kills a monster, draw 1 and Otter can move again.' }
 };
-// deck: the 8 starting cards, two of them the crew's own. pool: ordinary cards that suit the crew and turn up only for crews
+// deck: the 8 starting cards, two or three of them the crew's own. pool: ordinary cards that suit the crew and turn up only for crews
 // that list them. With the crew's own cards (`by` in cards.js) they are its half of the rewards; the other half is every
 // card no crew has claimed (UT.pools in run.js).
 UT.CREWS = [
@@ -116,7 +116,7 @@ UT.CREWS = [
     pool: ['barrel', 'torch', 'kindle', 'molotov', 'haymaker', 'firebreak', 'detonate', 'billiards', 'leap', 'furnace', 'ringfire', 'powderkeg', 'broadside'] },
   { id: 'masquerade', n: 'The Masquerade', w: ['mimic', 'jester', 'shade'], relic: 'mirror', fam: ['tide', 'storm'], lv: 'For schemers', price: 150,
     d: 'A travelling theatre, stranded by the weather. They would rather the monsters did the fighting.',
-    deck: ['twist', 'feint', 'shove', 'shove', 'harpoon', 'charge', 'sandbag', 'sandbag'],
+    deck: ['twist', 'feint', 'costume', 'shove', 'shove', 'harpoon', 'charge', 'sandbag'],
     pool: ['toss', 'buoy', 'keelhaul', 'snare', 'bait', 'provoke', 'pincer', 'static', 'barbs', 'magnet', 'swell', 'night', 'maelstrom'] },
   { id: 'band', n: 'The Brass Band', w: ['drummer', 'bugler', 'piper'], relic: 'metronome', fam: ['storm', 'tide'], lv: 'For fast hands', price: 200,
     d: 'The harbour band, mid-parade when the sea came in. Nobody has told them to stop.',
@@ -124,7 +124,7 @@ UT.CREWS = [
     pool: ['arc', 'overcharge', 'snare', 'gust', 'bullrush', 'capacitor', 'static', 'thunder', 'pincer', 'momentum', 'steam', 'tempest', 'century'] },
   { id: 'ironworks', n: 'The Ironworks', w: ['bulkhead', 'rivet', 'anchor'], relic: 'boiler', fam: ['tide', 'ember'], lv: 'For the stubborn', price: 250,
     d: 'Shipyard plate with people somewhere inside. They don\'t dodge.',
-    deck: ['bash', 'plate', 'shove', 'shove', 'harpoon', 'charge', 'sandbag', 'sandbag'],
+    deck: ['bash', 'plate', 'comeget', 'shove', 'shove', 'harpoon', 'charge', 'sandbag'],
     pool: ['haymaker', 'bulwark', 'buoy', 'brand', 'keelhaul', 'bullrush', 'barbs', 'provoke', 'stoke', 'pincer', 'night', 'steam', 'broadside'] }
 ];
 

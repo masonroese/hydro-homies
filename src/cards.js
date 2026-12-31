@@ -1,9 +1,11 @@
 // Hydro Homies: every card.
 //  n name · a family · ty A attack / S skill / P power / X dead weight · r basic, common, uncommon, rare
 //  returns: 1 less for each time this copy was drawn this battle · practised: 1 less for each time it was played
-//  need(C): can only be played while this is true, and no says why not
+//  need(C, u): can only be played while this is true (u: the diver who would), and no says why not
+//  now(C): where a power has got to, added when its icon in battle is read
+//  tally(C, v): what it adds up to right now, printed after the text as v.now
 //  dmg, shk, rod, keg: which of v are attack damage, a Shock, a rod's strike, a barrel's blast (see UT.shown)
-//  moves: the diver is somewhere else by the time it hits · bubbles: gives its diver a Bubble first · counts: adds up from 0
+//  moves: the diver is somewhere else by the time it hits · soaks: always hits from water · bubbles: gives its diver a Bubble first · counts: adds up from 0
 //  c cost (cu upgraded) · tg target (tgu) · v numbers (vu) · x used up when played (xu) · d text · f effect
 // {Curly words} in the text are keywords and get a tooltip.
 (function (G) {
@@ -62,7 +64,7 @@ keelhaul: { n: 'Keelhaul', a: 'force', ty: 'A', r: 'c', c: 1, tg: STRIKE, dmg: [
   f: K => { const { C, t } = K, x = t.x + t.dx, y = t.y + t.dy; H.atk(K, t.x, t.y, !on(x, y) || UT.blocked(C, x, y) ? K.v[1] : K.v[0]); } },
 swap: { n: 'Trade Places', a: 'force', ty: 'S', r: 'u', c: 1, cu: 0, tg: near(4, 'other'), v: [],
   d: () => `Swap places with anything within 4 tiles.`,
-  f: K => { const { C, u } = K, q = unitAt(K), x = u.x, y = u.y; u.x = q.x; u.y = q.y; q.x = x; q.y = y; UT.ev(C, 'swap', { id: u.id, id2: q.id }); UT.enter(C, q); UT.enter(C, u); } },
+  f: K => { swapWith(K); } },
 billiards: { n: 'Skittles', a: 'force', ty: 'A', r: 'u', c: 1, tg: MELEE, v: [4, 1], vu: [7, 3],
   d: v => `{Push} up to ${v[0]}. Whatever it runs into is {pushed} ${v[1]} as well.`,
   f: K => { H.push(K, unitAt(K), K.t.dx, K.t.dy, K.v[0], { chain: K.v[1] }); } },
@@ -213,7 +215,7 @@ steam: { n: 'Full Steam', a: 'ember', ty: 'P', r: 'r', c: 2, cu: 1, tg: SELF, v:
 // ===== the first team cards (the rest are below) =====
 channel: { n: 'Dig a Channel', by: 'sluicegate', a: 'tide', ty: 'S', r: 'b', c: 1, cu: 0, tg: near(3, 'dig'), v: [],
   d: () => `Turn an empty tile within 3 into deep water.`,
-  f: K => { const { C, t } = K, i = ix(t.x, t.y); C.T[i] = UT.WATER; C.F[i] = 0; C.H[i] = 0; C.K[i] = 0; UT.ev(C, 'flood', { tiles: [[t.x, t.y]] }); } },
+  f: K => { dig(K.C, [[K.t.x, K.t.y]]); } },
 roll: { n: 'Roll Out the Barrel', by: 'powder', a: 'ember', ty: 'A', r: 'b', c: 1, cu: 0, tg: { k: 'dir', open: 1 }, keg: [0], v: [2],
   d: v => `Roll a barrel until it hits something. It bursts for ${burst(v, '')}.`,
   f: K => { const { C, t } = K, b = UT.addUnit(C, 'barrel', t.x, t.y); if (UT.enter(C, b)) UT.push(C, b, t.dx, t.dy, 7); } },
@@ -457,6 +459,92 @@ rivetstorm: { n: 'Rivet Storm', by: 'ironworks', practised: 1, a: 'tide', ty: 'A
   d: v => `Gain a {Bubble}. Deal ${v[0]} to every monster beside you. {Practised}.`,
   f: K => { UT.shieldUnit(K.C, K.u); UT.ev(K.C, 'ring', { x: K.u.x, y: K.u.y }); ring(K, (x, y) => { const q = at(K.C, x, y); if (q && q.side === 'e') H.atk(K, x, y, K.v[0]); }); } },
 
+// ===== two lines of play per crew, two cards for each. Every one is weak alone and strong in a deck built for it. =====
+// --- the Furnace: a bonfire of burning monsters · hot ground to shove them through
+fan: { n: 'Fan the Flames', by: 'furnace', a: 'ember', ty: 'S', r: 'u', c: 1, cu: 0, tg: SELF, v: [],
+  d: () => `Every {burning} monster takes its {Burn} damage right now.`, need: C => foes(C).some(q => q.burn), no: 'Nothing is burning',
+  f: K => { const { C } = K; UT.ev(C, 'ring', { x: K.u.x, y: K.u.y }); for (const q of foes(C)) if (q.burn && !q.dead) UT.hurt(C, q, UT.burnHit(C, q), 'burn'); } },
+roast: { n: 'Slow Roast', by: 'furnace', a: 'ember', ty: 'P', r: 'r', c: 2, cu: 1, tg: SELF, v: [1],
+  d: v => `{Burn} deals +${v[0]} for each turn a monster has been {burning}.`, f: K => { pw(K, 'roast', K.v[0]); } },
+coals: { n: 'Hot Coals', by: 'furnace', a: 'ember', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
+  d: v => `Monsters take ${v[0]} for every burning tile they move onto.`, f: K => { pw(K, 'coals', K.v[0]); } },
+flashover: { n: 'Flashover', by: 'furnace', a: 'ember', ty: 'A', r: 'u', c: 1, tg: SELF, v: [1], vu: [2],
+  d: v => `Each burning tile deals ${v[0]} to monsters on or beside it.`, need: C => C.F.some(n => n), no: 'No tile is burning',
+  f: K => { const { C } = K; for (const q of foes(C)) { const n = [[0, 0], ...DIRS].filter(([a, b]) => on(q.x + a, q.y + b) && C.F[ix(q.x + a, q.y + b)]).length; if (!n || q.dead) continue; UT.ev(C, 'boom', { x: q.x, y: q.y, n: 1 }); H.atk(K, q.x, q.y, K.v[0] * n); } } },
+// --- the Sluicegate: one drowning leads to the next · dig until the map is the weapon
+ripcurrent: { n: 'Rip Current', by: 'sluicegate', a: 'tide', ty: 'A', r: 'c', c: 1, tg: MELEE, v: [2], vu: [3],
+  d: v => `{Push} ${v[0]}. If it's {swept} away, this returns to your hand.`, f: K => { const n = K.C.st.swept; H.push(K, unitAt(K), K.t.dx, K.t.dy, K.v[0]); K.back = K.C.st.swept > n; } },
+chum: { n: 'Chum the Water', by: 'sluicegate', a: 'tide', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
+  d: v => `When a monster is {swept} away, monsters in or beside water take ${v[0]}.`, f: K => { pw(K, 'chum', K.v[0]); } },
+spillway: { n: 'Spillway', by: 'sluicegate', a: 'tide', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
+  d: v => `When you dig a tile, monsters beside it take ${v[0]}.`, f: K => { pw(K, 'spillway', K.v[0]); } },
+highwater: { n: 'High Water', by: 'sluicegate', a: 'tide', ty: 'A', r: 'u', c: 2, cu: 1, tg: near(4, 'foe'), v: [1], tally: (C, v) => v[0] * Math.floor((C.st.dug || 0) / 2),
+  d: v => `Deal ${v[0]} to a monster within 4 for every 2 tiles you've dug this battle.${sofar(v)}`, need: C => C.st.dug > 1, no: 'Dig 2 tiles first',
+  f: K => { UT.ev(K.C, 'whirl', { x: K.t.x, y: K.t.y }); H.atk(K, K.t.x, K.t.y, K.d.tally(K.C, K.v)); } },
+// --- the Riptide: paid for diving and surfacing · all three in the water at once
+inout: { n: 'In and Out', by: 'riptide', a: 'tide', ty: 'P', r: 'r', c: 2, cu: 1, tg: SELF, v: [1],
+  d: v => `Each turn, the first diver to enter water draws ${v[0]}. The first to leave gives ${v[0]} energy.`, f: K => { pw(K, 'inout', K.v[0]); } },
+breaching: { n: 'Breaching Leap', by: 'riptide', a: 'tide', ty: 'A', r: 'c', c: 1, tg: near(3, 'empty'), dmg: [0], moves: 1, v: [2], vu: [3],
+  d: v => `Only from water. Leap to dry land within 3 and deal ${v[0]} to monsters beside you.`, need: (C, u) => !!u && wet(C, u.x, u.y), no: 'Only from water',
+  f: K => { const { C, u, t } = K; u.x = t.x; u.y = t.y; UT.ev(C, 'hop', { id: u.id, big: 1 }); UT.enter(C, u); ring(K, (x, y) => { const q = at(C, x, y); if (q && q.side === 'e') H.atk(K, x, y, K.v[0]); }); } },
+fathom: { n: 'Full Fathom', by: 'riptide', a: 'tide', ty: 'S', r: 'u', c: 1, cu: 0, tg: SELF, v: [2, 2],
+  d: v => `If all your divers are in water, gain ${v[0]} energy and draw ${v[1]}.`, need: C => UT.wardens(C).every(w => wet(C, w.x, w.y)), no: 'Not everyone is in the water',
+  f: K => { K.C.energy += K.v[0]; UT.drawCards(K.C, K.v[1]); } },
+salvo: { n: 'Salvo', by: 'riptide', a: 'tide', ty: 'A', r: 'r', c: 2, cu: 1, tg: SELF, dmg: [0], soaks: 1, v: [1],
+  d: v => `Each diver in water fires in all four directions for ${v[0]}. Spares houses.`, need: C => UT.wardens(C).some(w => wet(C, w.x, w.y)), no: 'No diver is in the water',
+  f: K => { const { C } = K; for (const u of UT.wardens(C)) if (wet(C, u.x, u.y)) for (const [dx, dy] of DIRS) {
+    const r = UT.ray(C, u.x, u.y, dx, dy, u), q = r && at(C, r[0], r[1]); if (!r || (q ? q.side === 'w' : C.T[ix(r[0], r[1])] !== UT.ROCK)) continue;
+    UT.ev(C, 'proj', { x: u.x, y: u.y, tx: r[0], ty: r[1], s: 'ball' }); H.atk(Object.assign({}, K, { u }), r[0], r[1], K.v[0]); } } },
+// --- the Powder Room: set off a chain of barrels · one Lob after another
+loose: { n: 'Loose Cargo', by: 'powder', a: 'ember', ty: 'S', r: 'u', c: 1, cu: 0, tg: DIR, v: [3],
+  d: v => `{Push} every Powder Barrel ${v[0]} in one direction.`, need: C => C.units.some(q => q.type === 'barrel'), no: 'There are no barrels',
+  f: K => { const { C, t } = K, l = C.units.filter(q => q.type === 'barrel').sort((a, b) => (b.x - a.x) * t.dx + (b.y - a.y) * t.dy); UT.ev(C, 'gale', { dx: t.dx, dy: t.dy }); for (const q of l) H.push(K, q, t.dx, t.dy, K.v[0]); } },
+longfuse: { n: 'Long Fuse', by: 'powder', a: 'ember', ty: 'P', r: 'r', c: 2, cu: 1, tg: SELF, v: [1],
+  d: v => `A bursting barrel sets off barrels within 3. Each one after the first deals +${v[0]}, except to houses.`, f: K => { pw(K, 'longfuse', K.v[0]); } },
+walkfire: { n: 'Walking Fire', by: 'powder', a: 'ember', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
+  d: v => `{Lobs} deal +${v[0]} for each other {Lob} you've played this turn.`, f: K => { pw(K, 'walkfire', K.v[0]); } },
+effect: { n: 'Fire for Effect', by: 'powder', a: 'ember', ty: 'S', r: 'u', c: 1, cu: 0, tg: SELF, v: [],
+  d: () => `Your next {Lob} this turn happens twice.`, f: K => { K.C.fl.effect = (K.C.fl.effect || 0) + 1; UT.ev(K.C, 'text', { x: K.u.x, y: K.u.y, s: 'Loaded', c: 'good' }); } },
+// --- the Masquerade: turncoats · now you see me
+places: { n: 'Places, Everyone', by: 'masquerade', a: 'tide', ty: 'S', r: 'r', c: 2, cu: 1, tg: SELF, v: [], x: 1,
+  d: () => `Every monster aiming at another monster attacks right now. {Spent}.`, need: C => foes(C).some(q => crossed(C, q)), no: 'None of them is aiming at another',
+  f: K => { const { C } = K; for (const q of foes(C).sort((a, b) => a.n - b.n)) if (!q.dead && !C.over && crossed(C, q)) { UT.ev(C, 'act', { id: q.id }); UT.attack(C, q); q.intent = null; } } },
+badblood: { n: 'Bad Blood', by: 'masquerade', a: 'tide', ty: 'P', r: 'r', c: 2, cu: 1, tg: SELF, v: [1], now: C => `Now +${C.st.blood || 0}.`,
+  d: v => `Each time monsters hit each other, those hits deal +${v[0]} for the rest of the battle.`, f: K => { pw(K, 'badblood', K.v[0]); } },
+mirrors: { n: 'Smoke and Mirrors', by: 'masquerade', a: 'tide', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
+  d: v => `A monster you swap places with takes ${v[0]} and is {Cracked}.`, f: K => { pw(K, 'mirrors', K.v[0]); } },
+understudy: { n: 'Understudy', by: 'masquerade', a: 'tide', ty: 'A', r: 'u', c: 1, tg: near(4, 'light'), moves: 1, v: [1], vu: [2], tally: (C, v) => v[0] + (C.fl.swaps || 0),
+  d: v => `Swap places with a monster within 4. Deal it ${v[0]}, +1 for each other swap this turn.${sofar(v)}`,
+  f: K => { const n = K.d.tally(K.C, K.v); swapWith(K); if (!K.q.dead) H.atk(K, K.q.x, K.q.y, n); } },
+// --- the Brass Band: lots of cheap cards · the same tune again
+offbeat: { n: 'Off-Beat', by: 'band', a: 'storm', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
+  d: v => `Each 0-cost card you play deals ${v[0]} to the nearest monster.`, f: K => { pw(K, 'offbeat', K.v[0]); } },
+finalchord: { n: 'Final Chord', by: 'band', a: 'storm', ty: 'A', r: 'u', c: 1, cu: 0, tg: SELF, dmg: [0], v: [3],
+  d: v => `Only after 4 other cards this turn. Deal ${v[0]} to every monster.`, need: C => C.fl.cards > 3, no: 'Play 4 other cards first',
+  f: K => { UT.ev(K.C, 'ring', { x: K.u.x, y: K.u.y }); for (const q of foes(K.C)) if (!q.dead) H.atk(K, q.x, q.y, K.v[0]); } },
+fromthetop: { n: 'From the Top', by: 'band', a: 'storm', ty: 'S', r: 'u', c: 1, cu: 0, tg: SELF, v: [],
+  d: () => `Take the last Attack you played this turn back into your hand.`, need: C => C.discard.some(c => c.uid === C.fl.last), no: 'No Attack to take back',
+  f: K => { const { C } = K, i = C.discard.findIndex(c => c.uid === C.fl.last); if (i < 0) return; const [c] = C.discard.splice(i, 1); C.hand.push(c); UT.ev(C, 'echo', { card: c, back: 1 }); } },
+earworm: { n: 'Earworm', by: 'band', a: 'storm', ty: 'P', r: 'r', c: 2, cu: 1, tg: SELF, v: [1],
+  d: v => `An Attack deals +${v[0]} for each time you've already played it this battle. Copies count.`, f: K => { pw(K, 'earworm', K.v[0]); } },
+// --- the Ironworks: Bubbles as ammunition · hit me, I dare you
+valve: { n: 'Pressure Valve', by: 'ironworks', a: 'tide', ty: 'P', r: 'u', c: 1, cu: 0, tg: SELF, v: [1],
+  d: v => `When a diver gains a {Bubble}, monsters beside it take ${v[0]}.`, f: K => { pw(K, 'valve', K.v[0]); } },
+overpressure: { n: 'Overpressure', by: 'ironworks', a: 'tide', ty: 'A', r: 'u', c: 1, tg: SELF, dmg: [0], v: [2], vu: [3],
+  d: v => `Pop all your {Bubbles}, houses too. Each deals ${v[0]} to monsters beside it.`, need: C => bubbled(C).length > 0, no: 'You have no Bubbles',
+  // the diver using this goes last, so a bonus for having a Bubble covers the lot
+  f: K => { const { C } = K; for (const b of bubbled(C, K.u)) {
+    const l = new Set(); for (const [x, y] of b.tiles) { UT.ev(C, 'ring', { x, y }); for (const [dx, dy] of DIRS) { const q = on(x + dx, y + dy) && at(C, x + dx, y + dy); if (q && q.side === 'e') l.add(q); } }
+    for (const q of l) if (!q.dead) H.atk(K, q.x, q.y, K.v[0]);
+    if (b.u) b.u.shield = 0; else for (const [x, y] of b.tiles) C.SH[ix(x, y)] = 0;
+    UT.ev(C, 'unshield', Object.assign({ x: b.tiles[0][0], y: b.tiles[0][1] }, b.u && { id: b.u.id })); if (b.u && C.relics.includes('scrapbin')) C.st.scrap = (C.st.scrap || 0) + 1; } } },
+comeget: { n: 'Come and Get It', by: 'ironworks', a: 'tide', ty: 'S', r: 'c', c: 1, cu: 0, tg: SELF, v: [2],
+  d: v => `Monsters within ${v[0]} aim at you if they can.`, need: (C, u) => !!u && lure(C, u, 2).length > 0, no: 'Nothing near can turn on you',
+  f: K => { UT.ev(K.C, 'ring', { x: K.u.x, y: K.u.y }); for (const [q, it] of lure(K.C, K.u, K.v[0])) { q.intent = it; UT.ev(K.C, 'turned', { id: q.id }); } } },
+grudge: { n: 'Grudge', by: 'ironworks', a: 'tide', ty: 'A', r: 'u', c: 1, tg: near(2, 'foe'), v: [2], vu: [3], tally: (C, v) => v[0] * (C.st.took || 0),
+  d: v => `Deal ${v[0]} to a monster within 2 for each hit your divers took since your last turn.${sofar(v)}`, need: C => C.st.took > 0, no: 'Nobody has hit your divers',
+  f: K => { H.atk(K, K.t.x, K.t.y, K.d.tally(K.C, K.v)); } },
+
 // ===== only from an event, for any crew. Its damage grows for the rest of the run (K.grow, kept on the deck's card) =====
 cutlass: { n: 'Notched Cutlass', a: 'force', ty: 'A', r: 'e', c: 3, cu: 2, tg: DIR, dmg: [0], v: [1, 2],
   d: v => `Deal ${v[0]} to the next ${v[1]} tiles in a line. Each monster it kills raises this by 1 for good.`,
@@ -473,15 +561,39 @@ const wet = (C, x, y) => C.T[ix(x, y)] === UT.WATER;
 const afloat = K => wet(K.C, K.u.x, K.u.y);
 const byWater = (C, q) => DIRS.some(([a, b]) => on(q.x + a, q.y + b) && wet(C, q.x + a, q.y + b));
 const aims = q => !!q.intent && !!(q.intent.dx || q.intent.dy) && !q.boss;
+// what a card adds up to right now, for the end of its text
+function sofar(v) { return v.now === undefined ? '' : ` (${v.now})`; }
+// Is this monster's attack about to land on another monster?
+const crossed = (C, q) => !!q.intent && !q.stun && !['ward', 'call'].includes(q.intent.k) && UT.tilesOf(C, q, q.intent).some(([x, y]) => { const m = at(C, x, y); return m && m !== q && m.side === 'e'; });
+// Monsters within r of a diver that aren't aiming at them but could be, each with the attack that would.
+function lure(C, u, r) {
+  const out = [], hits = (q, it) => UT.tilesOf(C, q, it).some(([x, y]) => x === u.x && y === u.y);
+  for (const q of foes(C)) {
+    if (!aims(q) || UT.dist(q, u) > r || hits(q, q.intent)) continue;
+    const far = q.intent.dist ? [2, 3, 4, 5].filter(n => n <= (q.intent.max || 5)) : [undefined];
+    const it = DIRS.flatMap(([dx, dy]) => far.map(dist => Object.assign({}, q.intent, { dx, dy }, dist && { dist }))).find(i => hits(q, i));
+    if (it) out.push([q, it]);
+  }
+  return out;
+}
+// Every Bubble on your divers and houses: {u, tiles}. A big landmark has one. The diver `last` comes at the end.
+function bubbled(C, last) {
+  const l = UT.wardens(C).filter(u => u.shield).map(u => ({ u, tiles: [[u.x, u.y]] })), seen = new Set();
+  for (let i = 0; i < 64; i++) if (C.SH[i] && !seen.has(i)) { const g = UT.grpOf(C, i); g.forEach(j => seen.add(j)); l.push({ tiles: g.map(j => [j % 8, (j / 8) | 0]) }); }
+  return l.sort((a, b) => (a.u && a.u === last ? 1 : 0) - (b.u && b.u === last ? 1 : 0));
+}
 function turnTo(K, q, dx, dy, more) { q.intent = Object.assign({}, q.intent, { dx, dy, d: (q.intent.d || 0) + (more || 0) }); UT.ev(K.C, 'turned', { id: q.id }); }
 const canDig = (C, x, y) => on(x, y) && !UT.blocked(C, x, y) && !wet(C, x, y) && !C.spawns.some(s => s.x === x && s.y === y);
 // Turns tiles into deep water and lets it take whoever is standing there.
 function dig(C, l) {
   if (!l.length) return;
+  const dug = l.filter(([x, y]) => !wet(C, x, y));
+  C.st.dug = (C.st.dug || 0) + dug.length;   // High Water counts these
   for (const [x, y] of l) { const i = ix(x, y); C.T[i] = UT.WATER; C.F[i] = 0; C.H[i] = 0; C.K[i] = 0; }
   C.spawns = C.spawns.filter(s => !wet(C, s.x, s.y));
   UT.ev(C, 'flood', { tiles: l });
   for (const [x, y] of l) { const q = at(C, x, y); if (q && !q.boss) UT.enter(C, q); }
+  if (C.pw.spillway) for (const [x, y] of dug) for (const [a, b] of DIRS) { const q = on(x + a, y + b) && at(C, x + a, y + b); if (q && q.side === 'e') UT.hurt(C, q, C.pw.spillway, 'spill'); }
 }
 // n tiles on the board from the target on, leading away from the diver.
 function row(K, n) {
@@ -492,6 +604,8 @@ function row(K, n) {
 function swapWith(K) {
   const { C, u } = K, q = K.q = unitAt(K), x = u.x, y = u.y;
   u.x = q.x; u.y = q.y; q.x = x; q.y = y; UT.ev(C, 'swap', { id: u.id, id2: q.id }); UT.enter(C, q); UT.enter(C, u);
+  C.fl.swaps = (C.fl.swaps || 0) + 1;
+  if (C.pw.mirrors && q.side === 'e' && !q.dead) { UT.hurt(C, q, C.pw.mirrors, 'mirror'); UT.crack(C, q); }
 }
 function pw(K, k, n) { K.C.pw[k] = (K.C.pw[k] || 0) + n; UT.ev(K.C, 'power', { x: K.u.x, y: K.u.y, id: K.u.id, s: K.d.n }); }
 function ev(K, s) { UT.ev(K.C, 'proj', { x: K.u.x, y: K.u.y, tx: K.t.x, ty: K.t.y, s }); }
