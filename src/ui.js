@@ -690,7 +690,7 @@ function unitInfo(u, d0) {
   const d = d0 || UT.W[u.type] || UT.E[u.type] || UT.O[u.type], foe = u && u.side === 'e', st = [];
   if (u) { if (u.shield) st.push('Bubbled'); if (u.burn) st.push('Burning'); if (u.crack) st.push('Cracked'); if (u.stun) st.push('Stunned'); if (u.heavy && foe) st.push('Heavy'); if (u.fly && foe) st.push('Floats'); if (UT.amph(u) && foe) st.push('Amphibious'); if (u.armor) st.push('Armoured'); }
   let h = `${u ? `<span class="hp${foe ? '' : ' w'}">${u.hp}/${u.max}</span>` : ''}<h3>${u ? UT.nameOf(u) : d.n}</h3>`;
-  if (d.t) h += `${d.amph ? `<p>${kw('Amphibious')}.</p>` : ''}${learned(d.id).map(([n, x]) => `<p><em>${n}.</em> ${kw(x)}</p>`).join('')}<p><em>Level ${levelNow(d.id)}.</em> ${xpBar(d.id) ? `${xpBar(d.id)} XP` : 'Fully trained.'}</p><p>Walks ${u && C ? UT.moveOf(C, u) : d.mv}.${u && UT.sunk(C, u) ? ' Standing in water: no Attacks from here.' : ''}</p>`;
+  if (d.t) h += `${d.amph ? `<p>${kw('Amphibious')}.</p>` : ''}${learned(d.id).map(([n, x]) => `<p><em>${n}.</em> ${kw(x)}</p>`).join('')}${u && UT.sunk(C, u) ? '<p>Standing in water: no Attacks from here.</p>' : ''}`;
   else h += `<p>${kw(aboutFoe(u, d))}</p>`;
   if (foe && u.intent && !u.stun && u.intent.ult) h += `<p><em>${d.ult.n}</em> this turn. ${kw(d.ult.d)}</p>`;
   else if (foe && u.intent && !u.stun && u.intent.d) h += `<p><em>${u.intent.d} damage</em> this turn.</p>`;
