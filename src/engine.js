@@ -774,7 +774,7 @@ UT.plan = plan; UT.claimed = claimed;
 
 // The emptier the shore, the more come up: how many burrows should be open with n monsters about.
 // n leaves out the ones that just emerged. Clearing the shore brings 5, more than three divers can stand on.
-// Blocked burrows stay open and do not shrink the next wave, so blocking only buys time. Bosses keep their own pace.
+// Blocked burrows stay open until the last turn and do not shrink the next wave, so blocking only buys time. Bosses keep their own pace.
 // CROWD caps monsters and open burrows together, so one big wave is not followed by a second.
 const CROWD = 7;
 UT.arrivals = n => n === 0 ? 5 : n < 3 ? 2 : n < 5 ? 1 : 0;
@@ -930,6 +930,8 @@ UT.endTurn = C => {
   C.turn++;
   if (C.boss && C.turn > 8) { C.mean++; C.rage = (C.rage || 0) + 1; }   // long boss fights get worse, so they end
   ev(C, 'newturn', { n: C.turn });
+  // whatever came up at the end of the last turn would never act, so burrows held shut until now close for good
+  if (!C.boss && C.turn >= C.limit) { const l = C.spawns; C.spawns = []; for (const s of l) ev(C, 'text', { x: s.x, y: s.y, s: 'Closed' }); }
   for (const u of monsters(C)) if (u.type === 'egg') {
     C.units = C.units.filter(q => q !== u);
     const f = addUnit(C, 'fry', u.x, u.y, { sup: u.sup || 0 }); f.burn = u.burn; f.hot = u.hot; f.lit = u.lit; f.crack = u.crack;

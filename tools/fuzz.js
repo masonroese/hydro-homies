@@ -17,6 +17,7 @@ function check(C, size) {
     if (Number.isNaN(u.hp) || u.hp > u.max) fail('bad health', C);
   }
   if (new Set(C.spawns.map(s => UT.ix(s.x, s.y))).size !== C.spawns.length) fail('two burrows on one tile', C);
+  if (!C.boss && C.turn >= C.limit && C.spawns.length) fail('a burrow on the last turn', C);
   for (const u of C.units) if (u.dive) fail('hurt unit did not go under', C);
   for (const d of C.under) if (d.hp <= 0 || C.units.some(u => u.id === d.id)) fail('bad ducked unit', C);
   for (let i = 0; i < 64; i++) if (C.T[i] === UT.HOUSE && C.H[i] <= 0) fail('empty house', C);

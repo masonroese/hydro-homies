@@ -67,8 +67,8 @@ UT.makeMap = R => {
       n.k = UT.weighted(R, opts, o => o[1])[0];
       if (n.k === 'fight' || n.k === 'elite') {
         n.enc = UT.encounter(R, n.k, r, R);
-        const b = Object.keys(UT.BOUNTY).filter(k => !UT.BOUNTY[k].bld && !(k === 'sweep' && r === 0 && R.act === 0));
-        n.bounty = UT.pick(R, b);
+        const b = Object.keys(UT.BOUNTY).filter(k => !UT.BOUNTY[k].bld && !(UT.BOUNTY[k].act > R.act) && !(k === 'sweep' && r === 0 && R.act === 0));
+        n.bounty = UT.weighted(R, b, k => UT.BOUNTY[k].odds || 1);
         if (UT.rnd(R) < .3) { n.bld = UT.pick(R, Object.keys(UT.BLD)); n.bounty = 'keep-' + n.bld; }
         else if (n.k === 'fight' && UT.rnd(R) < .2) boatFight(n);
         n.prize = UT.weighted(R, [['pearls', 5], ['bottle', 2], ['beacon', 2]], p => p[1])[0];

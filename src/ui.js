@@ -348,8 +348,8 @@ function sidebar() {
   // the bonus objective and weather: a small chip of icons that opens into the full text
   let rows = '', chips = '';
   if (node.bounty) {
-    const b = UT.BOUNTY[node.bounty], [a, z] = b.f(C), done = a >= z && !b.end, miss = b.end && !a;
-    rows += `<div class="row${done ? ' done' : ''}"><img src="${prizeIcon(node.prize)}" alt=""><span><b>${kwIn(b.d)}</b><br>${done ? 'Done' : b.end ? (miss ? 'Missed' : 'Bounty') : `${Math.min(a, z)} of ${z}`}</span></div>`;
+    const b = UT.BOUNTY[node.bounty], [a, z] = b.f(C), done = a >= z && !b.end, miss = b.end && !a, n = b.left ? UT.monstersLeft(C) : 0;
+    rows += `<div class="row${done ? ' done' : ''}"><img src="${prizeIcon(node.prize)}" alt=""><span><b>${kwIn(b.d)}</b><br>${done ? 'Done' : b.end ? (miss ? 'Missed' : 'Bounty') : b.left ? n ? plural(n, 'monster') + ' left' : 'Clear for now' : `${Math.min(a, z)} of ${z}`}</span></div>`;
     chips += `<span class="gi${done ? ' done' : ''}"><img src="${prizeIcon(node.prize)}" alt=""><i>${done ? '✓' : miss ? '✗' : b.end ? '' : `${Math.min(a, z)}/${z}`}</i></span>`;
   }
   if (C.weather) { rows += `<div class="row"><img src="${img('m', C.weather)}" alt=""><span><b>${UT.WEATHER[C.weather][0]}</b><br>${kwIn(UT.WEATHER[C.weather][1])}</span></div>`; chips += `<span class="gi"><img src="${img('m', C.weather)}" alt=""></span>`; }
@@ -752,7 +752,7 @@ function turnList() {
   step('Enemies act', acts.length && acts.map((m, i) => `<i>${i + 1}</i> ${name(m)}${m.intent.ult ? `: ${UT.E[m.type].ult.n}` : ''}`).join('<br>'), 'No enemy has an action.');
   const b = UT.boatNext(C);
   if (b) step('The boat sails', b.foe ? `Into ${name(b.foe)}${b.b.shield ? '. Its Bubble will hold.' : ', and both go down.'}` : b.wait ? 'Something is in its way, so it waits.' : '1 tile.');
-  step('Enemies emerge', C.spawns.length ? `${C.spawns.length} burrow${C.spawns.length === 1 ? '' : 's'}` : '');
+  if (!last) step('Enemies emerge', C.spawns.length ? `${C.spawns.length} burrow${C.spawns.length === 1 ? '' : 's'}` : '');
   if (C.under && C.under.length) step('Back from underground', `${C.under.map(name).join(', ')}: comes up where it can strike the most divers and houses.`);
   if (last) step('The battle ends', UT.eliteLeft(C) ? `If ${UT.nameOf(UT.eliteLeft(C))} is still alive, you get no rewards.` : 'You held out. The shore is safe.');
   else {
