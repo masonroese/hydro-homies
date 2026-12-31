@@ -13,7 +13,7 @@ const hud = $('#hud'), scr = $('#screen'), over = $('#over'), tip = $('#tip'), h
 let R = null, C = null, node = null;
 let undo = [], turnStart = null, rewound = false;
 let active = null, sel = null, selBottle = -1, hov = null, lastHover = null, fc = null, pre = null, busy = false, dealing = false;
-let meta = { wins: 0, runs: 0, best: 0, storm: 0, seen: {}, set: { sound: true, music: true, speed: 1, calm: false } };
+let meta = { wins: 0, runs: 0, best: 0, storm: 0, seen: {}, set: { sound: true, music: true, vol: .5, speed: 1, calm: false } };
 
 // ---------- saving (one browser, best effort)
 const store = {
@@ -1004,6 +1004,11 @@ function settings() {
   over.hidden = false; over.innerHTML = '';
   const s = el('sheet', '<h1>Menu</h1>'), g = el('set'), S = meta.set;
   const tog = (l, k, f) => { const b = el('btn', '', 'button'), t = () => { b.textContent = `${l}: ${k === 'speed' ? (S.speed > 1 ? 'fast' : 'normal') : S[k] ? 'on' : 'off'}`; }; t(); b.onclick = () => { if (k === 'speed') S.speed = S.speed > 1 ? 1 : 1.8; else S[k] = !S[k]; f(); t(); snd('ui'); saveMeta(); }; g.append(b); };
+  const vol = el('vol', '<span></span><input type="range" min="0" max="100" step="5">', 'label'), bar = vol.querySelector('input'), say = () => { vol.firstElementChild.textContent = `Volume: ${bar.value}%`; bar.style.setProperty('--v', bar.value + '%'); };
+  bar.value = Math.round(S.vol * 100); say();
+  bar.oninput = () => { S.vol = bar.value / 100; applySet(); say(); };
+  bar.onchange = () => { snd('ui'); saveMeta(); };   // let go: hear it at the new level
+  g.append(vol);
   tog('Sound', 'sound', applySet); tog('Music', 'music', applySet); tog('Animation speed', 'speed', applySet); tog('Fewer effects', 'calm', applySet);
   const add = (l, f, cls) => { const b = el('btn ' + (cls || 'ghost'), l, 'button'); b.onclick = () => { snd('ui'); f(); }; g.append(b); };
   add('How to play', how);
@@ -1012,12 +1017,12 @@ function settings() {
   add('Close', () => { over.hidden = true; }, 'red');
   s.append(g); if (R) s.append(el('sub', `Seed ${R.seed >>> 0}, storm level ${R.storm}`));
   // CC-BY 4.0 asks for this credit wherever the sounds ship
-  s.append(el('sub', 'Sound effects: “Pirate Pack Vol 1” by JC Sounds, <a href="https://opengameart.org/content/jc-sounds-pirate-pack-vol-1" target="_blank" rel="noopener">OpenGameArt</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; converted to mono. '
+  s.append(el('sub credits', 'Sound effects: “Pirate Pack Vol 1” by JC Sounds, <a href="https://opengameart.org/content/jc-sounds-pirate-pack-vol-1" target="_blank" rel="noopener">OpenGameArt</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; converted to mono. '
     + 'Battle music from OpenGameArt: “Arex’s Beat” by Varon Kein, “Gang$tazz” by Alexandr Zhelanov, “New Hip Hop Beat” and “Lazy Saturday” by vandalorum (CC BY 4.0); “Trappist” by axtoncrolley, “Planet Man” by p0ss (CC BY 3.0); re-encoded and levelled. '
     + 'Shore sounds: waves by jasinski and gulls by Rango Mango (CC0). More effects by bart, rubberduck and faxcorp (CC0).'));
   over.append(s);
 }
-function applySet() { const S = meta.set; SND.setOn(S.sound); SND.setMusic(S.music); B.speed = S.speed; B.calm = S.calm; }
+function applySet() { const S = meta.set; SND.setVol(S.vol); SND.setOn(S.sound); SND.setMusic(S.music); B.speed = S.speed; B.calm = S.calm; }
 $('#bMenu').onclick = () => { snd('ui'); settings(); };
 $('#bDeck').onclick = () => { snd('ui'); showCards('Your deck', order(R.deck), plural(R.deck.length, 'card'), null, R.relics); };
 $('#bMap').onclick = () => { snd('ui'); if (R.scr.k === 'map') return; peekMap(); };
@@ -1392,7 +1397,7 @@ UT.back = () => {
 };
 
 // ---------- go
-Object.assign(meta, store.get('meta') || {}); meta.set = Object.assign({ sound: true, music: true, speed: 1, calm: false }, meta.set); meta.seen = meta.seen || {};
+Object.assign(meta, store.get('meta') || {}); meta.set = Object.assign({ sound: true, music: true, vol: .5, speed: 1, calm: false }, meta.set); meta.seen = meta.seen || {};
 UT.metaInit(meta); if (meta.crew && UT.hasCrew(meta, meta.crew)) crewPick = meta.crew;
 if (!store.get('meta') && matchMedia('(prefers-reduced-motion: reduce)').matches) meta.set.calm = true;
 applySet();

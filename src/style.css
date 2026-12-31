@@ -449,6 +449,14 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 @media(max-width:900px){.devgo{grid-template-columns:repeat(2,minmax(0,1fr))}.devgo .loot{gap:6px}.devgo .loot div>b{font-size:18px}}
 .set{display:grid;gap:10px;width:min(380px,100%)}
 .set .btn{width:100%}
+#over .sheet .sub.credits{font-size:13.5px;line-height:1.35}
+.set .vol{grid-column:1/-1;display:flex;align-items:center;gap:14px;font-weight:600;white-space:nowrap}
+.set .vol span{min-width:118px;text-align:left}
+.set .vol input{flex:1;min-width:0;height:36px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+.set .vol input::-webkit-slider-runnable-track{height:8px;border-radius:4px;border:1px solid var(--line);background:linear-gradient(90deg,var(--gold) var(--v),#10242c var(--v))}
+.set .vol input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;border:2px solid #10242c;background:#f5e9d6}
+.set .vol input::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--gold) var(--v),#10242c var(--v))}
+.set .vol input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;border:2px solid #10242c;background:#f5e9d6}
 .arrowup{font:400 44px/1 var(--head);color:var(--gold)}
 .swaps{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 26px}
 .swap.cards{flex-wrap:nowrap;align-items:center;gap:12px}

@@ -2,7 +2,7 @@
 // with synthesised effects until the recordings load and for the win and lose tunes; map music is synthesised, battles play src/music/battle.m4a.
 (function (G) {
 'use strict';
-const UT = G.UT, S = UT.SND = { on: true, music: true, vol: .8 };
+const UT = G.UT, S = UT.SND = { on: true, music: true, vol: .4 };   // vol: see setVol
 let ac = null, out = null, mus = null, noise = null, started = false, localDap = null;
 const ok = () => ac && S.on;
 S.wake = () => {
@@ -22,6 +22,14 @@ S.setOn = v => {
   S.on = v;
   if (out) out.gain.setTargetAtTime(v ? S.vol : 0, ac.currentTime, .05);
   if (localDap) localDap.muted = !v;
+};
+// The player's volume, 0 to 1. Full is .8 on the master, which leaves the limiter some room.
+S.setVol = v => {
+  S.vol = .8 * Math.max(0, Math.min(1, v));
+  if (out && S.on) out.gain.setTargetAtTime(S.vol, ac.currentTime, .05);
+  if (localDap) localDap.volume = S.vol;
+  if (song) song.volume = Math.min(1, S.vol * songGain * .7);
+  if (shore) shore.volume = Math.min(1, S.vol * .7);
 };
 S.setMusic = v => { S.music = v; if (mus) mus.gain.setTargetAtTime(v ? .35 : 0, ac.currentTime, .3); };
 
