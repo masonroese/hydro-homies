@@ -372,7 +372,7 @@ function crewbar() {
   UT.crewOf(R).w.forEach((t, i) => {
     const pl = C.placing, u = (pl || C.units).find(q => q.type === t), d = UT.W[t];
     const e = el('war' + (u && (pl ? i === dropFor : u.id === active) ? ' on' : '') + (u ? '' : ' dead'), '', 'button');
-    const inf = el('', `<b>${d.n}</b><div class="p">${u ? Array.from({ length: u.max }, (_, k) => `<i class="${k < u.hp ? '' : 'x'}"></i>`).join('') : ''}</div><small class="${u && !u.moved ? 'can' : ''}">${pl ? drops[i] ? 'Ready' : i === dropFor ? 'Choosing' : 'Waiting' : !u ? 'Down' : UT.sunk(C, u) ? 'In the water' : u.moved ? 'Has moved' : 'Can move'}</small>`);
+    const inf = el('', `<b>${d.n}</b><div class="p">${u ? Array.from({ length: u.max }, (_, k) => `<i class="${k < u.hp ? '' : 'x'}"></i>`).join('') : ''}</div><small class="${u && !u.moved ? 'can' : ''}">${pl ? drops[i] ? 'Ready' : i === dropFor ? 'Choosing' : 'Waiting' : !u ? 'Down' : UT.sunk(C, u) ? 'In water' : u.moved ? 'Moved' : 'Can move'}</small>`);
     faces[t] = faces[t] || A.portrait(t, 52, 54, .56, 1);
     e.append(faces[t], inf, el('lv', `<small>${xpBar(t) ? xpBar(t) + 'xp' : 'Max'}</small>Lv ${levelNow(t)}`, 'span'));
     e.onclick = () => { if (C.placing) return dropPick(i); if (u) { if (sel && curTg().k === 'self' && !isGlob()) return commit({ u, t: { x: u.x, y: u.y } }); pickWarden(u.id); } };
