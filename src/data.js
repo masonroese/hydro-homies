@@ -17,7 +17,6 @@ UT.KEY = {
   amphibious: ['Amphibious', 'At home in deep water: can\'t be swept away, and can attack from there.'],
   returning: ['Returning', 'Costs 1 less each time this card is drawn, for the rest of the battle. The first draw counts.'],
   practised: ['Practised', 'Costs 1 less each time this card is played, for the rest of the battle.'],
-  festers: ['Festers', 'Happens if this card is still in your hand when your turn ends. Play it to be rid of it for the battle.'],
   omen: ['Omen', 'A bad card that joins your deck. Most can be played to be rid of them for the battle. A drydock can trim them for good.'],
   spent: ['Spent', 'Leaves your deck until the battle is over.'],
   lob: ['Lob', 'Hits a tile at least 2 away in a straight line, over anything in between.'],

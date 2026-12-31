@@ -41,7 +41,7 @@ const keyOf = w => { w = w.toLowerCase(); const k = UT.KEYALIAS[w] || w; return 
 const mark = (s, tag) => s.replace(/[{}]/g, '').replace(/[A-Za-z]+/g, w => { const k = keyOf(w); return k ? `<${tag} class="kw" data-key="${k}">${w}</${tag}>` : w; });
 const kw = s => mark(s, 'button'), kwIn = s => mark(s, 'u');
 const relicTip = r => { const s = RELICS[r].d, ks = [...new Set((s.match(/[A-Za-z]+/g) || []).map(keyOf))].filter(k => UT.KEY[k] && !NOTIP.has(k) && k !== 'beacon'); return `<div><h4>${RELICS[r].n}</h4>${s}</div>${keyTip(ks)}`; };
-const showKey = e => { const [t, d, more] = UKEY[e.dataset.key] || UT.KEY[e.dataset.key]; const cd = !touch && e.closest('.card'); showTip(`<div><h4>${t}</h4>${d}</div>${more || ''}`, (cd || e).getBoundingClientRect(), !!cd); };
+const showKey = e => { const [t, d] = UKEY[e.dataset.key] || UT.KEY[e.dataset.key]; const cd = !touch && e.closest('.card'); showTip(`<div><h4>${t}</h4>${d}</div>`, (cd || e).getBoundingClientRect(), !!cd); };
 let touch = false;   // was the last press a finger?
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-key]'); if (!b || b.closest('#hand')) return;   // cards in hand: see pointerup
@@ -1365,7 +1365,7 @@ function shop(at) {
 
 // ---------- drydock, salvage, events
 // Omens named in a choice can be pointed at (or tapped) like keywords, to see what they do before you agree to one.
-for (const id of UT.OMENS) UKEY['x-' + id] = [`${CARDS[id].n} (${CARDS[id].c} energy)`, CARDS[id].d().replace(/[{}]/g, ''), CARDS[id].fester ? keyTip(['festers']) : ''];
+for (const id of UT.OMENS) UKEY['x-' + id] = [`${CARDS[id].n} (${CARDS[id].c} energy)`, CARDS[id].d().replace(/[{}]/g, '')];
 const hint = h => UT.OMENS.reduce((s, id) => s.replace(CARDS[id].n, `<u class="kw" data-key="x-${id}">${CARDS[id].n}</u>`), kwIn(h));
 function scene(title, text, sprites, opts) {
   openScreen('dim'); B.clear();
