@@ -116,7 +116,7 @@ snare: { n: 'Live Wire', a: 'storm', ty: 'A', r: 'c', c: 1, tg: { k: 'dir' }, dm
   f: K => { const { C, u, t } = K, l = []; for (let i = 1; i <= K.v[1]; i++) { const x = u.x + t.dx * i, y = u.y + t.dy * i; if (on(x, y)) l.push([x, y]); } UT.ev(C, 'shock', { tiles: [[u.x, u.y]].concat(l) }); l.forEach(([x, y]) => H.atk(K, x, y, K.v[0])); } },
 rod: { n: 'Lightning Rod', a: 'storm', ty: 'S', r: 'u', c: 1, tg: near(3, 'empty'), rod: [1], v: [2, 1], vu: [4, 1],
   d: v => `Plant a rod with ${v[0]} health within 3. Each turn it strikes every monster beside it for ${v[1]}.`, f: K => { spawnObj(K, 'rod', K.v[0]); } },
-thunder: { n: 'Thunderhead', a: 'storm', ty: 'A', r: 'u', c: 2, tg: lob('strike'), dmg: [0], v: [2], vu: [3],
+thunder: { n: 'Thunderclap', a: 'storm', ty: 'A', r: 'u', c: 2, tg: lob('strike'), dmg: [0], v: [2], vu: [3],
   d: v => `{Lob}. Deal ${v[0]} and {stun}.`, f: K => { const q = unitAt(K); UT.ev(K.C, 'strike', { x: K.t.x, y: K.t.y }); H.atk(K, K.t.x, K.t.y, K.v[0]); UT.stun(K.C, q); } },
 static: { n: 'Static Burst', a: 'storm', ty: 'S', r: 'u', c: 1, tg: SELF, v: [], x: 1, xu: false,
   d: (v, up) => `{Stun} every monster beside you.${up ? '' : ' {Spent}.'}`, f: K => { UT.ev(K.C, 'ring', { x: K.u.x, y: K.u.y }); ring(K, (x, y) => UT.stun(K.C, at(K.C, x, y))); } },
@@ -276,7 +276,7 @@ deeptoll: { n: 'Toll of the Deep', by: 'breakwater', a: 'tide', ty: 'A', r: 'u',
   f: K => { H.atk(K, K.t.x, K.t.y, K.v[0] + K.v[1] * K.C.st.swept); } },
 domino: { n: 'Domino Effect', by: 'breakwater', a: 'force', ty: 'P', r: 'r', c: 2, cu: 1, tg: SELF, v: [1],
   d: v => `When a monster is {pushed} into another, {push} that one ${v[0]} too.`, f: K => { pw(K, 'domino', K.v[0]); } },
-allhands: { n: 'All Hands', by: 'breakwater', a: 'force', ty: 'S', r: 'u', c: 0, tg: SELF, v: [],
+allhands: { n: 'Jettison', by: 'breakwater', a: 'force', ty: 'S', r: 'u', c: 0, tg: SELF, v: [],
   d: (v, up) => `Discard your hand. For each card, your next {push} goes 2 further and its {collision} deals +1.${up ? ' Draw 1.' : ''}`,
   f: K => {
     const { C } = K, n = C.hand.length;

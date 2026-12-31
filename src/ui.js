@@ -615,7 +615,7 @@ async function act(f, move) {
   for (const e of log) if (e.t === 'echo') { const q = $(`#hand .card[data-uid="${e.card.uid}"]`); if (q) q.classList.add('away'); }
   if (C.hand.length >= n && C.revealed !== rev) { dealIn($$('#hand .card:not(.away)').slice(-(C.revealed - rev)), 90, true); }
   if (from && !B.calm) sendOff(put.uid, from, log.some(e => e.t === 'echo' && e.card.uid === put.uid));
-  // cards the played one threw away (All Hands) go too
+  // cards the played one threw away (Jettison) go too
   if (put && !B.calm) spots.filter(q => q[0] !== put.uid).forEach(([id, r], i) => { const c = C.discard.find(q => q.uid === id); if (c) flyCard(c, r, toPile($('#pDisc')), 430, 60 + i * 50); });
   B.ui.walkTo = null; B.ui.focus = null; B.ui.hover = null; B.ui.house = null;
   await B.play(log);

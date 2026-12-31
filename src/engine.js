@@ -1305,7 +1305,7 @@ const H = UT.H = {
     if (!q || q.dead || n <= 0) return 0;
     const opt = Object.assign({}, o);
     n += UT.further(u);
-    // All Hands: the first card to push something uses up everything that was saved
+    // Jettison: the first card to push something uses up everything that was saved
     if (C.st.hands && !q.heavy) { K.hands = (K.hands || 0) + C.st.hands; C.st.hands = 0; }
     if (K.hands) { n += 2 * K.hands; opt.bump = (opt.bump || 0) + K.hands; }
     if (a1(u, 'selkie') && DIRS.some(([a, b]) => on(q.x + a, q.y + b) && C.T[ix(q.x + a, q.y + b)] === WATER)) n++;
