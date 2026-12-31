@@ -519,6 +519,69 @@ function arrowTo(x1, y1, x2, y2, col, w, dash, arc) {
   path(); c.strokeStyle = INK; c.lineWidth = w + 3 * k; c.stroke(); path(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); c.setLineDash([]);
   c.beginPath(); c.moveTo(x2, y2); c.lineTo(ex + Math.sin(a) * h * .8, ey - Math.cos(a) * h * .8); c.lineTo(ex - Math.sin(a) * h * .8, ey + Math.cos(a) * h * .8); c.closePath(); c.strokeStyle = INK; c.lineWidth = 3 * k; c.stroke(); c.fillStyle = col; c.fill();
 }
+// Inked harpoon points for enemy intents. The barbs follow the tangent at impact.
+function intentTrail(x1, y1, x2, y2, kind, focus, lift = 0) {
+  const distance = Math.hypot(x2 - x1, y2 - y1);
+  if (!distance) return;
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - lift;
+  const angle = Math.atan2(y2 - my, x2 - mx);
+  const head = Math.min((focus ? 16 : 13) * k, distance * .47);
+  const wide = (focus ? 5.1 : kind === 'beam' ? 4.6 : 3.7) * k;
+  const color = kind === 'egg' ? '#ecc46a' : kind === 'ward' ? '#76bdc6' : focus ? '#ffaf87' : '#f37358';
+  const edge = kind === 'egg' ? '#fff0b7' : kind === 'ward' ? '#d8f7f1' : '#ffe1b6';
+  const shaft = new Path2D();
+  shaft.moveTo(x1, y1);
+  shaft.quadraticCurveTo(mx, my, x2 - Math.cos(angle) * head * .66, y2 - Math.sin(angle) * head * .66);
+  c.save();
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  if (['shot', 'pull', 'lob', 'egg', 'ward'].includes(kind)) {
+    c.setLineDash([6 * k, 7 * k]); c.lineDashOffset = B.calm ? 0 : -now * 16 * k;
+  }
+  c.strokeStyle = INK; c.lineWidth = wide + 2.8 * k; c.stroke(shaft);
+  c.strokeStyle = color; c.lineWidth = wide; c.stroke(shaft);
+  c.strokeStyle = edge; c.lineWidth = wide * .26; c.stroke(shaft);
+  c.setLineDash([]);
+  c.translate(x2, y2); c.rotate(angle); c.scale(head, head);
+  c.beginPath();
+  c.moveTo(0, 0); c.lineTo(-.98, -.63); c.lineTo(-.78, -.21);
+  c.lineTo(-1.18, 0); c.lineTo(-.78, .21); c.lineTo(-.98, .63); c.closePath();
+  c.strokeStyle = INK; c.lineWidth = 2.8 * k / head; c.stroke();
+  c.fillStyle = color; c.fill();
+  c.beginPath(); c.moveTo(-.87, -.22); c.lineTo(-.18, 0); c.lineTo(-.92, .04); c.closePath();
+  c.fillStyle = edge; c.fill();
+  c.restore();
+}
+
+function windTrail(x1, y1, x2, y2, phase) {
+  const length = Math.hypot(x2 - x1, y2 - y1) / k;
+  if (!length) return;
+  c.save(); c.translate(x1, y1); c.rotate(Math.atan2(y2 - y1, x2 - x1)); c.scale(k, k);
+  c.lineCap = c.lineJoin = 'round';
+  const stream = new Path2D();
+  stream.moveTo(0, 3); stream.bezierCurveTo(length * .21, -14, length * .43, 12, length * .65, 2);
+  stream.quadraticCurveTo(length * .83, -7, length, 0);
+  stream.moveTo(length - 11, -7); stream.lineTo(length, 0); stream.lineTo(length - 12, 6);
+  c.strokeStyle = '#173a46'; c.lineWidth = 5.8; c.stroke(stream);
+  c.strokeStyle = '#d3f6ed'; c.lineWidth = 2.8; c.stroke(stream);
+  const wisps = new Path2D();
+  wisps.moveTo(4, -4); wisps.quadraticCurveTo(length * .23, -14, length * .40, -6);
+  wisps.moveTo(length * .31, 8);
+  wisps.bezierCurveTo(length * .55, 17, length * .77, -1, length * .91, 6);
+  c.strokeStyle = '#214754'; c.lineWidth = 3.7; c.stroke(wisps);
+  c.strokeStyle = '#8dd6d1'; c.lineWidth = 1.7; c.stroke(wisps);
+  for (let i = 0; i < 2; i++) {
+    const t = (phase + i * .48) % 1;
+    c.save();
+    c.globalAlpha *= .45 + .55 * Math.sin(t * Math.PI);
+    c.translate(length * (.13 + .69 * t), Math.sin(t * TAU + i * 2.1) * 5.5 + (i ? 3 : -3));
+    c.rotate(Math.sin(t * TAU + i) * .85);
+    c.scale(1, .62 + Math.abs(Math.cos(t * TAU + i)) * .38);
+    A.poly(c, [[-5, 0], [-3, -2.5], [1, -3.5], [5.5, -2.5], [4, 1], [1, 3], [-2, 2]], i ? '#e6b96c' : '#afcd78', { lw: 1.8 });
+    A.line(c, [[-5.7, 1.7], [-1.6, .4], [2.8, -1.7]], i ? '#806232' : '#536b42', 1.1);
+    c.restore();
+  }
+  c.restore();
+}
 function label(x, y, s, size, fill, o) { c.font = `700 ${Math.round(size)}px "Work Sans", Arial, sans-serif`; c.textAlign = (o && o.align) || 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = size * .26; c.strokeStyle = INK; c.strokeText(s, x, y); c.fillStyle = fill; c.fillText(s, x, y); }
 
 function draw() {
@@ -810,14 +873,19 @@ function arrows(st, focus, live) {
     const it = u.intent, seen = live ? 1 : aimAlpha(u.id); if (!it || u.stun || !seen) continue;
     const foc = focus === u.id; if (focus && !foc) continue;
     c.globalAlpha = seen;
-    const X = px(u.x, u.y), Y = py(u.x, u.y), w = (foc ? 5.4 : 3.6) * k, col = foc ? '#fff' : '#ff6a50';
+    const X = px(u.x, u.y), Y = py(u.x, u.y);
     const ts = UT.tilesOf(st, u, it);
     if ((it.dx || it.dy) && ts.length && !it.ult) {
       const [a, b] = it.k === 'beam' ? ts[ts.length - 1] : ts[0], TX = px(a, b), TY = py(a, b);
-      if (it.k === 'lob' || it.k === 'egg') arrowTo(X, Y - 24 * k, TX, TY - 3 * k, it.k === 'egg' ? '#f5d98a' : col, w, true, 40 * k + Math.hypot(TX - X, TY - Y) * .16);
-      else { const L = Math.hypot(TX - X, TY - Y), ux = (TX - X) / L, uy = (TY - Y) / L; arrowTo(X + ux * 20 * k, Y + uy * 20 * k, TX - ux * 12 * k, TY - uy * 12 * k, col, w, it.k === 'shot' || it.k === 'pull'); }
+      if (it.k === 'lob' || it.k === 'egg') intentTrail(X, Y - 24 * k, TX, TY - 3 * k, it.k, foc, 54 * k + Math.hypot(TX - X, TY - Y) * .21);
+      else {
+        const L = Math.hypot(TX - X, TY - Y);
+        if (!L) continue;
+        const ux = (TX - X) / L, uy = (TY - Y) / L;
+        intentTrail(X + ux * 20 * k, Y + uy * 20 * k, TX - ux * 12 * k, TY - uy * 12 * k, it.k, foc);
+      }
     }
-    if (it.k === 'ward' && foc) for (const q of UT.monsters(st)) if (q !== u) arrowTo(X, Y - 20 * k, px(q.x, q.y), py(q.x, q.y) - 20 * k, '#9fe4f6', 3 * k, true);
+    if (it.k === 'ward' && foc) for (const q of UT.monsters(st)) if (q !== u) intentTrail(X, Y - 20 * k, px(q.x, q.y), py(q.x, q.y) - 20 * k, 'ward', false);
   }
   c.globalAlpha = 1;
 }
@@ -829,7 +897,17 @@ function overlays(U, C, base, F) {
   if (F && C && i >= 0 && C.T[i] === HOUSE && F.H[i] < C.H[i]) houseBar(C, i, st, F);
   const e = V.env;
   if (e && e.tiles) for (const [x, y] of e.tiles) { c.save(); c.translate(px(x, y), py(x, y) - 2 * k + Math.sin(now * 4 + x) * 2 * k); c.scale(k, k); if (e.k === 'lightning') fxProps(p => p.zap(0, 10, 26)); else { c.beginPath(); c.moveTo(-11, 0); c.quadraticCurveTo(-5.5, -8, 0, 0); c.quadraticCurveTo(5.5, 8, 11, 0); c.strokeStyle = INK; c.lineWidth = 7; c.stroke(); c.strokeStyle = '#bff4ff'; c.lineWidth = 3.4; c.stroke(); } c.restore(); }
-  if (e && e.k === 'gale') for (const [a, b] of [[1.5, 1.5], [5.5, 1.5], [1.5, 5.5], [5.5, 5.5]]) { const q = (now * .8 + a * .1) % 1, x = a + e.dx * (q - .5) * 1.4, y = b + e.dy * (q - .5) * 1.4; c.globalAlpha = Math.sin(q * Math.PI) * .85; arrowTo(px(x - e.dx * .7, y - e.dy * .7), py(x - e.dx * .7, y - e.dy * .7), px(x + e.dx * .7, y + e.dy * .7), py(x + e.dx * .7, y + e.dy * .7), '#e6fbff', 8 * k); c.globalAlpha = 1; }
+  if (e?.k === 'gale') {
+    c.globalAlpha = .84;
+    for (const [a, b] of [[1.5, 1.5], [5.5, 1.5], [1.5, 5.5], [5.5, 5.5]]) {
+      const phase = (a * .17 + b * .21 + (B.calm ? 0 : now * .75)) % 1;
+      const drift = B.calm ? 0 : Math.sin(phase * TAU) * .19;
+      const x = a + e.dx * drift, y = b + e.dy * drift;
+      windTrail(px(x - e.dx * .62, y - e.dy * .62), py(x - e.dx * .62, y - e.dy * .62),
+        px(x + e.dx * .62, y + e.dy * .62), py(x + e.dx * .62, y + e.dy * .62), phase);
+    }
+    c.globalAlpha = 1;
+  }
   // where the boat is headed, while it is your turn
   const bt = C && !U.busy && UT.boatNext(C);
   if (bt && !bt.wait) { const a = .3, d = bt.b.dx, by = 8 * k; c.globalAlpha = .9; arrowTo(px(bt.b.x + d * a, bt.y), py(bt.b.x + d * a, bt.y) + by, px(bt.x + d * .1, bt.y), py(bt.x + d * .1, bt.y) + by, bt.foe ? '#ffb347' : '#e6fbff', 5 * k); c.globalAlpha = 1; }
