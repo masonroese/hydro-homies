@@ -332,6 +332,7 @@ UT.encounter = (R, kind, row, S) => {
     e.start = [UT.ACTS[a].boss].concat(a === 2 ? ['tentacle', 'tentacle'] : a === 1 ? ['jelly', pick()] : ['nipper', pick()]);
     e.perTurn = 1 + (a === 2 ? 1 : 0); e.floodFrom = 5;
   }
+  e.start.push(pick());   // one more in every battle
   if (st >= 1 && kind === 'fight') e.extra += 0.25;
   if (st >= 2 && kind === 'elite') e.start.push(pick());
   if (kind === 'fight' && R.relics.includes('tides')) e.limit--;

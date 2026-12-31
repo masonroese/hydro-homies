@@ -720,11 +720,14 @@ function plan(C, u) {
 UT.plan = plan; UT.claimed = claimed;
 
 // The emptier the shore, the more come up: how many burrows should be open with n monsters about.
-// n leaves out the ones that just emerged, so clearing the shore always brings 3. Burrows still open
-// because something blocked them count toward the total. Bosses keep their own pace.
-UT.arrivals = n => n === 0 ? 3 : n < 3 ? 2 : n < 5 ? 1 : 0;
+// n leaves out the ones that just emerged. Clearing the shore brings 5, more than three divers can stand on.
+// Blocked burrows stay open and do not shrink the next wave, so blocking only buys time. Bosses keep their own pace.
+// CROWD caps monsters and open burrows together, so one big wave is not followed by a second.
+const CROWD = 7;
+UT.arrivals = n => n === 0 ? 5 : n < 3 ? 2 : n < 5 ? 1 : 0;
 function opening(C, n) {
-  return Math.max(0, Math.min(3, UT.arrivals(n) + (UT.rnd(C) < C.extra ? 1 : 0)) - C.spawns.length);
+  const want = UT.arrivals(n) + (n && UT.rnd(C) < C.extra ? 1 : 0);
+  return Math.max(0, Math.min(want, CROWD - monsters(C).length - (C.under || []).length - C.spawns.length));
 }
 const rollSup = C => C.sup && UT.rnd(C) < C.sup ? 1 : 0;
 function markSpawns(C, n) {
@@ -1350,7 +1353,7 @@ function begin(C) {
   if (has(C, 'leaky')) for (const u of wardens(C)) { const i = ix(u.x, u.y); C.T[i] = WATER; C.H[i] = C.K[i] = 0; }
   rollEnv(C);
   for (const u of monsters(C).sort((a, b) => a.n - b.n)) if (!u.dead) plan(C, u);
-  if (!C.boss) markSpawns(C, opening(C, monsters(C).length));
+  if (!C.boss) markSpawns(C, opening(C, Math.max(1, monsters(C).length - 1)));   // every battle starts with one extra monster, which does not thin the first wave
   startTurn(C, 0, 0);
   C.revealed = 0;
 }
