@@ -360,7 +360,6 @@ function sidebar() {
 }
 $('#goal').addEventListener('click', e => { if (!e.target.closest('.gtog')) return; meta.seen.goalOpen = meta.seen.goalOpen ? 0 : 1; saveMeta(); snd('ui'); sidebar(); });
 const prizeIcon = p => p === 'bottle' ? img('b', 'rum') : img('m', p === 'beacon' ? 'beacon' : 'pearl');
-const prizeText = p => ({ pearls: '20 pearls', bottle: 'a bottle', beacon: '1 Beacon' })[p];
 const faces = {};
 // the pixel-art sheets load a moment after start: redraw any face made before them
 A.onPixels = () => { for (const t in faces) delete faces[t]; if (C && R && R.scr.k === 'fight') crewbar(); };
@@ -1189,7 +1188,7 @@ function map(peek) {
   const info = el(''); info.id = 'nodeinfo';
   const tell = n => {
     const b = n.bounty && UT.BOUNTY[n.bounty];
-    info.innerHTML = `<h3>${n.k === 'boss' ? UT.E[UT.ACTS[R.act].boss].n : n.k === 'elite' ? UT.E[n.enc.start[0]].n : KN[n.k]}</h3><div>${kwIn(KD[n.k])}</div>${b ? `<div class="li"><img src="${prizeIcon(n.prize)}" alt=""><span><b>Bounty:</b> ${kwIn(b.d.toLowerCase())} for ${kwIn(prizeText(n.prize))}.</span></div>` : ''}${n.enc && n.enc.weather ? `<div class="li"><img src="${img('m', n.enc.weather)}" alt=""><span><b>${UT.WEATHER[n.enc.weather][0]}.</b> ${kwIn(UT.WEATHER[n.enc.weather][1])}</span></div>` : ''}`;
+    info.innerHTML = `<h3>${n.k === 'boss' ? UT.E[UT.ACTS[R.act].boss].n : n.k === 'elite' ? UT.E[n.enc.start[0]].n : KN[n.k]}</h3><div>${kwIn(KD[n.k])}</div>${b ? `<div class="li"><img src="${prizeIcon(n.prize)}" alt=""><span><b>Bounty:</b> ${kwIn(b.d.toLowerCase())} for ${kwIn(UT.prizeText(n))}.</span></div>` : ''}${n.enc && n.enc.weather ? `<div class="li"><img src="${img('m', n.enc.weather)}" alt=""><span><b>${UT.WEATHER[n.enc.weather][0]}.</b> ${kwIn(UT.WEATHER[n.enc.weather][1])}</span></div>` : ''}`;
   };
   let picked = null;
   const put = n => {

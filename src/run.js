@@ -208,9 +208,11 @@ UT.finishFight = (R, C, node) => {
     const b = UT.BOUNTY[node.bounty], [a, z] = b.f(C);
     if (a >= z) {
       R.st.bounties++;
-      if (node.prize === 'pearls') { rw.pearls += 20; rw.notes.push(`Bounty “${b.n}”: +20 pearls.`); }
-      else if (node.prize === 'bottle') { rw.bottle = UT.rollBottle(S); rw.notes.push(`Bounty “${b.n}”: a bottle.`); }
-      else { UT.heal(R, 1); rw.notes.push(`Bounty “${b.n}”: +1 Beacon.`); }
+      const won = `Bounty “${b.n}”: ${node.prize === 'bottle' ? '' : '+'}${UT.prizeText(node)}.`;
+      if (node.prize === 'pearls') rw.pearls += b.big ? 40 : 20;
+      else if (node.prize === 'bottle') { rw.bottle = UT.rollBottle(S); if (b.big) rw.pearls += 20; }
+      else UT.heal(R, b.big ? 2 : 1);
+      rw.notes.push(won);
     } else rw.missed = b.n;
   }
   if (!rw.bottle && UT.rnd(S) < 0.35) rw.bottle = UT.rollBottle(S);

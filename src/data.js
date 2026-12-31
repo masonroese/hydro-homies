@@ -293,9 +293,12 @@ UT.BOUNTY = {
   safe: { n: 'Not a scratch', d: 'No diver loses health', f: C => [C.st.wardHurt ? 0 : 1, 1], end: 1 },
   flurry: { n: 'Busy hands', d: 'Play 5 cards in one turn', f: C => [C.st.most, 5] },
   rout: { n: 'Sweep the shore', d: 'Have no monsters on the shore at once', f: C => [C.routed ? 1 : 0, 1] },
-  // act: the first act it turns up in (0 to 2). odds: how often it is picked there, against 1 for the rest
-  clear: { n: 'All quiet', d: 'End the battle with no monsters left', f: C => [C.turn >= C.limit && !UT.monstersLeft(C) ? 1 : 0, 1], left: 1, act: 2, odds: 4 }
+  // act: the first act it turns up in (0 to 2). odds: how often it is picked there, against 1 for the rest. big: pays double
+  clear: { n: 'All quiet', d: 'End the battle with no monsters left', f: C => [C.turn >= C.limit && !UT.monstersLeft(C) ? 1 : 0, 1], left: 1, act: 2, odds: 4, big: 1 }
 };
+// What a battle's bounty pays: the usual prize, and the double one. Paid out in UT.finishFight.
+UT.PRIZE = { pearls: ['20 pearls', '40 pearls'], bottle: ['a bottle', 'a bottle and 20 pearls'], beacon: ['1 Beacon', '2 Beacon'] };
+UT.prizeText = node => UT.PRIZE[node.prize][UT.BOUNTY[node.bounty].big ? 1 : 0];
 UT.monstersLeft = C => UT.monsters(C).length + (C.under || []).length;   // one that is underground is still about
 // a landmark battle always carries the bounty to protect it (never rolled for other battles)
 for (const id in UT.BLD) UT.BOUNTY['keep-' + id] = { n: 'Protect the ' + UT.BLD[id].n, d: 'Keep the ' + UT.BLD[id].n + ' standing', f: C => [C.bld && C.T[C.bld.i] === UT.HOUSE ? 1 : 0, 1], end: 1, bld: id };
