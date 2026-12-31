@@ -771,17 +771,18 @@ function spr(key, f) {
   c.restore();
 }
 function unit(v, live, F) {
-  const u = v.s, X = px(v.x, v.y), i = ix(Math.max(0, Math.min(7, Math.round(v.x))), Math.max(0, Math.min(7, Math.round(v.y)))), wet = V.T[i] === WATER && !v.leap, boat = u.type === 'boat', sunk = wet && !u.fly && !boat, art = boat && u.dx < 0 ? 'boat2' : u.type;
+  const u = v.s, X = px(v.x, v.y), i = ix(Math.max(0, Math.min(7, Math.round(v.x))), Math.max(0, Math.min(7, Math.round(v.y)))), wet = V.T[i] === WATER && !v.leap, boat = u.type === 'boat', afloat = wet && u.type === 'buoy', sunk = wet && !u.fly && !boat && !afloat, art = boat && u.dx < 0 ? 'boat2' : u.type;
   const Y = py(v.x, v.y) + (wet ? 7 * k : 0) + 6 * k, big = A.WIDE[u.type] || 1, s = k * SPR;
   // a flyer over water hovers: it drifts up and down, easing in and out as it crosses the shoreline, and its shadow tightens as it rises
   v.hov = (v.hov || 0) + ((wet && u.fly && !v.clip && !B.calm ? 1 : 0) - (v.hov || 0)) * .1;
   const rise = v.hov * (5 + Math.sin(now * 2.8 + v.ph) * 5) * k, small = 1 - rise / k * .02;
-  c.globalAlpha = .3 * v.a; A.dot(c, X, Y - 2 * k, 23 * s * big * small, '#04141a', 10 * s * big * small); c.globalAlpha = 1;
+  // a buoy afloat sits on its own drawn waves, so it casts no shadow
+  if (!afloat) { c.globalAlpha = .3 * v.a; A.dot(c, X, Y - 2 * k, 23 * s * big * small, '#04141a', 10 * s * big * small); c.globalAlpha = 1; }
   const bob = 0, lift = u.fly ? 8 * s : 0;  // standing units hold still; idle animations come later
   const can = u.side === 'w' && live && !u.moved;
   const o = { flip: v.face < 0, sx: v.sx * (1 - bob * .012), sy: v.sy * (1 + bob * .02), rot: v.rot, alpha: v.a, sup: u.sup, frame: u.type === 'kite' && (wet || v.leap) ? 2 : A.idle ? A.idle(u.type, now, v.ph) : 0 };   // Kite glides, feet up, over water
   let y = Y - v.z - lift - rise;
-  if ((boat || (wet && u.type === 'buoy')) && !B.calm) { y += Math.sin(now * 1.7) * 2 * k; o.rot += Math.sin(now * 1.3) * .025; }   // it rides the swell
+  if ((boat || afloat) && !B.calm) { y += Math.sin(now * 1.7) * 2 * k; o.rot += Math.sin(now * 1.3) * .025; }   // it rides the swell
   if (sunk) { y += 24 * k; o.clip = -24 * k; }
   if (v.clip) o.clip = v.z;       // sinking or burrowing up
   if (u.side === 'o') o.flip = false;
