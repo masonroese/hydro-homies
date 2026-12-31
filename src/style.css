@@ -156,7 +156,7 @@ p{margin:0}
 .card{
   --w:136px;
   --cut:polygon(0 8px,9px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 9px),calc(100% - 10px) 100%,4px 100%,0 calc(100% - 4px));
-  --edge:#584e3e;--stamp:#5a5145;
+  --edge:#584e3e;--stamp:#5a5145;--frame-width:1.5px;
   position:relative;isolation:isolate;width:var(--w);height:calc(var(--w)*1.51);flex:none;
   display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;
   padding:calc(var(--w)*.057) calc(var(--w)*.061) calc(var(--w)*.049);
@@ -165,7 +165,7 @@ p{margin:0}
 }
 .card::before,.card::after{content:"";position:absolute;pointer-events:none;clip-path:var(--cut)}
 .card::before{inset:0;background:var(--edge);z-index:-2}
-.card::after{inset:1.5px;background:var(--enamel) var(--stock) center/230px;z-index:-1}
+.card::after{inset:var(--frame-width);background:var(--enamel) var(--stock) center/230px;z-index:-1}
 .card .art{height:calc(var(--w)*.485);border:1px solid #867757;background:#e9deca center/cover}
 .card .nm{font:700 1.21em/1.06 var(--head);margin:.26em 0 .16em;letter-spacing:-.022em;text-wrap:pretty;overflow-wrap:anywhere}
 .card .nm.long{font-size:1.04em}
@@ -180,6 +180,8 @@ p{margin:0}
   color:var(--fam);font:700 .76em/1.1 var(--body);text-transform:uppercase;letter-spacing:.09em;
 }
 .card .ty::before{content:"";width:.42em;height:.8em;background:currentColor;transform:skewX(-15deg)}
+.card:is(.r-u,.r-r,.r-boss) .ty{gap:.35em}
+.card .rank{margin-left:auto;color:var(--stamp);font-size:.92em;letter-spacing:.015em;white-space:nowrap}
 .card .co{
   position:absolute;top:calc(var(--w)*-.075);left:calc(var(--w)*-.075);
   width:calc(var(--w)*.22);height:calc(var(--w)*.22);border-width:1px;
@@ -187,27 +189,27 @@ p{margin:0}
 }
 .card .co.less{--rim:#a8b68b;--rim-light:#dbe0b5;--dial:#2c4c42}
 .card.up .nm{color:#346246}
-.card.r-u{--stamp:#396578}
-.card.r-r{--edge:#a27340;--stamp:#8d5d2c}
+.card:is(.r-u,.r-r,.r-boss,.ominous){
+  --frame-width:clamp(3px,calc(var(--w)*.031),5px);
+  --focus-edge:var(--edge);
+}
+.card.r-u{--edge:#3689ba;--stamp:#275d81}
+.card.r-r{--edge:#c99a32;--stamp:#775315}
 .card.r-e{--stamp:#775574}
-.card.r-boss{--edge:#8a2f2c;--stamp:#a3312c}
-.card.r-boss::after{inset:3px}
-.card.r-boss .art{border-color:#8a2f2c}
+.card.r-boss{--edge:#be473f;--stamp:#952f2b}
+.card.r-boss .art{border-color:var(--edge)}
 .card.ominous::after{background-color:#c9b9d6;background-blend-mode:multiply}
-.card.ominous{--edge:#3b2a45;--fam:#5f3a72;--stamp:#5f3a72}
+.card.ominous{--edge:#8a54a7;--fam:#5f3a72}
 .card.ominous .art{border-color:#3b2a45}.card.ominous .tx b{color:#6b2b63}
 .card.festers{filter:drop-shadow(0 0 14px #b46be0) drop-shadow(0 3px 1px #0b2328aa)}
-.card.r-u .ty::after,.card.r-r .ty::after,.card.r-e .ty::after,.card.r-boss .ty::after{
+.card.r-e .ty::after{
   content:"";margin-left:auto;width:.65em;height:.65em;color:var(--stamp);
-  background:currentColor;transform:rotate(45deg) scale(.78);
+  border:1px solid currentColor;transform:rotate(45deg) scale(.78);
 }
-.card.r-r .ty::after{margin-right:.7em;box-shadow:.58em -.58em currentColor}
-.card.r-boss .ty::after{margin-right:1.2em;box-shadow:.58em -.58em currentColor,1.16em -1.16em currentColor}
-.card.r-e .ty::after{background:transparent;border:1px solid currentColor}
 .a-force{--fam:#8c3e36}.a-storm{--fam:#765216}.a-ember{--fam:#a05028}.a-tide{--fam:#285c77}.a-scrap{--fam:#556053}
 .card.off{filter:saturate(.64) brightness(.86) drop-shadow(0 3px 1px #0b2328aa)}
-.card.sel::before,.card:focus-visible::before{background:var(--gold)}
-.card.sel::after{inset:3px}
+.card.sel::before,.card:focus-visible::before{background:var(--focus-edge,var(--gold))}
+.card.sel::after{inset:max(3px,var(--frame-width))}
 #hand{position:fixed;left:0;right:0;bottom:0;height:0;z-index:10;pointer-events:none}
 #hand .card{position:absolute;left:50%;bottom:-21px;margin-left:calc(var(--w)/-2);pointer-events:auto;transform:translate(var(--x),var(--y)) rotate(var(--r));transform-origin:50% 120%;transition:transform .16s cubic-bezier(.2,.8,.3,1),filter .15s;touch-action:none}
 #hand .card.sel{transform:translate(var(--x),-16px);z-index:39!important}
