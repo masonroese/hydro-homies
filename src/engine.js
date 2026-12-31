@@ -1,6 +1,6 @@
 // Hydro Homies: combat rules. No DOM in here, so it also runs headless (tools/sim.js).
 // Everything the player can see is deterministic: the forecast simply runs the
-// monsters' phase on a clone of the state.
+// monsters' phase on a clone of the state (leaving out what the wind and the boat will move).
 (function (G) {
 'use strict';
 const UT = G.UT = G.UT || {};
@@ -829,7 +829,7 @@ function doEnv(C) {
   const e = C.env;
   if (!e) return;
   if (e.k === 'lightning') for (const [x, y] of e.tiles) { ev(C, 'strike', { x, y }); hitTile(C, x, y, 3, 'env', null); }
-  if (e.k === 'gale') { ev(C, 'gale', { dx: e.dx, dy: e.dy }); pushAll(C, C.units.filter(u => !u.heavy), e.dx, e.dy, 1); }
+  if (e.k === 'gale' && !C.still) { ev(C, 'gale', { dx: e.dx, dy: e.dy }); pushAll(C, C.units.filter(u => !u.heavy), e.dx, e.dy, 1); }
   if (e.k === 'tide') {
     for (const [x, y] of e.tiles) {
       const i = ix(x, y);
@@ -887,7 +887,8 @@ function resolve(C) {
     if (u.intent) { ev(C, 'act', { id: u.id }); attack(C, u); u.intent = null; duck(C); }
     if (C.over) return;
   }
-  sail(C); duck(C);
+  if (!C.still) sail(C);
+  duck(C);
   if (C.over) return;
   C.stood = monsters(C).length + (C.under || []).length;   // one that is underground is still about
   for (const s of C.spawns.slice()) {
@@ -907,9 +908,11 @@ function resolve(C) {
   }
   duck(C); surface(C);
 }
-UT.forecast = C => {
+// What the blinking health shows: the board as it stands now. The wind and the boat move things later, and how that
+// turns out is a surprise. all: count them too, for the tests.
+UT.forecast = (C, all) => {
   const D = UT.clone(C);
-  D.sim = 1;
+  D.sim = 1; D.still = all ? 0 : 1;
   if (!D.over) resolve(D);
   return D;
 };

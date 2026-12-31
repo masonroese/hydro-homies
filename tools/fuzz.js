@@ -51,8 +51,8 @@ for (let k = 0; k < n; k++) {
       check(C, size);
     }
     if (C.over) break;
-    // the forecast must match what really happens
-    const F = UT.forecast(C), D = UT.clone(C); UT.endTurn(D);
+    // the full forecast must match what really happens
+    const F = UT.forecast(C, 1), D = UT.clone(C); UT.endTurn(D);
     const later = C.units.some(u => u.type === 'rod' || UT.a2(u, 'anchor')) || C.pw.valve || C.pw.bloodwater || C.pw.thunderhead || C.pw.subsidence || C.relics.includes('figurehead');   // these act after the forecast window
     if (D.beacon !== F.beacon && !later) fail(`forecast said ${F.beacon}, got ${D.beacon}`, C);
     C.log = k % 5 ? null : [];
