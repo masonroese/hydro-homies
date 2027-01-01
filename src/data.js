@@ -150,7 +150,7 @@ UT.E = {
   brood: { n: 'Broodmother', hp: 4, t: 2, mv: 2, atk: { k: 'egg', d: 1, max: 4 }, d: 'Lays an egg. It hatches next turn unless you break it.' },
   kelper: { n: 'Kelp Hurler', hp: 3, t: 1.25, mv: 2, atk: { k: 'lob', d: 1, max: 4, give: ['kelp', 2, 'discard'], s: 'kelp' }, giveSup: ['kelp', 2, 'draw'], d: 'Lobs kelp at one tile and puts 2 useless Kelp cards in your discard pile.',
     dsup: 'Lobs kelp at one tile and puts 2 useless Kelp cards in your draw pile.' },
-  worm: { n: 'Bristleworm', hp: 4, t: 1.75, mv: 4, leap: 1, heavy: 1, dives: 1, atk: { k: 'tee', d: 1 }, d: 'Tunnels under anything. Hits three tiles side by side. Any damage sends it underground and cancels its attack. It comes up somewhere else next turn, ready to strike.' },
+  worm: { n: 'Bristleworm', hp: 4, t: 1.75, mv: 4, leap: 1, heavy: 1, dives: 1, atk: { k: 'tee', d: 1 }, d: 'Burrows when damaged.' },
   // the ones that leave something behind. crack, stuck: what a diver they hit is left with. give: [card, how many, pile]. Their attacks show in purple.
   mantis: { n: 'Mantis Shrimp', hp: 3, t: 1.5, mv: 4, atk: { k: 'melee', d: 1, crack: 1 }, d: 'Punches the tile in front. A diver it hits gets Crack 1.', dsup: 'Punches the tile in front. A diver it hits gets Crack 2.' },
   hagfish: { n: 'Hagfish', hp: 3, t: 1.25, mv: 3, atk: { k: 'shot', d: 1, stuck: 1, s: 'slime' }, d: 'Spits slime in a line at the first thing in the way. A diver it hits is Stuck 1.' },
