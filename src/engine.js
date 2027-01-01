@@ -1530,7 +1530,8 @@ UT.newCombat = o => {
     const u = addUnit(C, t, spots[k] % N, (spots[k] / N) | 0);
     const v = (o.div || {})[t] || { xp: 0, picks: [] }, body = v.picks.filter(p => p === 'body').length;
     C.xp[t] = v.xp; u.a1 = v.picks[0] === 'skill' ? 1 : 0; u.a2 = v.picks[1] === 'skill' ? 1 : 0;
-    u.max += body; u.hp = u.max; u.move += body;
+    // the level 3 ability is strong, so it costs 1 health and 1 move (UT.LV3COST)
+    u.max = Math.max(1, u.max + body - u.a2); u.hp = u.max; u.move = Math.max(1, u.move + body - u.a2);
     if (a1(u, 'kite')) u.fly = 1;
     if (a2(u, 'bulkhead')) u.armor = 1;
     if (has(C, 'plates')) u.hp = ++u.max;

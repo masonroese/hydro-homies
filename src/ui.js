@@ -1107,7 +1107,7 @@ function crewSelect() {
     [`<h2>${c.n}</h2>`, `<p>${c.d} <b>${c.lv}.</b></p>`, `<div class="rl"><img src="${img('r', c.relic)}" alt=""><span><b>${RELICS[c.relic].n}.</b> ${kwIn(RELICS[c.relic].d)}</span></div>`,
       `<div class="dk">Starts with ${Object.keys(n).map(id => `${n[id]} ${CARDS[id].n}`).join(', ')}.</div>`].forEach((h, i) => slot(about, i + 1, c, el('', h)));
     c.w.forEach((w, i) => {
-      const W = UT.W[w], r = el('wr', `<span><b>${W.n}</b><i>${W.hp} health, moves ${W.mv}${W.amph ? `, ${kwIn('amphibious')}` : ''}</i><b class="l">Level 2: ${W.t}.</b> ${kwIn(W.d)}<br><b class="l">Level 3: ${W.t2}.</b> ${kwIn(W.d2)}</span>`);
+      const W = UT.W[w], r = el('wr', `<span><b>${W.n}</b><i>${W.hp} health, moves ${W.mv}${W.amph ? `, ${kwIn('amphibious')}` : ''}</i><b class="l">Level 2: ${W.t}.</b> ${kwIn(W.d)}<br><b class="l">Level 3: ${W.t2}.</b> ${kwIn(W.d2)} ${UT.LV3COST}</span>`);
       r.prepend(A.portrait(w, 70, 76, .68, -1)); slot(ws, i + 1, c, r);
     });
   }
@@ -1318,7 +1318,7 @@ function reward(at) {
   // a new level: more health and movement, or the ability that goes with it
   const ups = rw.ups || [], up = ups.some(o => !o.got);
   for (const o of ups) {
-    const W = UT.W[o.w], [t, d] = o.lv === 2 ? [W.t, W.d] : [W.t2, W.d2], body = ['Toughen up', '+1 health and +1 move.'];
+    const W = UT.W[o.w], [t, d] = o.lv === 2 ? [W.t, W.d] : [W.t2, `${W.d2} ${UT.LV3COST}`], body = ['Toughen up', '+1 health and +1 move.'];
     row('', `${W.n} is level ${o.lv}`, o.got ? (o.got === 'body' ? body[1] : `<b>${t}.</b> ${kwIn(d)}`) : 'Choose what they learn.', !o.got && (() => {
       const g = el('row');
       for (const [p, n, x] of [['body', ...body], ['skill', t, d]]) { const b = el('loot', `<div><b>${n}</b><span>${kwIn(x)}</span></div>`, 'button'); b.prepend(p === 'body' ? A.portrait(o.w, 52, 52, .5, 1) : el('', `<img src="${img('m', 'energy')}" alt="">`).firstChild); b.onclick = () => { UT.levelUp(R, o.w, o.lv, p); o.got = p; took('power'); }; g.append(b); }

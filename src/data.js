@@ -29,7 +29,8 @@ UT.KEYALIAS = { omens: 'omen', buoys: 'buoy', pushes: 'push', pushed: 'push', co
 
 // ---------- divers
 // Everyone starts at level 1 with no ability. At level 2 a diver takes either +1 health and +1 move or the first ability (t, d);
-// at level 3, the same again or the second (t2, d2). amph is a trait, not an ability: those divers always have it.
+// at level 3, the same again or the second (t2, d2), which costs them 1 of each. amph is a trait, not an ability: those divers always have it.
+UT.LV3COST = '-1 health, -1 move.';   // what the second ability takes in return (applied in UT.newCombat)
 UT.XP = [0, 50, 150];   // the total needed for each level
 UT.W = {
   bosun: { n: 'Bosun', hp: 3, mv: 3, t: 'Heavy Hands', d: 'Monsters take +1 from collisions caused by cards Bosun plays.',

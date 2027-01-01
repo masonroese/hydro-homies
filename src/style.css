@@ -375,6 +375,7 @@ button.loot:disabled{opacity:.45;cursor:default;background:var(--panel)}
 .crewc .tag.can{background:var(--gold);color:var(--ink)}
 .crewc .tag img{width:20px;height:20px}
 .crewflow{display:grid;grid-template-columns:1fr 1.12fr;gap:min(14px,1.8vh) 11px;width:100%}.crewflow .crews{grid-column:1/-1}
+@media(min-width:1000px) and (min-height:780px){.crewflow{grid-template-columns:1fr 1.6fr}}   /* room for the divers' text, so it all stays on one page */
 .crewbox{width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--brass);border-radius:3px;padding:10px 18px;font-size:calc(15px*var(--fs));line-height:1.33;color:var(--foam)}
 .crewbox b{color:var(--enamel);font-weight:700}
 .about{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;align-content:start}
