@@ -129,6 +129,9 @@ function hurt(C, u, n, src, by) {
   if (u.side === 'w') C.st.wardHurt += n;
   if (u.side === 'e' && src === 'enemy') C.st.ff++;
   ev(C, 'hit', { x: u.x, y: u.y, id: u.id, n, src });
+  // what a monster's attack leaves behind, if the hit got through
+  const it = src === 'enemy' && by && by !== u && by.intent;
+  if (it && u.hp > 0 && u.side !== 'o') { if (it.crack) crack(C, u, it.crack); if (it.stuck) stick(C, u, it.stuck); }
   if (u.hp <= 0) die(C, u, src);
   else if ((UT.E[u.type] || {}).dives) { u.dive = 1; u.intent = null; }   // it goes under once this card or attack is over (see duck)
   return n;
@@ -337,7 +340,9 @@ function stun(C, u) {
 }
 // u.crack: how many turns it stays Cracked, this one included. More Crack adds to it; endTurn counts it down.
 function crack(C, u, n) { if (u && !u.dead) { u.crack = (u.crack || 0) + (n || 1); ev(C, 'crack', { x: u.x, y: u.y, id: u.id, n: u.crack }); } }
-Object.assign(UT, { burnUnit, ignite, shieldUnit, shieldHouse, shieldTile, stun, crack });
+// u.stuck: how many turns it can't walk. A diver's counts down with Crack, in endTurn; a monster's when it would have moved (plan).
+function stick(C, u, n) { if (u && !u.dead) { u.stuck = (u.stuck || 0) + (n || 1); ev(C, 'stuck', { x: u.x, y: u.y, id: u.id, n: u.stuck }); } }
+Object.assign(UT, { burnUnit, ignite, shieldUnit, shieldHouse, shieldTile, stun, crack, stick });
 
 // ---------- movement
 // Amphibious units (amph in data.js, divers or monsters) are never swept away and can attack from deep water.
@@ -452,7 +457,7 @@ function reach(C, u, mv) {
 }
 UT.reach = reach;
 UT.path = (r, i) => { const p = []; while (i !== -1 && i !== undefined) { p.unshift([i % N, (i / N) | 0]); i = r.prev.get(i); } return p; };
-UT.moveOf = (C, u) => Math.max(1, u.move + (C.pw.legs || 0) + (has(C, 'sprung') ? 1 : 0) + (has(C, 'fins') && C.T[ix(u.x, u.y)] === WATER ? 2 : 0) - (has(C, 'compass') ? 1 : 0) - C.hand.reduce((n, c) => n + (UT.CARDS[c.id].slow || 0), 0));
+UT.moveOf = (C, u) => u.stuck ? 0 : Math.max(1, u.move + (C.pw.legs || 0) + (has(C, 'sprung') ? 1 : 0) + (has(C, 'fins') && C.T[ix(u.x, u.y)] === WATER ? 2 : 0) - (has(C, 'compass') ? 1 : 0) - C.hand.reduce((n, c) => n + (UT.CARDS[c.id].slow || 0), 0));
 // In and Out: compares which divers were in water (inSea) before a walk, card or bottle with now.
 const inSea = C => wardens(C).filter(u => C.T[ix(u.x, u.y)] === WATER).map(u => u.id);
 function tideline(C, was) {
@@ -597,7 +602,7 @@ function attack(C, u) {
   if (!ts.length) return;
   if (it.k === 'shot') ev(C, 'proj', { x: u.x, y: u.y, tx: ts[0][0], ty: ts[0][1], s: it.s || 'spit' });
   else if (it.k === 'lob') ev(C, 'lob', { x: u.x, y: u.y, tx: ts[0][0], ty: ts[0][1], s: it.s || 'spine' });
-  else if (it.k === 'beam' || it.k === 'cross') ev(C, 'beam', { x: u.x, y: u.y, tiles: ts });
+  else if (it.k === 'beam' || it.k === 'cross') ev(C, 'beam', { x: u.x, y: u.y, tiles: ts, s: it.s });
   else if (it.k === 'marks' || it.k === 'drag') ev(C, 'slam', { id: u.id, tiles: ts });
   else if (it.k === 'toll') ev(C, 'toll', { id: u.id, tiles: ts });
   else if (it.k === 'burst' || it.k === 'burst8') ev(C, 'sting', { id: u.id, tiles: ts });
@@ -612,7 +617,7 @@ function attack(C, u) {
       push(C, q, dx, dy, it.push);
     }
   });
-  if (it.kelp && !C.sim) foist(C, 'kelp', u.sup ? 'draw' : 'discard', ts[0][0], ts[0][1], it.kelp);
+  if (it.give && !C.sim) { const [id, n, pile] = it.give; foist(C, id, pile, ts[0][0], ts[0][1], n); }
 }
 // The enemy adds a card to your 'draw' pile (somewhere random), 'discard' pile or 'hand', for this battle. x, y: the tile it comes from.
 function foist(C, id, pile, x, y, n) {
@@ -623,6 +628,36 @@ function foist(C, id, pile, x, y, n) {
   ev(C, 'foist', { id, pile, x, y, n });
 }
 UT.attack = attack;
+// Every tile a monster's attack line crosses or covers.
+UT.aimLine = (C, u) => {
+  const it = u.intent, ts = tilesOf(C, u, it), out = ts.slice();
+  if ((it.dx || it.dy) && ts.length) { const [a, b] = ts[0], n = Math.abs(a - u.x) + Math.abs(b - u.y); for (let i = 1; i < n; i++) out.push([u.x + it.dx * i, u.y + it.dy * i]); }
+  return out;
+};
+// What a monster's next attack leaves behind besides damage: 'card', 'status' or ''. A status only takes on a diver, so an attack
+// that is about to land on anything else doesn't count; one aimed at empty ground does, as a warning.
+UT.ill = (C, u) => {
+  const it = u.intent;
+  if (!it) return '';
+  if (it.give) return 'card';
+  if (!it.crack && !it.stuck) return '';
+  const ts = tilesOf(C, u, it);
+  return ts.some(([x, y]) => (at(C, x, y) || {}).side === 'w') || !ts.some(([x, y]) => blocked(C, x, y)) ? 'status' : '';
+};
+// Monsters that watch what you play. nags: each Skill puts that card in your draw pile. rages: each Skill or Power makes it hit
+// 1 harder for good. Cards the monsters gave you don't count, so getting rid of one is safe.
+function watched(C, d) {
+  if (C.over || d.r === 'x' || (d.ty !== 'S' && d.ty !== 'P')) return;
+  for (const m of monsters(C).sort((a, b) => a.n - b.n)) {
+    const e = UT.E[m.type];
+    if (e.nags && d.ty === 'S') foist(C, e.nags, 'draw', m.x, m.y, 1);
+    if (e.rages) {
+      m.rage = (m.rage || 0) + 1;
+      if (m.intent && m.intent.d) m.intent = Object.assign({}, m.intent, { d: m.intent.d + 1 });
+      ev(C, 'rage', { x: m.x, y: m.y, id: m.id, n: m.rage });
+    }
+  }
+}
 // The Dredger's ultimate: nothing in the line survives, Bubbled or not, and the line itself becomes sea.
 function trench(C, u, ts) {
   ev(C, 'trench', { id: u.id, tiles: ts });
@@ -655,7 +690,7 @@ function addUnit(C, type, x, y, extra) {
   const side = UT.E[type] ? 'e' : UT.W[type] ? 'w' : 'o';
   const u = Object.assign({
     id: C.nid++, type, side, x, y, hp: d.hp, max: d.hp, move: d.mv || 0,
-    shield: 0, burn: 0, stun: 0, crack: 0, moved: 0, armor: d.armor || 0,
+    shield: 0, burn: 0, stun: 0, crack: 0, stuck: 0, moved: 0, armor: d.armor || 0,
     fly: d.fly ? 1 : 0, leap: d.leap ? 1 : 0, heavy: d.heavy ? 1 : 0, boom: d.boom || 0, boss: d.boss ? 1 : 0,
     intent: null
   }, extra);
@@ -710,7 +745,7 @@ function scoreAttack(C, u, it, x, y, claim) {
     if (q && q !== u) {
       // the boat draws more fire than anything else, until somebody already has it covered. A pull can't move it, so it has to be close.
       if (q.type === 'boat') s += it.k === 'pull' && Math.abs(a - x) + Math.abs(b - y) > 1 ? 0 : (claim[i] || 0) > (q.shield ? it.d : 0) ? 2 : 12 - (q.shield ? 3 : 0);
-      else if (q.side === 'w') s += 8 + (q.hp <= it.d ? 1 : 0) - (q.shield ? 3 : 0);
+      else if (q.side === 'w') s += 8 + (q.hp <= it.d ? 1 : 0) - (q.shield ? 3 : 0) + (it.crack || it.stuck ? 3 : 0);   // no use on a house
       else if (q.side === 'e') s -= 8;
       // a buoy is as good as a house, until somebody already has it covered
       else s += q.type === 'buoy' && q.hp > (claim[i] || 0) ? 6 - (q.shield ? 2 : 0) : 1;
@@ -735,7 +770,8 @@ function plan(C, u) {
   const d = UT.E[u.type];
   u.intent = null;
   if (!d.atk && !d.atks && !d.plan) return;
-  const r = reach(C, u, u.move), claim = claimed(C), env = envTiles(C);
+  const r = reach(C, u, u.stuck ? 0 : u.move), claim = claimed(C), env = envTiles(C);
+  if (u.stuck) u.stuck--;
   const spots = [[u.x, u.y]];
   if (!u.sly) for (const i of r.keys()) spots.push([i % N, (i / N) | 0]);   // fresh from underground it strikes from where it came up
   const ts = templates(C, u), boat = C.units.find(q => q.type === 'boat');
@@ -778,7 +814,9 @@ function plan(C, u) {
     if (u.dead || !enter(C, u)) return;
   }
   u.intent = Object.assign({}, it);
-  if (u.intent.d) u.intent.d += (C.mean || 0) + (u.sup ? 1 : 0);
+  if (u.intent.d) u.intent.d += (C.mean || 0) + (u.sup ? 1 : 0) + (u.rage || 0);
+  if (u.sup && u.intent.crack) u.intent.crack++;
+  if (u.sup && d.giveSup) u.intent.give = d.giveSup;
   ev(C, 'intent', { id: u.id });
 }
 UT.plan = plan; UT.claimed = claimed;
@@ -950,11 +988,12 @@ UT.endTurn = C => {
   if (C.over) return;
   C.st.took = 0;
   C.fl.long = C.fl.theirs = 1;   // Longshoremen and the Ship's Manifest only watch your own turn
-  const left = C.energy, all = () => C.units.concat(C.under || []), cracked = new Set(all().filter(u => u.crack).map(u => u.id));
+  const left = C.energy, all = () => C.units.concat(C.under || []), cracked = new Set(all().filter(u => u.crack).map(u => u.id)), held = new Set(wardens(C).filter(u => u.stuck).map(u => u.id));
   ev(C, 'enemyphase', {});
   resolve(C);
   if (C.over) return;
   for (const u of all()) if (cracked.has(u.id) && u.crack) u.crack--;   // whatever was first Cracked just now keeps it for your next turn
+  for (const u of wardens(C)) if (held.has(u.id) && u.stuck) u.stuck--;
   for (let i = 0; i < 64; i++) if (C.F[i]) C.F[i]--;
   if (!C.boss && C.turn >= C.limit) { C.over = 'win'; C.held = 1; return; }
   C.turn++;
@@ -1102,9 +1141,9 @@ UT.shown = (C, c, u) => {
     if (u && a2(u, 'shade') && UT.tgOf(c).k === 'melee') n += 2;
     const two = u && a2(u, 'harpooner') && !C.fl.shot ? 2 : 1;
     // a 0 is an upgrade the plain card lacks, not a hit, unless the card counts up from it
-    for (const i of d.dmg || []) if (v[i] || d.counts) v[i] = (v[i] + n) * two;
-    for (const i of d.shk || []) v[i] = (v[i] + H.spark(C, u) + n) * two;
-    if (d.tally) { const k = d.tally(C, base); v.now = k && (k + n) * two; }   // what it would deal right now
+    for (const i of d.dmg || []) if (v[i] || d.counts) v[i] = Math.max(0, v[i] + n) * two;
+    for (const i of d.shk || []) v[i] = Math.max(0, v[i] + H.spark(C, u) + n) * two;
+    if (d.tally) { const k = d.tally(C, base); v.now = k && Math.max(0, k + n) * two; }   // what it would deal right now
   }
   hit(d.rod, C.pw.tempest || 0);
   hit(d.keg, (C.pw.bigger || 0) + (up2(C, 'sapper') ? 2 : 0));
@@ -1258,6 +1297,7 @@ UT.play = (C, uid, userId, t) => {
   else if (echo || again || K.back) { C.discard.push(c); ev(C, 'echo', { card: c }); C.discard.pop(); C.hand.push(c); }
   else if (UT.exhausts(c)) C.exhaust.push(c);
   else C.discard.push(c);
+  watched(C, d);
   tideline(C, sea);
   C.actor = null;
   duck(C);
@@ -1284,7 +1324,7 @@ const nearSea = (C, x, y) => [[0, 0], ...DIRS].some(([a, b]) => on(x + a, y + b)
 const H = UT.H = {
   // What an Attack deals on top of its number whatever it hits. Also what the cards in hand show (UT.shown).
   own(C, u, card, wet, bubble, hot) {
-    let n = (C.fl.loud || 0) + (C.fl.sheet || 0);
+    let n = (C.fl.loud || 0) + (C.fl.sheet || 0) - C.hand.reduce((k, c) => k + (UT.CARDS[c.id].blind || 0), 0);
     if (has(C, 'whet') && !C.fl.atk) n++;
     if (up2(C, 'bugler') && !C.fl.atk) n += 2;
     if (card && UT.isLob(card)) n += (u && a1(u, 'mortar') ? 1 : 0) + (C.pw.walkfire || 0) * (C.fl.lobs || 0);
@@ -1306,6 +1346,7 @@ const H = UT.H = {
       if (a2(u, 'sluice') && q && nearSea(C, x, y)) n += 2;
       if (a1(u, 'stoker') && q && q.burn) n++;
       if (has(C, 'whirl') && q && q.side === 'e' && nearSea(C, x, y)) n++;
+      n = Math.max(0, n);
       if (K.twice) n *= 2;
     }
     const r = hitTile(C, x, y, n, src || 'atk', null, { house: false });

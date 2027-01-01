@@ -214,7 +214,7 @@ const ANIM = {
       if (e.s === 'line') { A.line(c, [[x, y - h], [a, b]], INK, 5 * k); A.line(c, [[x, y - h], [a, b]], '#e8d5a0', 2.4 * k); A.dot(c, a, b, 5 * k, '#dfe7e2'); }
       else if (e.s === 'gust') fxProps(p => { c.save(); c.translate(a, b); c.scale(k, k); p.wind(0, 0, 14, X < x); c.restore(); });
       else if (e.s === 'flare' || e.s === 'spark') { A.glow(c, a, b, 26 * k, e.s === 'flare' ? 'rgba(255,150,50,.9)' : 'rgba(255,240,120,.9)'); A.dot(c, a, b, 5.4 * k, '#fffbe0'); }
-      else { const col = e.s === 'ball' ? '#4b5a60' : '#a8e6c0'; A.dot(c, a, b, 7 * k, INK); A.dot(c, a, b, 5 * k, col); A.dot(c, a - 1.6 * k, b - 1.8 * k, 1.6 * k, '#fff'); }
+      else { const col = e.s === 'ball' ? '#4b5a60' : e.s === 'slime' ? '#9be36b' : '#a8e6c0'; A.dot(c, a, b, 7 * k, INK); A.dot(c, a, b, 5 * k, col); A.dot(c, a - 1.6 * k, b - 1.8 * k, 1.6 * k, '#fff'); }
     };
     await tween(60 + 34 * d, t => { T = t; }); f.m = 0;
   },
@@ -230,7 +230,26 @@ const ANIM = {
     fx(420, t => { for (const [a, b] of seg) arc(a, b, t); });
     await wait(220);
   },
-  async beam(e) { snd('shock'); bang(3, .1, '#eaffb0'); const [x, y] = at(e.x, e.y); fx(280, t => { c.globalAlpha = 1 - t; for (const [a, b] of e.tiles) { const [p, q] = at(a, b); A.glow(c, p, q - 10 * k, 40 * k, 'rgba(220,255,120,.8)'); fxProps(z => { c.save(); c.translate(p, q); c.scale(k, k); z.zap(0, 4, 40); c.restore(); }); } c.globalAlpha = 1; }); await wait(190); },
+  async stuck(e) { const [x, y] = at(e.x, e.y); snd('splash'); float(x, y - 62 * k, 'Stuck ' + e.n, '#b8f08c'); add(x, y - 8 * k, 12, { c: ['#9be36b', '#5fae3c', '#d6ffb0'], v: 120, flat: .5 }); await wait(120); },
+  async rage(e) {
+    const v = V.units.get(e.id), [x, y] = at(e.x, e.y); snd('power'); float(x, y - 78 * k, '+1 damage', '#ff9a8a'); fx(420, t => ringFx(x, y, 16 + t * 52, '#ff7a5c', 1 - t));
+    if (v) { v.s = Object.assign({}, v.s, { rage: e.n }); await tween(260, t => { const p = Math.sin(t * Math.PI); v.sx = 1 + p * .16; v.sy = 1 + p * .12; }); v.sx = v.sy = 1; }
+  },
+  async beam(e) {
+    // ink and weed fly out along the line; everything else is a jolt
+    if (e.s === 'ink' || e.s === 'weed') {
+      const ink = e.s === 'ink', [x, y] = at(e.x, e.y), [X, Y] = at(...e.tiles[e.tiles.length - 1]), h = 22 * k, L = Math.hypot(X - x, Y - y) || 1; snd(ink ? 'splash' : 'whoosh');
+      const f = fx(1e9, () => {}); let T = 0;
+      f.draw = () => {
+        const p = ink ? T : Math.sin(T * Math.PI), a = x + (X - x) * p, b = y - h + (Y - y + h * .7) * p;
+        if (ink) for (let i = 0; i < 7; i++) { const q = Math.max(0, p - i * .07), w = Math.sin(i * 2.4) * 7 * k; A.dot(c, x + (X - x) * q, y - h + (Y - y + h * .7) * q + w, (9 - i) * k, i % 2 ? '#5a2f8c' : '#24143d'); }
+        else for (const [w, col] of [[13, INK], [8, '#3f8f4a'], [2.5, '#9fdc7a']]) A.line(c, [[x, y - h], [(x + a) / 2, (y - h + b) / 2 - 30 * k * (L / 100 / k > 1 ? 1 : .6), a, b]], col, w * k);
+      };
+      await tween(ink ? 260 : 340, t => { T = t; }); f.m = 0; bang(3);
+      for (const t of e.tiles) { const [p, q] = at(t[0], t[1]); add(p, q, 9, { c: ink ? ['#24143d', '#5a2f8c', '#9a6ad0'] : ['#3f8f4a', '#9fdc7a'], v: 150, flat: .6 }); }
+      return;
+    }
+    snd('shock'); bang(3, .1, '#eaffb0'); const [x, y] = at(e.x, e.y); fx(280, t => { c.globalAlpha = 1 - t; for (const [a, b] of e.tiles) { const [p, q] = at(a, b); A.glow(c, p, q - 10 * k, 40 * k, 'rgba(220,255,120,.8)'); fxProps(z => { c.save(); c.translate(p, q); c.scale(k, k); z.zap(0, 4, 40); c.restore(); }); } c.globalAlpha = 1; }); await wait(190); },
   async strike(e) { const [x, y] = at(e.x, e.y); snd('strike'); bang(8, .4, '#eaf6ff'); fx(300, t => { const pts = [[x + 30 * k, -20]]; for (let i = 1; i < 7; i++) pts.push([x + 30 * k * (1 - i / 7) + Math.sin(i * 9.1 + x) * 16 * k, -20 + (y + 20) * i / 7]); pts.push([x, y]); c.globalAlpha = 1 - t; fxProps(z => z.bolt(pts, 7 * k)); A.glow(c, x, y, 80 * k, 'rgba(220,240,255,.9)'); c.globalAlpha = 1; }); add(x, y, 12, { c: ['#fffbe0', '#bfe8ee'], v: 200 }); await wait(210); },
   async boom(e) { const [x, y] = at(e.x, e.y); snd('boom'); bang(9, .16, '#ffd35a'); const r = 30 + e.n * 8; fx(300, t => { c.globalAlpha = 1 - t * t; fxProps(p => p.boom(x, y - 14 * k, r * (.5 + ease(t) * .9) * k)); c.globalAlpha = 1; }); add(x, y - 10 * k, 18, { c: ['#ff8a2a', '#ffd35a', '#4b4038'], v: 260 }); await wait(170); },
   async slam(e) { snd('boom'); bang(9); for (const [a, b] of e.tiles) { const [x, y] = at(a, b); add(x, y, 8, { c: ['#cfe9df', '#8fd6d8'], v: 180, up: 1 }); fx(300, t => ringFx(x, y, 8 + t * 46, '#ff8a6a', 1 - t)); } await wait(180); },
@@ -524,15 +543,15 @@ function arrowTo(x1, y1, x2, y2, col, w, dash, arc) {
   c.beginPath(); c.moveTo(x2, y2); c.lineTo(ex + Math.sin(a) * h * .8, ey - Math.cos(a) * h * .8); c.lineTo(ex - Math.sin(a) * h * .8, ey + Math.cos(a) * h * .8); c.closePath(); c.strokeStyle = INK; c.lineWidth = 3 * k; c.stroke(); c.fillStyle = col; c.fill();
 }
 // Inked harpoon points for enemy intents. The barbs follow the tangent at impact.
-function intentTrail(x1, y1, x2, y2, kind, focus, lift = 0) {
+function intentTrail(x1, y1, x2, y2, kind, focus, lift = 0, ill) {
   const distance = Math.hypot(x2 - x1, y2 - y1);
   if (!distance) return;
   const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - lift;
   const angle = Math.atan2(y2 - my, x2 - mx);
   const head = Math.min((focus ? 16 : 13) * k, distance * .47);
   const wide = (focus ? 5.1 : kind === 'beam' ? 4.6 : 3.7) * k;
-  const color = kind === 'egg' ? '#ecc46a' : kind === 'ward' ? '#76bdc6' : focus ? '#ffaf87' : '#f37358';
-  const edge = kind === 'egg' ? '#fff0b7' : kind === 'ward' ? '#d8f7f1' : '#ffe1b6';
+  const color = ill ? focus ? '#dcb0ff' : '#ae62f0' : kind === 'egg' ? '#ecc46a' : kind === 'ward' ? '#76bdc6' : focus ? '#ffaf87' : '#f37358';
+  const edge = ill ? '#f1ddff' : kind === 'egg' ? '#fff0b7' : kind === 'ward' ? '#d8f7f1' : '#ffe1b6';
   const shaft = new Path2D();
   shaft.moveTo(x1, y1);
   shaft.quadraticCurveTo(mx, my, x2 - Math.cos(angle) * head * .66, y2 - Math.sin(angle) * head * .66);
@@ -617,11 +636,12 @@ function draw() {
   if (live && U.place) for (const [x, y] of U.place.spots) tileFill(x, y, 'rgba(190,235,255,.42)', 'rgba(235,250,255,.75)', .84, 1.8);
   // what the monsters will hit
   if (C) {
-    if (st) for (const u of UT.monsters(st)) {
+    // purple where the attack leaves a status or a card behind (UT.ill), over the red ones
+    if (st) for (const [u, ill] of UT.monsters(st).map(u => [u, UT.ill(st, u)]).sort((a, b) => !!a[1] - !!b[1])) {
       const seen = live ? 1 : aimAlpha(u.id);
       if (!u.intent || u.stun || !seen) continue;
       const foc = live && U.focus === u.id, dim = live && U.focus && !foc;
-      for (const [x, y] of UT.tilesOf(st, u, u.intent)) if (u.intent.d) { c.globalAlpha = dim ? .35 : seen; if (u.intent.ult) tileFill(x, y, `rgba(120,10,40,${.46 + Math.sin(now * 5) * .12})`, '#ffd35a', .92, 3.4); else tileFill(x, y, foc ? 'rgba(232,60,40,.55)' : 'rgba(232,60,40,.28)', foc ? '#fff' : '#f0543c', .9, foc ? 3.4 : 2.4); hatch(x, y, 'rgba(232,60,40,.34)'); c.globalAlpha = 1; }
+      for (const [x, y] of UT.tilesOf(st, u, u.intent)) if (u.intent.d) { c.globalAlpha = dim ? .35 : seen; if (u.intent.ult) tileFill(x, y, `rgba(120,10,40,${.46 + Math.sin(now * 5) * .12})`, '#ffd35a', .92, 3.4); else tileFill(x, y, ill ? foc ? 'rgba(150,60,225,.6)' : 'rgba(150,60,225,.36)' : foc ? 'rgba(232,60,40,.55)' : 'rgba(232,60,40,.28)', foc ? '#fff' : ill ? '#c07aff' : '#f0543c', .9, foc ? 3.4 : 2.4); hatch(x, y, ill ? 'rgba(150,60,225,.42)' : 'rgba(232,60,40,.34)'); c.globalAlpha = 1; }
     }
   }
   if (live && U.targets) {
@@ -817,14 +837,20 @@ function orderBadge(cx, cy, n) {
 }
 // Half the width of a unit's health bar, for placing badges beside it.
 const barHalf = n => n > 8 ? 37 * k : (n * 10.2 - 1.8) * k / 2;
-// Cracked: a yellow badge with dark cracks, just right of the health bar (cx, cy is its centre), and the turns it has left.
-function crackBadge(cx, cy, n) {
-  label(cx + (n > 9 ? 17.5 : 13.5) * k, cy + k, String(n), 14 * k, '#ffd35a');
+// The badges just right of the health bar (cx, cy is the centre of one): Cracked, Stuck, and how much harder a Bull Shark hits, each with its number.
+const BADGE = {
+  crack: ['#ffd35a', [[[0, 0], [1.5, -2.5], [.5, -4.5]], [[0, 0], [-3, -1.5], [-4.5, -3.5]], [[0, 0], [3.5, 1.5]], [[0, 0], [-1.5, 3], [-3.5, 4]], [[0, 0], [1.5, 4.5]]]],
+  stuck: ['#9be36b', [[[-4.2, -2.6], [4.2, -2.6]], [[-2.6, -2.6], [-2.6, 2]], [[.4, -2.6], [.4, 4.2]], [[3, -2.6], [3, .8]]]],
+  rage: ['#ff7a5c', [[[0, 4.2], [0, -4]], [[-3.2, -.6], [0, -4.2], [3.2, -.6]]]]
+};
+function badge(kind, cx, cy, n) {
+  const [col, lines] = BADGE[kind];
+  label(cx + (n > 9 ? 17.5 : 13.5) * k, cy + k, String(n), 14 * k, col);
   c.save(); c.translate(cx, cy); c.scale(k, k);
   c.beginPath(); c.arc(0, 0, 8, 0, Math.PI * 2); c.fillStyle = INK; c.fill();
-  c.beginPath(); c.arc(0, 0, 6.2, 0, Math.PI * 2); c.fillStyle = '#ffd35a'; c.fill();
+  c.beginPath(); c.arc(0, 0, 6.2, 0, Math.PI * 2); c.fillStyle = col; c.fill();
   c.strokeStyle = INK; c.lineWidth = 1.5; c.lineCap = 'round'; c.lineJoin = 'round';
-  for (const l of [[[0, 0], [1.5, -2.5], [.5, -4.5]], [[0, 0], [-3, -1.5], [-4.5, -3.5]], [[0, 0], [3.5, 1.5]], [[0, 0], [-1.5, 3], [-3.5, 4]], [[0, 0], [1.5, 4.5]]]) { c.beginPath(); c.moveTo(l[0][0], l[0][1]); for (const [a, b] of l.slice(1)) c.lineTo(a, b); c.stroke(); }
+  for (const l of lines) { c.beginPath(); c.moveTo(l[0][0], l[0][1]); for (const [a, b] of l.slice(1)) c.lineTo(a, b); c.stroke(); }
   c.restore();
 }
 // Health bars and their badges are drawn on a small side canvas, then laid down in one go slightly see-through, so the board
@@ -833,7 +859,7 @@ let barCv = null;
 function faded(draw, v, X, Y, F, can) {
   const U = B.ui, u = v.s;
   if (U.focus === u.id || (U.hover && U.hover[0] === u.x && U.hover[1] === u.y)) return draw(v, X, Y, F, can);
-  const w = 160 * k, up = 46 * Math.max(.8, k), h = up + 10 * k, m = c;
+  const w = 210 * k, up = 46 * Math.max(.8, k), h = up + 10 * k, m = c;
   barCv = barCv || document.createElement('canvas');
   const cw = Math.ceil(w * dpr), ch = Math.ceil(h * dpr), L = Math.round((X - w / 2) * dpr) / dpr, T = Math.round((Y - up) * dpr) / dpr;
   if (barCv.width !== cw || barCv.height !== ch) { barCv.width = cw; barCv.height = ch; }
@@ -858,7 +884,8 @@ function pips(v, X, Y, F, can) {
     for (let i = 0; i < n; i++) { c.fillStyle = i < end ? good : i < now1 ? (bl ? '#ffb347' : '#7a3a22') : i < u.hp ? (bl ? '#fff' : '#8a9aa0') : '#34474c'; c.fillRect(x0 + i * (w + g), Y - h, w, h); }
     if (u.armor) { c.save(); c.translate(x0 - 10 * k, Y - h / 2); c.scale(k, k); A.poly(c, [[-5, -6], [5, -6], [5, 1], [0, 7], [-5, 1]], '#c8d2d0', { s: 1, lw: 1.8 }); c.restore(); }
   }
-  if (u.crack) crackBadge(X + barHalf(n) + 11 * k, Y - 4.5 * k, u.crack);
+  let bx = X + barHalf(n) + 11 * k;
+  for (const b in BADGE) if (u[b]) { badge(b, bx, Y - 4.5 * k, u[b]); bx += (u[b] > 9 ? 35 : 28) * k; }
   if (turnNo.has(u.id)) {
     if (u.intent && !u.stun) orderBadge(X, Y - (n > 8 ? 13 : 11) * k - 11 * Math.max(.8, k), turnNo.get(u.id));
     else if (U.busy) turnNo.delete(u.id);   // it has had its go
@@ -880,15 +907,15 @@ function arrows(st, focus, live) {
     const foc = focus === u.id; if (focus && !foc) continue;
     c.globalAlpha = seen;
     const X = px(u.x, u.y), Y = py(u.x, u.y);
-    const ts = UT.tilesOf(st, u, it);
+    const ts = UT.tilesOf(st, u, it), ill = UT.ill(st, u);
     if ((it.dx || it.dy) && ts.length && !it.ult) {
       const [a, b] = it.k === 'beam' ? ts[ts.length - 1] : ts[0], TX = px(a, b), TY = py(a, b);
-      if (it.k === 'lob' || it.k === 'egg') intentTrail(X, Y - 24 * k, TX, TY - 3 * k, it.k, foc, 54 * k + Math.hypot(TX - X, TY - Y) * .21);
+      if (it.k === 'lob' || it.k === 'egg') intentTrail(X, Y - 24 * k, TX, TY - 3 * k, it.k, foc, 54 * k + Math.hypot(TX - X, TY - Y) * .21, ill);
       else {
         const L = Math.hypot(TX - X, TY - Y);
         if (!L) continue;
         const ux = (TX - X) / L, uy = (TY - Y) / L;
-        intentTrail(X + ux * 20 * k, Y + uy * 20 * k, TX - ux * 12 * k, TY - uy * 12 * k, it.k, foc);
+        intentTrail(X + ux * 20 * k, Y + uy * 20 * k, TX - ux * 12 * k, TY - uy * 12 * k, it.k, foc, 0, ill);
       }
     }
     if (it.k === 'ward' && foc) for (const q of UT.monsters(st)) if (q !== u) intentTrail(X, Y - 20 * k, px(q.x, q.y), py(q.x, q.y) - 20 * k, 'ward', false);
@@ -938,7 +965,7 @@ function overlays(U, C, base, F) {
       if (d && d.stun && !u.stun) { c.save(); c.translate(X, Y - 66 * k); c.scale(k, k); fxProps(q => q.stars(0, 0)); c.restore(); }
       if (d && d.shield && !u.shield) { c.save(); c.globalAlpha = .7; shieldAround(u.type, X, Y + 6 * k, k * SPR); c.restore(); }
       if (d && d.burn && !u.burn) { c.save(); c.translate(X - 14 * k, Y); c.scale(k, k); fxProps(q => q.flame(0, 0, .8)); c.restore(); }
-      if (d && d.crack > (u.crack || 0)) { c.save(); c.globalAlpha = .55 + Math.sin(now * 6) * .3; crackBadge(X + barHalf(u.max) + 11 * k, Y + 6 * k - v0lift(u) - 4.5 * k, d.crack); c.restore(); }
+      if (d && d.crack > (u.crack || 0)) { c.save(); c.globalAlpha = .55 + Math.sin(now * 6) * .3; badge('crack', X + barHalf(u.max) + 11 * k, Y + 6 * k - v0lift(u) - 4.5 * k, d.crack); c.restore(); }
     }
     for (const d of D.units) if (!C.units.some(q => q.id === d.id)) { c.globalAlpha = .62; A.draw(c, d.type, px(d.x, d.y), py(d.x, d.y) + 6 * k, k * SPR, dpr, { sup: d.sup }); c.globalAlpha = 1; }
     for (let i = 0; i < 64; i++) {

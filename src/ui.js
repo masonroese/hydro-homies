@@ -394,7 +394,7 @@ function crewbar() {
   UT.crewOf(R).w.forEach((t, i) => {
     const pl = C.placing, u = (pl || C.units).find(q => q.type === t), d = UT.W[t];
     const e = el('war' + (u && (pl ? i === dropFor : u.id === active) ? ' on' : '') + (u ? '' : ' dead'), '', 'button');
-    const inf = el('', `<b>${d.n}</b><div class="p">${u ? Array.from({ length: u.max }, (_, k) => `<i class="${k < u.hp ? '' : 'x'}"></i>`).join('') : ''}</div><small class="${u && !u.moved ? 'can' : ''}">${pl ? drops[i] ? 'Ready' : i === dropFor ? 'Choosing' : 'Waiting' : !u ? 'Down' : UT.sunk(C, u) ? 'In water' : u.moved ? 'Moved' : 'Can move'}</small>`);
+    const inf = el('', `<b>${d.n}</b><div class="p">${u ? Array.from({ length: u.max }, (_, k) => `<i class="${k < u.hp ? '' : 'x'}"></i>`).join('') : ''}</div><small class="${u && !u.moved && !u.stuck ? 'can' : ''}">${pl ? drops[i] ? 'Ready' : i === dropFor ? 'Choosing' : 'Waiting' : !u ? 'Down' : u.stuck ? 'Stuck' : UT.sunk(C, u) ? 'In water' : u.moved ? 'Moved' : 'Can move'}</small>`);
     faces[t] = faces[t] || A.portrait(t, 52, 54, .56, 1);
     e.append(faces[t], inf, el('lv', `<small>${xpBar(t) ? xpBar(t) + 'xp' : 'Max'}</small>Lv ${levelNow(t)}`, 'span'));
     e.onclick = () => { if (C.placing) return dropPick(i); if (u) { if (sel && curTg().k === 'self' && !isGlob()) return commit({ u, t: { x: u.x, y: u.y } }); pickWarden(u.id); } };
@@ -562,7 +562,15 @@ function hover(pt) {
       inspectAt(p);
     }
   } else inspect(null);
-  pushUI(); sidebar();
+  aimTip(pt); pushUI(); sidebar();
+}
+// Pointing at a purple attack (its line or a tile it covers) says what it is up to; the monster's own box says it too. Not while aiming a card.
+let aiming = false;
+function aimTip(pt) {
+  const t = B.ui.hover, l = pt && t && !sel && selBottle < 0 && !C.placing && !busy && $('#foe').hidden ? UT.monsters(C).filter(u => illText(u) && UT.aimLine(C, u).some(([x, y]) => x === t[0] && y === t[1])) : [];
+  if (!l.length) { if (aiming) { aiming = false; hideTip(); } return; }
+  const b = cv.getBoundingClientRect(), [x, y] = B.screen(t[0], t[1]);
+  aiming = true; showTip(l.map(u => `<div class="ill"><h4>${UT.nameOf(u)}</h4>${illText(u)}</div>`).join(''), { left: b.left + x - 30, width: 60, top: b.top + y - 74, bottom: b.top + y + 24 });
 }
 const cv = $('#cv');
 cv.addEventListener('pointermove', ev => { if (drag || ev.pointerType === 'touch') return; lastHover = [ev.clientX, ev.clientY]; if (C && R && R.scr.k === 'fight') hover(lastHover); });
@@ -647,7 +655,7 @@ async function endTurn() {
   if (fc && fc.over === 'lose' && !$('#bEnd').dataset.sure) { $('#bEnd').dataset.sure = 1; $('#bEnd').textContent = 'End the run?'; snd('no'); setTimeout(() => { delete $('#bEnd').dataset.sure; if (C && !busy) $('#bEnd').textContent = 'End turn'; }, 2600); return; }
   delete $('#bEnd').dataset.sure;
   sel = null; selBottle = -1; pre = null; undo = []; meta.seen.ended = 1;
-  busy = true; snd('ui'); closeFoe();
+  busy = true; snd('ui'); closeFoe(); hideTip();
   // whatever you didn't play follows into the discard pile
   if (!B.calm) $$('#hand .card').forEach((e, i) => { const c = C.hand.find(q => q.uid === +e.dataset.uid), b1 = $('#pDisc b'); if (c) flyCard(c, e.getBoundingClientRect(), toPile($('#pDisc')), 380, i * 50, false, () => { b1.textContent = +b1.textContent + 1; hop($('#pDisc'), 'got'); }); });
   deals++; hand.innerHTML = ''; hand.className = '';
@@ -718,15 +726,17 @@ function inspect(h) {
 const learned = t => { const p = UT.diver(R, t).picks, d = UT.W[t]; return [p[0] === 'skill' && [d.t, d.d], p[1] === 'skill' && [d.t2, d.d2]].filter(Boolean); };
 // a Super Puffer's burst is bigger than its description says
 const aboutFoe = (u, d) => u && u.sup && d.dsup ? d.dsup : u && u.sup && d.boom ? d.d.replace(`dealing ${d.boom}`, `dealing ${u.boom}`) : d.d;
+// what a purple attack is up to
+const illText = u => { const k = u.intent && !u.stun && UT.ill(C, u); return k === 'card' ? `intends to give ${u.intent.give[1] > 1 ? 'negative cards' : 'a negative card'}` : k ? 'intends to inflict a negative status' : ''; };
 const inspectUnit = (u, d0) => inspect(unitInfo(u, d0));
 function unitInfo(u, d0) {
   const d = d0 || UT.W[u.type] || UT.E[u.type] || UT.O[u.type], foe = u && u.side === 'e', st = [];
-  if (u) { if (u.shield) st.push('Bubbled'); if (u.burn) st.push('Burning'); if (u.crack) st.push('Cracked ' + u.crack); if (u.stun) st.push('Stunned'); if (u.heavy && foe) st.push('Heavy'); if (u.fly && foe) st.push('Floats'); if (UT.amph(u) && foe) st.push('Amphibious'); if (u.armor) st.push('Armoured'); }
+  if (u) { if (u.shield) st.push('Bubbled'); if (u.burn) st.push('Burning'); if (u.crack) st.push('Cracked ' + u.crack); if (u.stuck) st.push('Stuck ' + u.stuck); if (u.stun) st.push('Stunned'); if (u.heavy && foe) st.push('Heavy'); if (u.fly && foe) st.push('Floats'); if (UT.amph(u) && foe) st.push('Amphibious'); if (u.armor) st.push('Armoured'); }
   let h = `${u ? `<span class="hp${foe ? '' : ' w'}">${u.hp}/${u.max}</span>` : ''}<h3>${u ? UT.nameOf(u) : d.n}</h3>`;
   if (d.t) h += `${d.amph ? `<p>${kw('Amphibious')}.</p>` : ''}${learned(d.id).map(([n, x]) => `<p><em>${n}.</em> ${kw(x)}</p>`).join('')}${u && UT.sunk(C, u) ? '<p>Standing in water: no Attacks from here.</p>' : ''}`;
   else h += `<p>${kw(aboutFoe(u, d))}</p>`;
   if (foe && u.intent && !u.stun && u.intent.ult) h += `<p><em>${d.ult.n}</em> this turn. ${kw(d.ult.d)}</p>`;
-  else if (foe && u.intent && !u.stun && u.intent.d) h += `<p><em>${u.intent.d} damage</em> this turn.</p>`;
+  else if (foe && u.intent && !u.stun && u.intent.d) h += `<p><em>${u.intent.d} damage</em> this turn.</p>${illText(u) ? `<p class="ill">I${illText(u).slice(1)}.</p>` : ''}`;
   if (st.length) h += `<p>${st.map(kw).join(', ')}</p>`;
   return h;
 }
@@ -752,7 +762,9 @@ function foeCard(u) {
     // monsters with one attack already have it described above; the rest say which one is coming
     if (!d.atk) h += row('This turn', `${kw(ATK[it.k](it))}${dmg ? ` for ${dmg}` : ''}.`);
     else if (dmg) h += row('This turn', `${dmg}.`);
+    if (illText(u)) h += `<p class="ill">I${illText(u).slice(1)}.</p>`;
   }
+  if (u.rage) h += row('Enraged', `hits ${u.rage} harder.`);
   if (d.ult && !(it && it.ult)) { const n = UT.ultIn(C) || 4; h += row('Ultimate', `<b>${d.ult.n}</b>, in ${n} turn${n === 1 ? '' : 's'}. ${kw(d.ult.d)}`); }
   h += row('Moves', d.mv ? `${tiles(d.mv)}${d.leap ? ', over anything' : ''}.` : 'never on its own.');
   if (u.heavy) h += row('Heavy', kw(UT.KEY.heavy[1]));
@@ -760,6 +772,7 @@ function foeCard(u) {
   if (UT.amph(u)) h += row('Amphibious', kw(UT.KEY.amphibious[1]));
   if (u.armor) h += row('Armour', kw(`attacks do ${u.armor} less. Collisions and fire get through.`));
   if (u.crack) h += row(`Cracked ${u.crack}`, `takes 1 more from every hit, ${u.crack > 1 ? `for ${u.crack} turns` : 'this turn'}.`);
+  if (u.stuck) h += row(`Stuck ${u.stuck}`, 'can\'t move after its next attack.');
   for (const [k, l] of [['shield', 'Bubbled'], ['burn', 'Burning']]) if (u[k]) h += row(l, kw(UT.KEY[UT.KEYALIAS[l.toLowerCase()] || k][1]));
   return h;
 }
@@ -820,7 +833,7 @@ function inspectAt(p) {
 
 // ---------- first-battle coaching
 const STEPS = [
-  ['look', () => 'Monsters show their attacks <b>before</b> they happen. Red tiles get hit when you end your turn. Your job is to keep the houses standing.', () => false, 'Got it'],
+  ['look', () => 'Monsters show their attacks <b>before</b> they happen. Red tiles get hit when you end your turn, and purple ones also leave you a negative status or card. Your job is to keep the houses standing.', () => false, 'Got it'],
   ['move', () => 'Each diver walks once a turn. Pick one, then tap a pale tile.', () => UT.wardens(C).some(w => w.moved)],
   ['card', () => 'With a diver chosen, pick a card. <b>Any diver can play any card</b>, so where you stand decides what it can do.', () => !!sel || C.st.cards > 0],
   ['aim', () => 'Hold over a yellow tile to see exactly what will happen. Attacks move with the monster, so a ' + kwIn('push') + ' makes it miss. Or hit its friend.', () => C.st.cards > 0],
@@ -1033,7 +1046,7 @@ function resume(sv) {
 }
 function how() {
   over.hidden = false; over.scrollTop = 0;
-  const I = [['m', 'fight', 'Read the red tiles', 'Monsters show exactly what they will hit, and blinking health shows who gets hurt. It leaves out anything the wind or the boat will move. The number above each monster is the order they act in.'], ['m', 'beacon', 'Guard the houses', 'Each hit on a house dims the Beacon. It carries over between battles. At 0, the run is over.'], ['m', 'card', 'Any diver, any card', 'Play cards through whoever is best placed. Each diver also walks once a turn.'], ['m', 'tick', 'Level up', 'Divers earn 10 XP for a kill and 25 for an elite. If a monster gets itself killed, everyone earns 3. At levels 2 and 3, choose more health and movement or a special ability.'], ['m', 'push', 'Push beats punch', 'Attacks move with the monster. Push it and it misses, or bites its neighbour. Run it into something and both get hurt.'], ['m', 'swept', 'Use the sea', 'A monster pushed into deep water is gone, whatever its health. Floating ones don\'t care.'], ['m', 'map', 'Build a deck', 'Win cards, relics and bottles on the way along three coasts. Hold out until the turn limit. Each monster you clear means fewer to face next turn.'], ['m', 'coin', 'Earn coins', 'Finishing a run, completing bounties and ticking off objectives all pay coins. Coins are yours to keep, win or lose, and unlock new crews.'], ['m', 'lock', 'Nine crews', 'Three are ready now. The other six each bring their own divers, abilities, relic and starting deck.']];
+  const I = [['m', 'fight', 'Read the red tiles', 'Monsters show exactly what they will hit, and blinking health shows who gets hurt. Purple tiles also leave you a negative status or card. It leaves out anything the wind or the boat will move. The number above each monster is the order they act in.'], ['m', 'beacon', 'Guard the houses', 'Each hit on a house dims the Beacon. It carries over between battles. At 0, the run is over.'], ['m', 'card', 'Any diver, any card', 'Play cards through whoever is best placed. Each diver also walks once a turn.'], ['m', 'tick', 'Level up', 'Divers earn 10 XP for a kill and 25 for an elite. If a monster gets itself killed, everyone earns 3. At levels 2 and 3, choose more health and movement or a special ability.'], ['m', 'push', 'Push beats punch', 'Attacks move with the monster. Push it and it misses, or bites its neighbour. Run it into something and both get hurt.'], ['m', 'swept', 'Use the sea', 'A monster pushed into deep water is gone, whatever its health. Floating ones don\'t care.'], ['m', 'map', 'Build a deck', 'Win cards, relics and bottles on the way along three coasts. Hold out until the turn limit. Each monster you clear means fewer to face next turn.'], ['m', 'coin', 'Earn coins', 'Finishing a run, completing bounties and ticking off objectives all pay coins. Coins are yours to keep, win or lose, and unlock new crews.'], ['m', 'lock', 'Nine crews', 'Three are ready now. The other six each bring their own divers, abilities, relic and starting deck.']];
   over.innerHTML = ''; const s = el('sheet', '<h1>How to play</h1>'), g = el('how'), items = I.map(i => el('', `<img src="${img(i[0], i[1])}" alt=""><span><b>${i[2]}</b>${kwIn(i[3])}</span>`));
   items.push(el('sub', `Keys: 1 to 9 pick a card, Q W E pick a diver, Space ends the turn, Z undoes, Esc lets go. You can also drag cards onto the shore.`, 'p'));
   const b = el('btn red', 'Close', 'button');
@@ -1176,7 +1189,7 @@ function map(peek) {
   if (peek) ch.style.top = '0';
   root.append(ch);
   // the title and the panel keep still; the coast between them scrolls, up on a phone and sideways on a wide screen
-  ch.innerHTML = `<div class="hd"><h1>${UT.ACTS[R.act].n}</h1><p>${UT.ACTS[R.act].d}</p></div>`;
+  ch.innerHTML = `<div class="hd"><h1>${UT.ACTS[R.act].n}</h1><p>${UT.ACTS[R.act].d}</p><div class="act">Act ${R.act + 1}</div></div>`;
   const box = el('sail'), land = el('land'), info = el(''); info.id = 'nodeinfo'; box.append(land); ch.append(box, info);
   info.innerHTML = peek ? '<h3>The way so far</h3>' : R.row < 0 ? '<h3>Choose a landing</h3><div>Crabs mark battles. Follow the inked routes.</div>' : '<h3>Where next?</h3><div>Choose a marked stop on your route.</div>';
   const W = ch.clientWidth, w = box.clientWidth, h = box.clientHeight, tall = W < 1000, rows = UT.rows(R);
@@ -1209,7 +1222,7 @@ function map(peek) {
     <path d="M0-36 5-7 19-20 8-3 35 0 8 4 20 20 4 8 0 35-5 8-20 20-8 4-35 0-8-4-19-20-5-7Z"/>
     <path class="needle" d="M0-36 0 0-5-7ZM35 0 0 0 8-3ZM0 35 0 0 4 8ZM-35 0 0 0-8 4Z"/><circle r="3"/>
   </g>`;
-  const routes = [[], [], []];
+  const routes = [[], [], [], []];
   const been = [...R.path], nx = UT.nextNodes(R), isN = n => nx.includes(n);
   const seg = (a, b, n1, n2) => {
     const [x1, y1] = a, [x2, y2] = b, i = been.findIndex(p => p[0] === n1.r && p[1] === n1.c), walked = i >= 0 && been[i + 1] && been[i + 1][0] === n2.r && (been[i + 1][1] === n2.c || n2.k === 'boss'), open = n1.r === R.row && n1.c === R.col && isN(n2);
@@ -1218,7 +1231,9 @@ function map(peek) {
     const dx = x2 - x1, dy = y2 - y1, f = first + wobble, g = second + wobble;
     const ax = x1 + dx * .28 + (tall ? f : 0), ay = y1 + dy * .28 + (tall ? 0 : f);
     const bx = x1 + dx * .73 + (tall ? g : 0), by = y1 + dy * .73 + (tall ? 0 : g);
-    routes[walked ? 2 : open ? 1 : 0].push(`<path class="route${walked ? ' walked' : open ? ' reachable' : ''}" d="M${x1} ${y1} C${ax} ${ay} ${bx} ${by} ${x2} ${y2}"/>`);
+    const d = `d="M${x1} ${y1} C${ax} ${ay} ${bx} ${by} ${x2} ${y2}"`;
+    if (walked) routes[2].push(`<path class="route wake" ${d}/>`);   // a dark edge under the red line
+    routes[walked ? 3 : open ? 1 : 0].push(`<path class="route${walked ? ' walked' : open ? ' reachable' : ''}" ${d}/>`);
   };
   for (const row of R.map.nodes) for (const n of row) if (n) { if (n.r === rows - 1) seg(P(n.r, n.c), P(rows, 2), n, R.map.boss); else for (const t of n.to) seg(P(n.r, n.c), P(n.r + 1, t), n, R.map.nodes[n.r + 1][t]); }
   land.innerHTML = `<svg aria-hidden="true">${compass}${routes.flat().join('')}</svg>`;
@@ -1400,7 +1415,7 @@ function rest() {
   scene('Drydock', 'Hot water, dry socks, and a workbench. There is time for one thing before the tide turns.', UT.crewOf(R).w, [
     ['Rekindle', idol ? 'The Salt Idol won\'t let you rekindle.' : `Restore ${Math.min(n, R.maxBeacon - R.beacon)} Beacon.`, () => { UT.heal(R, n); snd('heal'); map(); }, idol || R.beacon >= R.maxBeacon],
     ['Blacksmith', 'Upgrade a card.', () => chooseCard('upgrade', () => { map(); }), !R.deck.some(UT.canUpgrade)],
-    ...(junk ? [['Trim', junk === 1 ? 'Remove your omen.' : `Remove all ${junk} of your omens.`, () => { R.deck = R.deck.filter(c => CARDS[c.id].ty !== 'X'); snd('bump'); map(); }]] : []),
+    ...(junk && R.relics.includes('shears') ? [['Trim', junk === 1 ? 'Remove your omen.' : `Remove all ${junk} of your omens.`, () => { R.deck = R.deck.filter(c => CARDS[c.id].ty !== 'X'); snd('bump'); map(); }]] : []),
     ['Push on', 'Do nothing.', () => map()]
   ]);
 }

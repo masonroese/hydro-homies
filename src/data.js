@@ -12,12 +12,13 @@ UT.KEY = {
   ignite: ['Ignite', 'Sets a tile on fire for 3 turns and whatever stands on it or enters it starts to Burn. Houses are stone and don\'t catch. Water puts it out.'],
   bubble: ['Bubble', 'Blocks the next damage completely, however big. Stays until used.'],
   stun: ['Stun', 'A stunned monster loses the attack it is about to make. Bosses can only be stunned once.'],
-  crack: ['Crack', 'The monster takes 1 more from every hit. The number is how many turns it lasts, counting this one, and it adds up.'],
+  crack: ['Crack', 'Takes 1 more from every hit. The number is how many turns it lasts, counting this one, and it adds up.'],
+  stuck: ['Stuck', 'Can\'t walk. Cards can still move it. The number is how many turns it lasts, and it adds up.'],
   swept: ['Swept away', 'A land creature in deep water is gone, whatever its health. Your divers can stand in water but can\'t use Attacks there.'],
   amphibious: ['Amphibious', 'At home in deep water: can\'t be swept away, and can attack from there.'],
   returning: ['Returning', 'Costs 1 less each time this card is drawn, for the rest of the battle. The first draw counts.'],
   practised: ['Practised', 'Costs 1 less each time this card is played, for the rest of the battle.'],
-  omen: ['Omen', 'A bad card that joins your deck. Most can be played to be rid of them for the battle. A drydock can trim them for good.'],
+  omen: ['Omen', 'A bad card that joins your deck. Most can be played to be rid of them for the battle.'],
   spent: ['Spent', 'Leaves your deck until the battle is over.'],
   lob: ['Lob', 'Hits a tile at least 2 away in a straight line, over anything in between.'],
   buoy: ['Buoy', 'Goes in water. Has 1 health, blocks shots and can be pushed.'],
@@ -146,9 +147,14 @@ UT.E = {
   angler: { n: 'Angler', hp: 4, t: 2, mv: 2, atk: { k: 'pull', d: 2 }, d: 'Hooks the first unit in a line, drags it in and bites.' },
   conch: { n: 'Siren Conch', hp: 2, t: 1.25, mv: 2, atk: { k: 'ward', n: 2, d: 0 }, d: 'Doesn\'t attack. Bubbles the two monsters closest to it.' },
   brood: { n: 'Broodmother', hp: 4, t: 2, mv: 2, atk: { k: 'egg', d: 1, max: 4 }, d: 'Lays an egg. It hatches next turn unless you break it.' },
-  kelper: { n: 'Kelp Hurler', hp: 3, t: 1.25, mv: 2, atk: { k: 'lob', d: 1, max: 4, kelp: 2, s: 'kelp' }, d: 'Lobs kelp at one tile and puts 2 useless Kelp cards in your discard pile.',
+  kelper: { n: 'Kelp Hurler', hp: 3, t: 1.25, mv: 2, atk: { k: 'lob', d: 1, max: 4, give: ['kelp', 2, 'discard'], s: 'kelp' }, giveSup: ['kelp', 2, 'draw'], d: 'Lobs kelp at one tile and puts 2 useless Kelp cards in your discard pile.',
     dsup: 'Lobs kelp at one tile and puts 2 useless Kelp cards in your draw pile.' },
   worm: { n: 'Bristleworm', hp: 4, t: 1.75, mv: 4, leap: 1, heavy: 1, dives: 1, atk: { k: 'tee', d: 1 }, d: 'Tunnels under anything. Hits three tiles side by side. Any damage sends it underground and cancels its attack. It comes up somewhere else next turn, ready to strike.' },
+  // the ones that leave something behind. crack, stuck: what a diver they hit is left with. give: [card, how many, pile]. Their attacks show in purple.
+  mantis: { n: 'Mantis Shrimp', hp: 3, t: 1.5, mv: 4, atk: { k: 'melee', d: 1, crack: 1 }, d: 'Punches the tile in front. A diver it hits gets Crack 1.', dsup: 'Punches the tile in front. A diver it hits gets Crack 2.' },
+  hagfish: { n: 'Hagfish', hp: 3, t: 1.25, mv: 3, atk: { k: 'shot', d: 1, stuck: 1, s: 'slime' }, d: 'Spits slime in a line at the first thing in the way. A diver it hits is Stuck 1.' },
+  inkfish: { n: 'Inkfish', hp: 2, t: 1.25, mv: 3, atk: { k: 'beam', n: 2, d: 1, give: ['ink', 1, 'draw'], s: 'ink' }, giveSup: ['ink', 2, 'draw'], d: 'Sprays the next two tiles in a line and puts an Ink Blot in your draw pile.',
+    dsup: 'Sprays the next two tiles in a line and puts 2 Ink Blots in your draw pile.' },
   egg: { n: 'Egg', hp: 1, t: 0.5, mv: 0, small: 1, d: 'Hatches into a Fry at the start of your next turn.' },
   fry: { n: 'Fry', hp: 1, t: 0.5, mv: 3, small: 1, atk: { k: 'melee', d: 1 }, d: 'Small, quick, hungry.' },
   // elites
@@ -158,6 +164,8 @@ UT.E = {
   gulper: { n: 'Gulper', hp: 9, mv: 3, elite: 1, amph: 1, atks: [{ k: 'pull', d: 3 }, { k: 'tee', d: 2 }], d: 'Drags in its dinner, or sweeps the plate.' },
   ironsaw: { n: 'Ironsaw', hp: 10, mv: 3, elite: 1, amph: 1, armor: 1, atk: { k: 'charge', d: 3 }, d: 'Plated. Charges whatever is in the way.' },
   choir: { n: 'The Choir', hp: 8, mv: 2, elite: 1, amph: 1, atks: [{ k: 'ward', n: 5, d: 0 }, { k: 'lob', d: 2, splash: 1, max: 5 }], d: 'Bubbles everything one turn. Screams at a whole block the next.' },
+  bullshark: { n: 'Bull Shark', hp: 7, mv: 3, elite: 1, amph: 1, rages: 1, atk: { k: 'tee', d: 1 }, d: 'Sweeps three tiles side by side. Each Skill or Power you play makes it hit 1 harder for the rest of the battle.' },
+  wrack: { n: 'The Wrack', hp: 8, mv: 2, elite: 1, amph: 1, nags: 'kelp', atk: { k: 'beam', n: 3, d: 2, s: 'weed' }, d: 'Whips three tiles in a line. Each Skill you play puts a Kelp in your draw pile.' },
   // ult: what a boss does on turn 3 and every fourth turn after, instead of its usual attack
   // bosses: plan picks this turn's attack, then they walk to where it lands best, like any other monster
   dredger: { n: 'The Dredger', hp: 7, mv: 2, boss: 1, amph: 1,
@@ -228,6 +236,7 @@ UT.RELICS = {
   almanac: { n: 'Almanac', r: 'u', d: 'Skills you add to your deck are already upgraded.' },
   wire: { n: 'Copper Wire', r: 'u', d: 'Once a turn, a Shock that hits 3 or more monsters gives 1 energy.' },
   figurehead: { n: 'Figurehead', r: 'u', d: 'Killing three monsters in one turn restores 1 Beacon.' },
+  shears: { n: 'Wick Trimmer', r: 'u', d: 'You can trim every omen from your deck at a drydock.' },
   // rare
   ram: { n: 'Iron Ram', r: 'r', d: 'Monsters take +1 from collisions.' },
   wickbox: { n: 'Spare Wicks', r: 'r', d: 'After every battle, restore 1 Beacon.' },
@@ -315,11 +324,11 @@ UT.ACTS = [
   { n: 'The Black Shelf', boss: 'mother', d: 'The last rock before the deep. The lamp is still lit. She has noticed.' }
 ];
 const POOL = [
-  [['nipper', 5], ['spitter', 4], ['urchin', 2], ['skipper', 2], ['puffer', 1.5]],
-  [['nipper', 2], ['spitter', 2], ['urchin', 2], ['skipper', 2], ['puffer', 3], ['hermit', 2], ['jelly', 3], ['eel', 3], ['sawfish', 2], ['kelper', 2], ['conch', 1]],
-  [['skipper', 2], ['urchin', 2], ['hermit', 2], ['jelly', 2], ['eel', 3], ['sawfish', 2], ['angler', 3], ['worm', 3], ['brood', 2], ['kelper', 2], ['conch', 1.5]]
+  [['nipper', 5], ['spitter', 4], ['urchin', 2], ['skipper', 2], ['puffer', 1.5], ['hagfish', 1.5]],
+  [['nipper', 2], ['spitter', 2], ['urchin', 2], ['skipper', 2], ['puffer', 3], ['hermit', 2], ['jelly', 3], ['eel', 3], ['sawfish', 2], ['kelper', 2], ['conch', 1], ['hagfish', 2], ['inkfish', 2.5], ['mantis', 2.5]],
+  [['skipper', 2], ['urchin', 2], ['hermit', 2], ['jelly', 2], ['eel', 3], ['sawfish', 2], ['angler', 3], ['worm', 3], ['brood', 2], ['kelper', 2], ['conch', 1.5], ['hagfish', 1.5], ['inkfish', 2.5], ['mantis', 3]]
 ];
-const ELITES = UT.ELITES = [['oldpincers', 'matron'], ['stormray', 'gulper'], ['ironsaw', 'choir']];
+const ELITES = UT.ELITES = [['oldpincers', 'matron', 'bullshark'], ['stormray', 'gulper', 'wrack'], ['ironsaw', 'choir']];
 // How many turns a battle in each act lasts, elites included. Bosses have no clock. Tide Tables takes one off ordinary battles.
 UT.TURNS = [4, 5, 5];
 UT.turnsIn = (R, kind) => kind === 'boss' ? 99 : UT.TURNS[R.act] - (kind === 'fight' && R.relics.includes('tides') ? 1 : 0);

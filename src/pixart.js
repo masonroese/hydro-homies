@@ -31,7 +31,7 @@ const strip = type => {
 };
 A.sprite = (type, px, tint, frame, sup) => {
   const cell = ready && CELLS[type], blue = sup && cell && UT.E[type] ? strip(type) : null;
-  if (!cell) return base(type, px, tint);
+  if (!cell) return base(type, px, tint, frame, sup);
   const f = frame === 1 || frame === 2 ? frame : 0, key = type + '|' + f + '|' + (tint || '') + (blue ? '|s' : '');
   let im = cache.get(key);
   if (im) return im;
@@ -49,7 +49,7 @@ A.sprite = (type, px, tint, frame, sup) => {
 A.idleSlow = 1.75;
 // Which idle frame a character shows at time t (seconds); ph staggers units so they don't blink in step.
 A.idle = (type, t, ph) => {
-  const cell = CELLS[type]; if (!cell || !ready) return 0;
+  const live = A.LIVE[type], cell = CELLS[type] || (live && [0, 0, live[0], live[1]]); if (!cell || (!live && !ready)) return 0;
   const ms = ((t / A.idleSlow + (ph || 0)) * 1000) % (cell[2] + cell[3]);
   if (ms < cell[2]) return 0;
   const action = (ms - cell[2]) / cell[3];

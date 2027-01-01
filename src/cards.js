@@ -612,7 +612,9 @@ gutter: { n: 'Guttering Lamp', a: 'scrap', ty: 'X', r: 'x', c: 2, tg: SELF, x: 1
   d: () => `If this card is in your hand at the end of the turn, lose 1 {Beacon}. {Spent}.`, fester: C => { C.beacon = Math.max(0, C.beacon - 1); if (!C.beacon) C.over = 'lose'; UT.ev(C, 'dimmed', { n: 1 }); } },
 
 // ===== what monsters put in your piles, for one battle =====
-kelp: { n: 'Kelp', a: 'scrap', ty: 'S', r: 'x', c: 1, tg: SELF, v: [], x: 1, d: () => `Does nothing. {Spent}. Gone after this battle.`, f: () => {} }
+kelp: { n: 'Kelp', a: 'scrap', ty: 'S', r: 'x', c: 1, tg: SELF, v: [], x: 1, d: () => `Does nothing. {Spent}. Gone after this battle.`, f: () => {} },
+//  blind: how much less Attacks deal while it is in your hand
+ink: { n: 'Ink Blot', a: 'scrap', ty: 'S', r: 'x', c: 1, tg: SELF, v: [], x: 1, blind: 1, d: () => `While this card is in your hand, Attacks deal 1 less. {Spent}.`, f: () => {} }
 };
 
 const wet = (C, x, y) => C.T[ix(x, y)] === UT.WATER;

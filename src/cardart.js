@@ -286,6 +286,7 @@ const S = {
   bash: () => { ground(74); u('bulkhead', 44, 76, .68, 0, { rot: .14 }); bubble(48, 48, 34); hit(90, 46, 15); u('hermit', 124, 68, .54, 1, { rot: .3 }); },
   dent: () => { ground(76); ell(c, 75, 44, 30, 29, '#8a7a5a', { s: 7 }); dot(c, 84, 46, 14, INK); dot(c, 84, 46, 11, '#1d3338'); cracks(84, 46, .7); shape(c, 'rgba(12,27,31,.45)', p => EL(p, 56, 30, 9, 7, -.6), { s: 0, lw: 2 }); },
   leak: () => { shape(c, '#7f8d8c', p => p.rect(-6, 22, 162, 22), { s: 5 }); shape(c, '#66736f', p => p.rect(64, 16, 22, 34), { s: 3 }); for (const [x, y, s] of [[75, 66, 1], [60, 78, .6], [92, 80, .7]]) shape(c, '#8fd6d8', p => { p.moveTo(x, y - 14 * s); p.quadraticCurveTo(x + 9 * s, y, x, y + 4 * s); p.quadraticCurveTo(x - 9 * s, y, x, y - 14 * s); }, { s: 1.5, lw: 2 }); },
+  ink: () => { c.fillStyle = '#e9dcc0'; c.fillRect(0, 0, 150, 84); u('inkfish', 30, 80, .62); const sp = [[84, 40, 25], [110, 30, 15], [104, 58, 13], [66, 24, 9], [130, 52, 8], [124, 16, 5], [64, 62, 6], [140, 34, 4]]; for (const [x, y, r] of sp) dot(c, x, y, r + 2, INK); for (const [x, y, r] of sp) dot(c, x, y, r, '#2a1a4a'); dot(c, 76, 30, 6, 'rgba(190,160,255,.5)', 4); dot(c, 106, 24, 3, 'rgba(190,160,255,.5)', 2); },
   kelp: () => { sea(26, '#2b6a5a'); for (const [x, h] of [[26, 60], [50, 74], [76, 64], [102, 76], [126, 58]]) { line(c, [[x, 86], [x + 12, 86 - h * .5, x - 4, 86 - h]], INK, 13); line(c, [[x, 86], [x + 12, 86 - h * .5, x - 4, 86 - h]], '#4fa05a', 8); } }
 };
 
@@ -397,6 +398,7 @@ const R = {
   wire: () => { for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(24, 34 - i * 5, 17, 7, 0, 0, TAU); c.lineWidth = 6.4; c.strokeStyle = INK; c.stroke(); c.lineWidth = 3.4; c.strokeStyle = i % 2 ? '#e28a3a' : '#c96f24'; c.stroke(); } line(c, [[40, 20], [46, 10, 36, 5]], INK, 5.4); line(c, [[40, 20], [46, 10, 36, 5]], '#e28a3a', 2.6); },
   figurehead: () => { shape(c, '#c48a50', p => { p.moveTo(12, 45); p.quadraticCurveTo(4, 24, 18, 12); p.quadraticCurveTo(28, 0, 36, 10); p.lineTo(44, 14); p.lineTo(37, 19); p.quadraticCurveTo(34, 32, 24, 45); p.closePath(); }, { s: 4 }); dot(c, 31, 12, 2, INK); line(c, [[18, 18], [14, 32, 20, 42]], '#8a5a34', 2.6); line(c, [[25, 18], [22, 30, 24, 40]], '#8a5a34', 2.6); },
   ram: () => { poly(c, [[3, 16], [28, 12], [28, 36], [3, 32]], '#7a5a3c', { s: 3 }); shape(c, '#8f9a9c', p => { p.moveTo(26, 8); p.lineTo(36, 10); p.lineTo(46, 24); p.lineTo(36, 38); p.lineTo(26, 40); p.closePath(); }, { s: 4 }); for (const y of [15, 33]) dot(c, 31, y, 2, INK); },
+  shears: () => { for (const s of [-1, 1]) { c.beginPath(); c.ellipse(24 + s * 9, 38, 6.5, 7, 0, 0, TAU); c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); c.lineWidth = 3.4; c.strokeStyle = '#d99a2b'; c.stroke(); poly(c, [[24 - s * 2, 29], [24 + s * 3, 32], [24 - s * 7, 8], [24 - s * 11, 12]], '#c8d2d0', { s: 1.5, lw: 2.2 }); } poly(c, [[10, 6], [22, 6], [22, 14], [12, 14]], '#8f9a9c', { s: 2, lw: 2.2 }); dot(c, 24, 27, 3.4, INK); dot(c, 24, 27, 1.9, '#d99a2b'); flame(38, 15, .34); },
   wickbox: () => { shape(c, '#d8493a', p => p.rect(6, 22, 36, 21), { s: 3 }); for (const x of [13, 24, 35]) { line(c, [[x, 23], [x - 2, 14, x + 1, 8]], INK, 5.6); line(c, [[x, 23], [x - 2, 14, x + 1, 8]], '#f7f3e4', 3); } flame(25, 11, .36); },
   needle: () => { ell(c, 24, 24, 20, 20, '#d99a2b', { s: 4 }); dot(c, 24, 24, 15, INK); dot(c, 24, 24, 13.4, '#f7f3e4'); poly(c, [[24, 12], [28, 24], [20, 24]], '#d8392b', { s: 0, lw: 1.6 }); poly(c, [[24, 36], [28, 24], [20, 24]], '#31444c', { s: 0, lw: 1.6 }); },
   tides: () => { poly(c, [[7, 5], [41, 5], [41, 44], [7, 44]], '#f7f3e4', { s: 3 }); for (const [y, f] of [[14, '#3377b4'], [23, '#2b98a0'], [32, '#3377b4']]) line(c, [[11, y], [16, y - 5, 21, y], [26, y + 5, 31, y], [34, y - 3, 37, y]], f, 2.8); line(c, [[12, 39], [28, 39]], INK, 2); },
@@ -446,7 +448,7 @@ const M = {
 };
 const ic = new Map();
 A.icon = (kind, id) => {
-  if ((kind === 'r' && id !== 'leaky' && !UT.RELICS[id].by) || (kind === 'b' && Object.hasOwn(B, id))) {   // the rest have no painting yet
+  if ((kind === 'r' && id !== 'leaky' && id !== 'shears' && !UT.RELICS[id].by) || (kind === 'b' && Object.hasOwn(B, id))) {   // the rest have no painting yet
     return `src/sprites/items/${kind}-${id}.webp`;
   }
   const key = kind + id;

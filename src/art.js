@@ -375,6 +375,56 @@ const E = {
     eye(c, 14, -40, 3.4); eye(c, 24, -41, 3.4);
     c.beginPath(); c.ellipse(-28, 0, 18, 5, 0, 0, TAU); c.fillStyle = '#5f4a34'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke();
   },
+  // the newer ones have no sheet of their own (A.LIVE): three poses drawn here, f 0 at rest, 1 winding up, 2 in the act
+  mantis(c, f) {
+    const p = [0, -5, 9][f || 0], b = [0, 1.5, -1][f || 0];
+    poly(c, [[-28, -12], [-47, -25], [-45, -12]], '#ff9a3a', { s: 2.5 }); poly(c, [[-28, -8], [-50, -9], [-43, 0], [-28, -3]], '#2fb6c4', { s: 2.5 });
+    for (const x of [-17, -7, 3]) leg(c, [x, -9], [x + 6, -7], [x + 7, 0], '#f2842f', 3.6);
+    tube(c, [[2, -20], [14, -8, 20 + p * .5, -16]], '#c9402c', 5); ell(c, 24 + p * .5, -18, 7.5, 7, '#d8452e', { s: 2.5 });
+    for (const [x, y, rx, ry, col] of [[-29, -9, 9, 8, '#2a9a68'], [-19, -12, 10.5, 9.5, '#39b67c'], [-7, -16, 12, 11.5, '#2a9a68'], [5, -22 + b * .5, 12.5, 13, '#39b67c']]) ell(c, x, y, rx, ry, col, { s: 3.5 });
+    for (const [x, y] of [[-24, -14], [-13, -18], [0, -23]]) dot(c, x, y, 2, '#ffe27a');
+    c.save(); c.translate(0, b);
+    poly(c, [[4, -44], [-10, -58], [1, -36]], '#f0558c', { s: 2 });
+    ell(c, 12, -38, 13, 11, '#39b67c', { s: 4 }); ell(c, 9, -28, 12, 4.6, '#d99a2b', { s: 2 });
+    for (const [x, y, X, Y] of [[6, -46, 2, -58], [16, -47, 20, -59]]) { line(c, [[x, y], [X, Y]], INK, 6); line(c, [[x, y], [X, Y]], '#39b67c', 3); eye(c, X, Y - 2, 6.2, { w: '#ffc4ee' }); line(c, [[X - 6, Y - 2], [X + 6, Y - 2]], 'rgba(160,60,170,.55)', 1.6); }
+    line(c, [[14, -33], [19, -31, 24, -35]], INK, 2.4);
+    c.restore();
+    tube(c, [[6, -24], [20, -12, 27 + p, -25]], '#e0492f', 6.5); ell(c, 32 + p, -29, 10.5, 9.5, '#f25a38', { s: 4 }); ell(c, 24 + p, -24, 4, 6, '#d99a2b', { s: 1.5, lw: 2 });
+    dot(c, 29 + p, -33, 2.4, 'rgba(255,255,255,.8)');
+  },
+  hagfish(c, f) {
+    const o = [0, 1, 3][f || 0], b = [0, -2, 2][f || 0];
+    shape(c, '#7ccf4c', p => { p.moveTo(-36, -1); p.quadraticCurveTo(-30, -9, -12, -7); p.quadraticCurveTo(8, -11, 30, -5); p.quadraticCurveTo(38, 0, 26, 3); p.quadraticCurveTo(0, 6, -26, 4); p.closePath(); }, { s: 2 });
+    const body = [[-33, -10], [-16, 3, 0, -9], [14, -20, -4, -27], [-24, -36, -8, -48 + b], [-2, -53 + b, 8, -51 + b]];
+    line(c, body, INK, 21); line(c, body, '#a8708f', 16.4);
+    c.save(); c.translate(-2.2, -2.6); line(c, body, '#cf9ab4', 6); c.restore();
+    for (const [x, y] of [[-25, -6], [-6, -5], [5, -17], [-11, -30], [-15, -41]]) dot(c, x, y, 1.9, '#6f4260');
+    for (const [x, y, r] of [[-20, -13, 4.4], [1, -25, 4.8]]) { dot(c, x, y, r + 1.5, INK); dot(c, x, y, r, '#9be36b'); dot(c, x - 1.4, y - 1.6, 1.3, '#efffd8'); }
+    c.save(); c.translate(0, b);
+    ell(c, -7, -43, 6, 10.5, '#d99a2b', { s: 2.5, r: .5 });
+    ell(c, 10, -51, 17, 13.5, '#b97c9c', { s: 4.5 });
+    for (const [x, y, X, Y] of [[18, -62, 27, -69], [25, -58, 36, -62]]) { line(c, [[x, y], [X, Y]], INK, 4.6); line(c, [[x, y], [X, Y]], '#cf9ab4', 2); }
+    ell(c, 24, -49, 9 + o, 10 + o, '#e7a9b8', { s: 2 }); dot(c, 25, -49, 6.4 + o, '#4a1026', 7.4 + o);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, r = 6.4 + o; poly(c, [[25 + Math.cos(a - .28) * r, -49 + Math.sin(a - .28) * (r + 1)], [25 + Math.cos(a) * r * .42, -49 + Math.sin(a) * r * .46], [25 + Math.cos(a + .28) * r, -49 + Math.sin(a + .28) * (r + 1)]], '#fff3d8', { s: 0, lw: 0 }); }
+    eye(c, 5, -56, 4.8, { w: '#ffe27a' }); line(c, [[-1, -61], [10, -60]], INK, 3.4);
+    for (const [x, y, l] of [[20, -38 + o, 12 + o * 2], [28, -38 + o, 7 + o]]) { line(c, [[x, y], [x, y + l]], INK, 7); line(c, [[x, y - 1], [x, y + l]], '#9be36b', 3.8); }
+    c.restore();
+  },
+  inkfish(c, f) {
+    const h = [0, 4, -5][f || 0], r = [5, 7.5, 3.5][f || 0];
+    for (const [x, X, Y] of [[-11, -27, -3], [-5, -14, 0], [8, 15, 0], [13, 27, -4]]) { tube(c, [[x, -18], [X * .7, -2, X, Y], [X + (X < 0 ? -7 : 7), Y - 3, X + (X < 0 ? -5 : 5), Y - 9]], '#7d5ad0', 5); }
+    c.save(); c.translate(0, h);
+    poly(c, [[-8, -66], [-30, -58], [-16, -46]], '#9a78ec', { s: 2.5 }); poly(c, [[8, -68], [26, -62], [16, -47]], '#9a78ec', { s: 2.5 });
+    shape(c, '#6a48c0', p => { p.moveTo(-18, -27); p.quadraticCurveTo(-21, -56, 0, -80); p.quadraticCurveTo(21, -56, 18, -27); p.closePath(); }, { s: 6 });
+    for (const [x, y, q] of [[-7, -56, 3], [3, -64, 2.2], [7, -52, 2.6], [-10, -44, 2]]) dot(c, x, y, q, '#3c2480');
+    c.restore();
+    ell(c, 0, -31 + h * .6, 20, 5.4, '#d99a2b', { s: 2.5 }); for (const x of [-13, -4, 5, 14]) dot(c, x, -30 + h * .6, 1.4, INK);
+    ell(c, 1, -20, 19, 12, '#7d5ad0', { s: 4 });
+    eye(c, -3, -22, 6.6, { w: '#fff0b8' }); eye(c, 12, -22, 6, { w: '#fff0b8' });
+    line(c, [[-10, -30], [1, -27]], INK, 3); line(c, [[18, -30], [9, -27]], INK, 3);
+    tube(c, [[10, -11], [20, -7, 29, -12]], '#b97a24', 6); ell(c, 32, -13, 4, 6, '#d99a2b', { s: 1.5 });
+    dot(c, 38, -13, r + 1.4, '#05080f'); dot(c, 38, -13, r, '#2a1a4a'); dot(c, 36.4, -15, r * .3, '#a98af0');
+  },
   egg(c) {
     ell(c, 0, -15, 14, 17, '#f5d98a', { s: 4.5 }); ell(c, -13, -8, 8, 9, '#e8c06a', { s: 2.5 }); ell(c, 13, -7, 8, 9, '#e8c06a', { s: 2.5 });
     dot(c, 3, -15, 6, 'rgba(120,50,110,.75)', 8); eye(c, 4, -17, 2.6);
@@ -385,6 +435,43 @@ const E = {
     fin(c, [[-12, -18], [-30, -30], [-28, -8]], '#f07ab8');
     tube(c, [[-2, -8], [-4, 0]], '#8c4a94', 4); tube(c, [[8, -8], [10, 0]], '#8c4a94', 4);
     ell(c, 3, -18, 18, 14, '#b56ac0', { s: 4 }); eye(c, 8, -23, 7); line(c, [[8, -9], [15, -8, 20, -15]], INK, 2.6); teeth(c, 10, -10, 2, 4.4, 4); c.restore();
+  },
+  bullshark(c, f) {
+    const g = f || 0, b = [0, 2, -2][g], sw = [0, -6, 8][g];
+    poly(c, [[-24, -26], [-56, -52 + sw], [-46, -27 + sw * .5], [-56, -6 + sw], [-22, -14]], '#4f6578', { s: 4 });
+    for (const [x, X] of [[-12, -15], [12, 16]]) { tube(c, [[x, -12], [X, -2]], '#4f6578', 10); ell(c, X + 4, -3, 10, 5, '#3c4f60', { s: 2 }); }
+    c.save(); c.translate(0, b);
+    poly(c, [[-22, -56], [-34, -84], [-4, -66]], '#4f6578', { s: 4 });
+    tube(c, [[-20, -42], [-34, -32, -30, -20]], '#5d7589', 9); ell(c, -29, -17, 9.5, 9, '#5d7589', { s: 3 }); ell(c, -32, -28, 7, 4.4, '#d99a2b', { s: 2 });
+    shape(c, '#6b869c', p => { p.moveTo(-28, -16); p.quadraticCurveTo(-36, -62, -2, -72); p.quadraticCurveTo(28, -74, 50, -52); p.quadraticCurveTo(50, -44, 30, -42); p.lineTo(26, -36); p.quadraticCurveTo(32, -18, 20, -9); p.quadraticCurveTo(-8, -2, -28, -16); }, { s: 7 });
+    shape(c, '#e9efe6', p => { p.moveTo(-8, -10); p.quadraticCurveTo(-14, -32, 6, -38); p.lineTo(25, -36); p.quadraticCurveTo(31, -18, 19, -10); p.quadraticCurveTo(6, -6, -8, -10); }, { s: 3, lw: 1.8 });
+    shape(c, '#7a1c28', p => { p.moveTo(8, -46); p.lineTo(46, -47); p.quadraticCurveTo(40, -34 + g, 22, -33 + g); p.quadraticCurveTo(10, -36, 8, -46); }, { s: 1.5 });
+    teeth(c, 13, -46.5, 5, 6, 6); c.beginPath(); for (let i = 0; i < 4; i++) { c.moveTo(16 + i * 6, -34.6 + g); c.lineTo(19 + i * 6, -41 + g); c.lineTo(22 + i * 6, -35.4 + g); } c.fillStyle = '#fdf6de'; c.fill();
+    for (const [x, y, X, Y, q] of [[-4, -69, -14, -90, -20], [14, -71, 20, -93, 26]]) shape(c, '#f0dfb2', p => { p.moveTo(x - 6, y); p.quadraticCurveTo(q - 4, (y + Y) / 2, X, Y); p.quadraticCurveTo(q + 6, (y + Y) / 2 + 4, x + 7, y - 1); p.closePath(); }, { s: 2.5 });
+    ell(c, -3, -69, 9, 3.6, '#d99a2b', { s: 1.5, r: -.2 }); ell(c, 14, -71, 9, 3.6, '#d99a2b', { s: 1.5, r: .1 });
+    eye(c, 20, -58, 5.6, { w: '#ffd35a' }); dot(c, 22, -57, 2.2, '#c9281a'); line(c, [[10, -65], [27, -59]], INK, 4.4);
+    for (const x of [-8, -2, 4]) line(c, [[x, -52], [x - 3, -42]], INK, 2);
+    c.beginPath(); c.arc(46, -43, 6, 0, TAU); c.strokeStyle = INK; c.lineWidth = 5.4; c.stroke(); c.strokeStyle = '#f2c14a'; c.lineWidth = 2.6; c.stroke();
+    if (g === 2) for (const [x, y, q] of [[56, -56, 4.5], [62, -61, 3.4], [58, -49, 3]]) { dot(c, x, y, q + 1.4, INK); dot(c, x, y, q, '#f6fbf4'); }
+    tube(c, [[4, -38], [16, -26, 26, -26 - sw * .6]], '#5d7589', 10); ell(c, 22, -27 - sw * .4, 5, 7, '#d99a2b', { s: 2 }); ell(c, 32, -27 - sw * .6, 10.5, 10, '#6b869c', { s: 3.5 });
+    for (const y of [-31, -26, -21]) line(c, [[37, y - sw * .6], [41.5, y - sw * .6]], INK, 2);
+    c.restore();
+  },
+  wrack(c, f) {
+    const g = f || 0, w = [0, 3, -4][g], up = [0, 6, -12][g];
+    const frond = (pts, col, t) => { line(c, pts, INK, t + 4.6); line(c, pts, col, t); c.save(); c.translate(-1.2, -1.4); line(c, pts, 'rgba(220,255,170,.3)', t * .28); c.restore(); };
+    for (const [x, h, q] of [[-26, 54, -12], [-14, 74, -7], [16, 76, 9], [28, 52, 13]]) frond([[x * .6, -26], [x - q * .4 + w, -h * .7, x + q + w, -h], [x + q * 2.3 + w, -h - 5, x + q * 2.4 + w, -h + 12]], '#2c6e3e', 7.5);
+    shape(c, '#1f5636', p => { p.moveTo(-36, 0); p.quadraticCurveTo(-42, -48, 0, -60); p.quadraticCurveTo(42, -48, 36, 0); p.lineTo(25, -6); p.lineTo(15, 1); p.lineTo(4, -6); p.lineTo(-7, 1); p.lineTo(-17, -6); p.lineTo(-27, 1); p.closePath(); }, { s: 7 });
+    for (const [x, X, col] of [[-16, -38, '#3f8f4a'], [-9, -24, '#57a860'], [18, 37, '#3f8f4a'], [-3, -11, '#3f8f4a'], [13, 25, '#57a860']]) frond([[x * .5, -56], [X * 1.05 + w * .5, -44, X + w * .5, -8]], col, 7);
+    ell(c, 7, -34, 19, 13, '#0b1f18', { s: 0 });
+    for (const x of [0, 15]) { glow(c, x, -35, 13, 'rgba(255,226,90,.75)'); eye(c, x, -35, 5.6, { w: '#ffe27a' }); }
+    c.beginPath(); for (let i = 0; i < 5; i++) { c.moveTo(-5 + i * 5, -25); c.lineTo(-2.5 + i * 5, -20.5); c.lineTo(i * 5, -25); } c.fillStyle = '#e9efe6'; c.fill();
+    for (const [x, X, Y] of [[-12, -19, -76], [-3, -4, -84], [8, 11, -79], [16, 25, -71]]) poly(c, [[x - 5, -55], [X, Y], [x + 5, -55]], '#b07a42', { s: 2 });
+    ell(c, 2, -55, 21, 5, '#d99a2b', { s: 2.5 }); dot(c, 2, -55, 3.4, INK); dot(c, 2, -55, 2, '#ff6a50');
+    c.save(); c.translate(-22, -25); c.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - TAU / 4, r = i % 2 ? 3.6 : 9; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fillStyle = '#ff8a4a'; c.strokeStyle = INK; c.lineWidth = 2.6; c.lineJoin = 'round'; c.stroke(); c.fill(); c.restore();
+    frond([[26, -30], [44, -26, 46, -40 + up], [47, -54 + up, 56, -52 + up]], '#57a860', 8);
+    for (const [x, y] of [[43, -33 + up * .6], [49, -46 + up]]) { dot(c, x + 5, y, 4.6, INK); dot(c, x + 5, y, 3, '#d8c05a'); }
+    ell(c, 30, -28, 6, 7.5, '#d99a2b', { s: 2 });
   },
   oldpincers(c) {
     c.save(); c.scale(1.22, 1.22); crab(c, '#a8323e', '#7a2230');
@@ -509,14 +596,20 @@ const O = {
 };
 A.ALL = Object.assign({}, W, E, O);
 // Where the health pips go and how wide the shadow is.
-A.TOP = { boat: 84, boat2: 84, bosun: 84, frogman: 86, walrus: 78, otter: 82, harpooner: 78, keeper: 82, kite: 94, dynamo: 92, lineman: 90, stoker: 84, bellows: 78, wick: 108, selkie: 84, drifter: 92, sluice: 88, sapper: 86, fuse: 110, mortar: 96, mimic: 100, jester: 92, shade: 96, drummer: 110, bugler: 110, piper: 98, bulkhead: 86, rivet: 80, anchor: 90, nipper: 56, spitter: 62, urchin: 62, skipper: 52, puffer: 64, hermit: 62, sawfish: 60, jelly: 70, eel: 66, angler: 78, conch: 68, brood: 62, kelper: 70, worm: 62, egg: 38, fry: 34, oldpincers: 68, matron: 92, stormray: 82, gulper: 76, ironsaw: 72, choir: 80, dredger: 106, bell: 126, mother: 118, tentacle: 76, barrel: 52, buoy: 62, rod: 88 };
-A.WIDE = { dredger: 1.7, mother: 1.8, bell: 1.5, oldpincers: 1.3, matron: 1.3, gulper: 1.3, ironsaw: 1.3, choir: 1.3, stormray: 1.1, egg: .7, fry: .6 };
+A.TOP = { boat: 84, boat2: 84, bosun: 84, frogman: 86, walrus: 78, otter: 82, harpooner: 78, keeper: 82, kite: 94, dynamo: 92, lineman: 90, stoker: 84, bellows: 78, wick: 108, selkie: 84, drifter: 92, sluice: 88, sapper: 86, fuse: 110, mortar: 96, mimic: 100, jester: 92, shade: 96, drummer: 110, bugler: 110, piper: 98, bulkhead: 86, rivet: 80, anchor: 90, nipper: 56, spitter: 62, urchin: 62, skipper: 52, puffer: 64, hermit: 62, sawfish: 60, jelly: 70, eel: 66, angler: 78, conch: 68, brood: 62, kelper: 70, worm: 62, egg: 38, fry: 34, oldpincers: 68, bullshark: 88, wrack: 86, mantis: 68, hagfish: 72, inkfish: 78, matron: 92, stormray: 82, gulper: 76, ironsaw: 72, choir: 80, dredger: 106, bell: 126, mother: 118, tentacle: 76, barrel: 52, buoy: 62, rod: 88 };
+A.WIDE = { bullshark: 1.3, wrack: 1.4, dredger: 1.7, mother: 1.8, bell: 1.5, oldpincers: 1.3, matron: 1.3, gulper: 1.3, ironsaw: 1.3, choir: 1.3, stormray: 1.1, egg: .7, fry: .6 };
 
 // One fixed pixel grid for every sprite, independent of zoom and display density.
 const SPRITE_PIXEL = A.pixelSize = 1.25;
 const cache = new Map();
-A.sprite = (type, _px, tint) => {
-  const key = type + '|' + (tint || '');
+// Monsters drawn in code with three idle poses, as the sheets have: [rest ms, action ms].
+A.LIVE = { mantis: [980, 420], hagfish: [1120, 560], inkfish: [1020, 520], bullshark: [1040, 520], wrack: [1180, 600] };
+// Super monsters are blue: brightness picked off this ramp, for any that have no blue sheet.
+const BLUES = [[0, 8, 18, 38], [70, 20, 58, 134], [130, 47, 114, 214], [190, 127, 188, 255], [255, 234, 246, 255]];
+const blue = v => { const i = BLUES.findIndex(b => v <= b[0]), b = BLUES[Math.max(1, i)], a = BLUES[Math.max(1, i) - 1], t = (v - a[0]) / (b[0] - a[0]); return [1, 2, 3].map(j => a[j] + (b[j] - a[j]) * t); };
+A.sprite = (type, _px, tint, frame, sup) => {
+  const live = A.LIVE[type], f = live && (frame === 1 || frame === 2) ? frame : 0, sb = sup && E[type];
+  const key = type + '|' + f + '|' + (tint || '') + (sb ? '|s' : '');
   let im = cache.get(key);
   if (im) return im;
   if (cache.size > 260) cache.clear();
@@ -527,12 +620,13 @@ A.sprite = (type, _px, tint) => {
   const c = im.getContext('2d');
   c.scale(1 / SPRITE_PIXEL, 1 / SPRITE_PIXEL);
   c.translate(110, 145);
-  (A.ALL[type] || E.nipper)(c);
+  (A.ALL[type] || E.nipper)(c, f);
 
   // Step the edge coverage and glow opacity so each pixel reads as a block.
   const pixels = c.getImageData(0, 0, im.width, im.height);
   for (let i = 3; i < pixels.data.length; i += 4) {
-    pixels.data[i] = Math.round(pixels.data[i] * 4 / 255) * 255 / 4;
+    pixels.data[i] = live ? pixels.data[i] > 118 ? 255 : 0 : Math.round(pixels.data[i] * 4 / 255) * 255 / 4;
+    if (sb && pixels.data[i]) { const d = pixels.data, n = blue(d[i - 3] * .3 + d[i - 2] * .59 + d[i - 1] * .11); d[i - 3] = n[0]; d[i - 2] = n[1]; d[i - 1] = n[2]; }
   }
   c.putImageData(pixels, 0, 0);
 
