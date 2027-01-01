@@ -15,6 +15,8 @@ const UT = G.UT, { DIRS, at, on, ix } = UT, H = UT.H;
 const unitAt = K => at(K.C, K.t.x, K.t.y);
 const foes = C => UT.monsters(C);
 const ring = (K, f) => { for (const [dx, dy] of DIRS) f(K.t.x + dx, K.t.y + dy, dx, dy); };
+// who a blast shoves: if the blast sets something off that kills them first, they are shoved all the same
+const beside = K => UT.knocked(DIRS.map(([a, b]) => at(K.C, K.t.x + a, K.t.y + b)));
 const spawnObj = (K, type, hp) => UT.addUnit(K.C, type, K.t.x, K.t.y, hp ? { hp, max: hp } : null);
 const MELEE = { k: 'melee', need: 'unit' }, STRIKE = { k: 'melee', need: 'strike' }, LINE = { k: 'line', need: 'strike' }, LINEU = { k: 'line', need: 'unit' }, ARC = { k: 'line', need: 'wire' };
 const SELF = { k: 'self' }, DIR = { k: 'dir' };
@@ -36,7 +38,7 @@ harpoon: { n: 'Harpoon', a: 'force', ty: 'A', r: 'b', c: 1, tg: LINE, dmg: [0], 
   f: K => { const q = unitAt(K); ev(K, 'line'); UT.doomed(K.C, q, () => { H.atk(K, K.t.x, K.t.y, K.v[0]); H.push(K, q, -K.t.dx, -K.t.dy, K.v[1]); }); } },
 charge: { n: 'Depth Charge', a: 'force', ty: 'A', r: 'b', c: 1, tg: lob(), dmg: [0], v: [1], vu: [2],
   d: v => `{Lob}. Deal ${v[0]}, then {push} everything beside it away 1.`,
-  f: K => { lobEv(K, 'bomb'); H.atk(K, K.t.x, K.t.y, K.v[0]); ring(K, (x, y, dx, dy) => H.push(K, at(K.C, x, y), dx, dy, 1)); } },
+  f: K => { lobEv(K, 'bomb'); UT.doomed(K.C, beside(K), () => { H.atk(K, K.t.x, K.t.y, K.v[0]); ring(K, (x, y, dx, dy) => H.push(K, at(K.C, x, y), dx, dy, 1)); }); } },
 shoulder: { n: 'Shoulder Check', a: 'force', ty: 'A', r: 'c', c: 0, tg: MELEE, v: [1], vu: [2],
   d: v => `{Push} ${v[0]}.`,
   f: K => { H.push(K, unitAt(K), K.t.dx, K.t.dy, K.v[0]); } },
@@ -46,7 +48,7 @@ haymaker: { n: 'Haymaker', a: 'force', ty: 'A', r: 'c', c: 2, tg: STRIKE, dmg: [
   f: K => { const q = unitAt(K); UT.doomed(K.C, q, () => { H.atk(K, K.t.x, K.t.y, K.v[0]); H.push(K, q, K.t.dx, K.t.dy, K.v[1]); }); } },
 bullrush: { n: 'Bull Rush', a: 'force', ty: 'A', r: 'c', c: 1, tg: DIR, dmg: [0], moves: 1, v: [2, 1], vu: [3, 1],
   d: v => `Charge until something is in the way. Deal it ${v[0]} and {push} it ${v[1]}.`,
-  f: K => { const { C, u, t } = K; dash(K); const x = u.x + t.dx, y = u.y + t.dy; if (!on(x, y) || u.dead) return; const q = at(C, x, y); H.atk(K, x, y, K.v[0]); H.push(K, q, t.dx, t.dy, K.v[1]); } },
+  f: K => { const { C, u, t } = K; dash(K); const x = u.x + t.dx, y = u.y + t.dy; if (!on(x, y) || u.dead) return; const q = at(C, x, y); UT.doomed(C, q, () => { H.atk(K, x, y, K.v[0]); H.push(K, q, t.dx, t.dy, K.v[1]); }); } },
 gust: { n: 'Foghorn', a: 'force', ty: 'A', r: 'c', c: 1, tg: DIR, v: [1], vu: [2],
   d: v => `{Push} everything in a line away ${v[0]}.`,
   f: K => { const { C, u, t } = K, l = []; for (let i = 1; i < 8; i++) { const x = u.x + t.dx * i, y = u.y + t.dy * i; if (!on(x, y)) break; const q = at(C, x, y); if (q) l.push(q); }
@@ -71,7 +73,7 @@ billiards: { n: 'Skittles', a: 'force', ty: 'A', r: 'u', c: 1, tg: MELEE, v: [4,
   f: K => { H.push(K, unitAt(K), K.t.dx, K.t.dy, K.v[0], { chain: K.v[1] }); } },
 leap: { n: 'Cannonball', a: 'force', ty: 'A', r: 'u', c: 2, cu: 1, tg: lob('land'), dmg: [0], moves: 1, v: [1],
   d: v => `Leap to a tile. Deal ${v[0]} to everything beside it and {push} it away 1.`,
-  f: K => { const { C, u, t } = K; u.x = t.x; u.y = t.y; UT.ev(C, 'hop', { id: u.id, big: 1 }); ring(K, (x, y, dx, dy) => { const q = at(C, x, y); H.atk(K, x, y, K.v[0]); H.push(K, q, dx, dy, 1); }); UT.enter(C, u); } },
+  f: K => { const { C, u, t } = K; u.x = t.x; u.y = t.y; UT.ev(C, 'hop', { id: u.id, big: 1 }); ring(K, (x, y, dx, dy) => { const q = at(C, x, y); UT.doomed(C, q, () => { H.atk(K, x, y, K.v[0]); H.push(K, q, dx, dy, 1); }); }); UT.enter(C, u); } },
 fullsail: { n: 'Full Sail', a: 'force', ty: 'A', r: 'u', c: 1, tg: LINEU, v: [7, 0], vu: [7, 1],
   d: v => `{Push} the first thing in a line until it stops. Its {collision} deals +1 for every tile it flew${v[1] ? ', and 1 more' : ''}.`,
   f: K => { const q = unitAt(K); ev(K, 'gust'); H.push(K, q, K.t.dx, K.t.dy, K.v[0], { sail: 1, bump: K.v[1] }); } },
@@ -82,7 +84,7 @@ magnet: { n: 'Four Lines Out', a: 'force', ty: 'A', r: 'u', c: 1, tg: SELF, dmg:
 broadside: { n: 'Broadside', a: 'force', ty: 'A', r: 'r', c: 2, tg: SELF, dmg: [0], v: [2, 1], vu: [3, 2],
   d: v => `Fire in all four directions. Each shot deals ${v[0]} and {pushes} ${v[1]}.`,
   f: K => { const { C, u } = K; const hits = DIRS.map(([dx, dy]) => ({ dx, dy, r: UT.ray(C, u.x, u.y, dx, dy, u) })).filter(h => h.r);
-    for (const { dx, dy, r } of hits) { const q = at(C, r[0], r[1]); if (q && q.side === 'w') continue; if (!q && !UT.solid(C, r[0], r[1])) continue; UT.ev(C, 'proj', { x: u.x, y: u.y, tx: r[0], ty: r[1], s: 'ball' }); H.atk(K, r[0], r[1], K.v[0]); H.push(K, q, dx, dy, K.v[1]); } } },
+    for (const { dx, dy, r } of hits) { const q = at(C, r[0], r[1]); if (q && q.side === 'w') continue; if (!q && !UT.solid(C, r[0], r[1])) continue; UT.ev(C, 'proj', { x: u.x, y: u.y, tx: r[0], ty: r[1], s: 'ball' }); UT.doomed(C, q, () => { H.atk(K, r[0], r[1], K.v[0]); H.push(K, q, dx, dy, K.v[1]); }); } } },
 swell: { n: 'Groundswell', a: 'force', ty: 'S', r: 'r', c: 2, cu: 1, tg: DIR, v: [1], x: 1,
   d: v => `{Push} every monster on the shore ${v[0]} in one direction. {Spent}.`,
   f: K => { const { C, t, u } = K; UT.ev(C, 'gale', { dx: t.dx, dy: t.dy }); UT.pushAll(C, foes(C), t.dx, t.dy, K.v[0] + UT.further(u), { bump: UT.bumps(u) }); if (UT.a2(u, 'bellows')) for (const q of foes(C)) if (!q.dead && !q.heavy) UT.burnUnit(C, q); } },
@@ -144,14 +146,14 @@ molotov: { n: 'Lamp Oil', a: 'ember', ty: 'S', r: 'c', c: 0, tg: near(2, 'tile')
   d: (v, up) => `{Ignite} a tile within ${up ? 4 : 2}.`, f: K => { UT.ignite(K.C, K.t.x, K.t.y); } },
 kindle: { n: 'Flare Gun', a: 'ember', ty: 'A', r: 'c', c: 1, tg: LINEU, dmg: [0], v: [1, 1], vu: [2, 1],
   d: v => `Hit the first thing in a line for ${v[0]}, {ignite} it and {push} it ${v[1]}.`,
-  f: K => { const q = unitAt(K); ev(K, 'flare'); H.atk(K, K.t.x, K.t.y, K.v[0]); UT.burnUnit(K.C, q); H.push(K, q, K.t.dx, K.t.dy, K.v[1]); } },
+  f: K => { const q = unitAt(K); ev(K, 'flare'); UT.doomed(K.C, q, () => { H.atk(K, K.t.x, K.t.y, K.v[0]); UT.burnUnit(K.C, q); H.push(K, q, K.t.dx, K.t.dy, K.v[1]); }); } },
 brand: { n: 'Branding Iron', a: 'ember', ty: 'A', r: 'c', c: 1, tg: STRIKE, dmg: [0, 1], v: [2, 4], vu: [3, 6],
   d: v => `Deal ${v[0]}, or ${v[1]} if the target is {burning}.`, f: K => { const q = unitAt(K); H.atk(K, K.t.x, K.t.y, q && q.burn ? K.v[1] : K.v[0]); } },
 barrel: { n: 'Powder Barrel', a: 'ember', ty: 'S', r: 'c', c: 1, cu: 0, tg: near(3, 'empty'), keg: [0], v: [2],
   d: v => `Set down a barrel within 3. It bursts for ${burst(v, ', houses too,')} and {ignites} it.`, f: K => { spawnObj(K, 'barrel'); } },
 ringfire: { n: 'Ring of Fire', a: 'ember', ty: 'A', r: 'u', c: 1, tg: SELF, dmg: [0], v: [0, 1], vu: [1, 1],
   d: v => `${v[0] ? `Deal ${v[0]} to` : '{Ignite}'} everything beside you${v[0] ? ', {ignite} it' : ''} and {push} it away ${v[1]}.`,
-  f: K => { ring(K, (x, y, dx, dy) => { const q = at(K.C, x, y); if (K.v[0]) H.atk(K, x, y, K.v[0]); if (!q || q.side !== 'w') UT.ignite(K.C, x, y); H.push(K, q, dx, dy, K.v[1]); }); } },
+  f: K => { ring(K, (x, y, dx, dy) => { const q = at(K.C, x, y); UT.doomed(K.C, q, () => { if (K.v[0]) H.atk(K, x, y, K.v[0]); if (!q || q.side !== 'w') UT.ignite(K.C, x, y); H.push(K, q, dx, dy, K.v[1]); }); }); } },
 detonate: { n: 'Backdraft', a: 'ember', ty: 'A', r: 'u', c: 1, tg: SELF, dmg: [0], v: [2], vu: [3],
   d: v => `Every {burning} monster takes ${v[0]} and stops {burning}.`,
   f: K => { for (const q of foes(K.C)) if (q.burn && !q.dead) { UT.ev(K.C, 'boom', { x: q.x, y: q.y, n: 1 }); H.atk(K, q.x, q.y, K.v[0]); q.burn = 0; } } },
@@ -438,7 +440,7 @@ barrage: { n: 'Rolling Barrage', by: 'powder', returns: 1, a: 'ember', ty: 'A', 
   f: K => { lobEv(K, 'bomb'); UT.ev(K.C, 'boom', { x: K.t.x, y: K.t.y, n: 3 }); H.atk(K, K.t.x, K.t.y, K.v[0]); ring(K, (x, y) => H.atk(K, x, y, K.v[0])); } },
 blastdrill: { n: 'Blasting Drill', by: 'powder', practised: 1, a: 'ember', ty: 'A', r: 'u', c: 3, tg: lob(), dmg: [0], v: [3, 2], vu: [5, 3],
   d: v => `{Lob}. Deal ${v[0]}, then {push} everything beside it away ${v[1]}. {Practised}.`,
-  f: K => { lobEv(K, 'bomb'); H.atk(K, K.t.x, K.t.y, K.v[0]); ring(K, (x, y, dx, dy) => H.push(K, at(K.C, x, y), dx, dy, K.v[1])); } },
+  f: K => { lobEv(K, 'bomb'); UT.doomed(K.C, beside(K), () => { H.atk(K, K.t.x, K.t.y, K.v[0]); ring(K, (x, y, dx, dy) => H.push(K, at(K.C, x, y), dx, dy, K.v[1])); }); } },
 curtain: { n: 'Curtain Call', by: 'masquerade', returns: 1, a: 'tide', ty: 'S', r: 'u', c: 4, tg: SELF, v: [4, 1], vu: [6, 2],
   d: v => `Turn every monster within ${v[0]} a quarter turn clockwise. Their attacks deal +${v[1]}. {Returning}.`,
   f: K => { for (const q of foes(K.C)) if (aims(q) && UT.dist(q, K.u) <= K.v[0]) turnTo(K, q, -q.intent.dy, q.intent.dx, K.v[1]); } },

@@ -216,7 +216,7 @@ function hitTile(C, x, y, n, src, by, opt) {
 function die(C, u, how) {
   if (u.dead) return;
   // a unit whose death is held (see doomed) stays on the board until the card finishes; a sweep still counts as one
-  if (C.hold === u) { if (!C.holdHow || how === 'swept') C.holdHow = how; return; }
+  if (C.hold && C.hold.has(u)) { if (!C.hold.get(u) || how === 'swept') C.hold.set(u, how); return; }
   if (u.side === 'w' && has(C, 'door') && !C.st.door) {
     C.st.door = 1; u.hp = 1;
     ev(C, 'text', { x: u.x, y: u.y, s: 'Watertight Door', c: 'good' }); shieldUnit(C, u); return;
@@ -384,10 +384,9 @@ function push(C, u, dx, dy, n, opt) {
     if (!on(x, y)) break;
     if (blocked(C, x, y)) {
       const o = opt && opt.sail ? Object.assign({}, opt, { bump: (opt.bump || 0) + k }) : opt;
-      const q = collide(C, u, x, y, o);
       // Skittles sends on whatever it hit; Domino Effect does so whenever monster meets monster
-      const on1 = (opt && opt.chain || 0) + (q && u.side === 'e' && q.side === 'e' ? C.pw.domino || 0 : 0);
-      if (on1 && q && !q.dead) push(C, q, dx, dy, on1, { bump: opt && opt.bump });
+      const q = at(C, x, y), on1 = (opt && opt.chain || 0) + (q && u.side === 'e' && q.side === 'e' ? C.pw.domino || 0 : 0);
+      doomed(C, on1 ? knocked([q]) : null, () => { collide(C, u, x, y, o); if (on1 && q && !q.dead) push(C, q, dx, dy, on1, { bump: opt && opt.bump }); });
       break;
     }
     u.x = x; u.y = y; k++;
@@ -401,11 +400,19 @@ function pushAll(C, list, dx, dy, n, opt) {
   list = list.slice().sort((a, b) => (b.x * dx + b.y * dy) - (a.x * dx + a.y * dy));
   for (const u of list) push(C, u, dx, dy, n, opt);
 }
-// Run f with u's death held back, so a monster a card kills still gets shoved into whatever is behind it.
-function doomed(C, u, f) {
-  if (!u || C.hold) return f();
-  C.hold = u; C.holdHow = null;
-  try { f(); } finally { const how = C.holdHow; C.hold = C.holdHow = null; if (how) die(C, u, how); }
+// Run f with the deaths of us (a unit or a list) held back. Anything that hurts a unit and then pushes it goes through here:
+// a kill never cancels the push, so the body still slams into whatever is behind it. C.hold: unit -> how it died, if it did.
+function doomed(C, us, f) {
+  const mine = [].concat(us).filter(u => u && !u.dead && !(C.hold && C.hold.has(u)));
+  if (!mine.length) return f();
+  const hold = C.hold = C.hold || new Map();
+  for (const u of mine) hold.set(u, null);
+  try { f(); } finally {
+    const l = mine.map(u => [u, hold.get(u)]);
+    for (const u of mine) hold.delete(u);
+    if (!hold.size) C.hold = null;
+    for (const [u, how] of l) if (how) die(C, u, how);
+  }
 }
 Object.assign(UT, { push, pushAll, enter, collide, doomed });
 
@@ -518,6 +525,8 @@ function tilesOf(C, u, it, px, py) {
   return out;
 }
 UT.tilesOf = tilesOf;
+// Who is still shoved by a blow that kills them: divers and monsters. Barrels, buoys and the boat go off or break where they stand.
+const knocked = UT.knocked = l => l.filter(q => q && q.side !== 'o');
 function attack(C, u) {
   const it = u.intent;
   if (!it || u.dead) return;
@@ -537,8 +546,7 @@ function attack(C, u) {
       if (on(tx, ty)) {
         const q = at(C, tx, ty);
         ev(C, 'swing', { id: u.id, x: tx, y: ty });
-        hitTile(C, tx, ty, d, 'enemy', u);
-        if (q && !q.dead) push(C, q, it.dx, it.dy, 1);
+        doomed(C, knocked([q]), () => { hitTile(C, tx, ty, d, 'enemy', u); if (q && !q.dead) push(C, q, it.dx, it.dy, 1); });
       }
       if (!u.dead) enter(C, u);
       return;
@@ -595,12 +603,14 @@ function attack(C, u) {
   else ev(C, 'swing', { id: u.id, x: u.x + it.dx, y: u.y + it.dy });
   if (it.slam) ev(C, 'slam', { id: u.id, tiles: ts });
   const hits = ts.map(([a, b]) => at(C, a, b));
-  for (const [a, b] of ts) hitTile(C, a, b, d, 'enemy', u);
-  if (it.push) for (const q of hits) if (q && !q.dead) {
-    let dx = it.dx, dy = it.dy;
-    if (!dx && !dy) { dx = Math.sign(q.x - u.x); dy = dx ? 0 : Math.sign(q.y - u.y); }
-    push(C, q, dx, dy, it.push);
-  }
+  doomed(C, it.push ? knocked(hits) : null, () => {
+    for (const [a, b] of ts) hitTile(C, a, b, d, 'enemy', u);
+    if (it.push) for (const q of hits) if (q && !q.dead) {
+      let dx = it.dx, dy = it.dy;
+      if (!dx && !dy) { dx = Math.sign(q.x - u.x); dy = dx ? 0 : Math.sign(q.y - u.y); }
+      push(C, q, dx, dy, it.push);
+    }
+  });
   if (it.kelp && !C.sim) foist(C, 'kelp', u.sup ? 'draw' : 'discard', ts[0][0], ts[0][1], it.kelp);
 }
 // The enemy adds a card to your 'draw' pile (somewhere random), 'discard' pile or 'hand', for this battle. x, y: the tile it comes from.
