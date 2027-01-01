@@ -201,7 +201,7 @@ bait: { n: 'Bait', a: 'tide', ty: 'S', r: 'u', c: 1, cu: 0, tg: near(4, 'turns')
   d: () => `Turn a monster within 4 around. Its attack points the other way.`, f: K => { const q = unitAt(K); q.intent = Object.assign({}, q.intent, { dx: -q.intent.dx, dy: -q.intent.dy }); UT.ev(K.C, 'turned', { id: q.id }); } },
 provoke: { n: 'Provoke', a: 'tide', ty: 'S', r: 'u', c: 1, tg: near(4, 'acts'), v: [], tgu: near(ANY, 'acts'), x: 1, xu: false,
   d: (v, up) => `A monster ${up ? 'anywhere' : 'within 4'} attacks right now instead of later.${up ? '' : ' {Spent}.'}`, f: K => { const q = unitAt(K); UT.ev(K.C, 'act', { id: q.id }); UT.attack(K.C, q); q.intent = null; } },
-pincer: { n: 'Weak Point', a: 'tide', ty: 'S', r: 'u', c: 0, tg: near(3, 'foe'), v: [3], tgu: near(ANY, 'foe'), x: 1, xu: false,
+pincer: { n: 'Weak Point', a: 'tide', ty: 'S', r: 'u', c: 0, tg: near(3, 'foe'), v: [3], vu: [2], tgu: near(ANY, 'foe'), x: 1, xu: false,
   d: (v, up) => `{Crack} ${v[0]} to a monster ${up ? 'anywhere.' : 'within 3. {Spent}.'}`, f: K => { UT.crack(K.C, unitAt(K), K.v[0]); } },
 echo: { n: 'Echo Shell', a: 'tide', ty: 'S', r: 'u', c: 0, tg: SELF, v: [0], vu: [1], x: 1,
   d: v => `The next Attack or Skill you play this turn returns to your hand.${v[0] ? ' Draw 1.' : ''} {Spent}.`, f: K => { K.C.fl.echo = 1; UT.ev(K.C, 'text', { x: K.u.x, y: K.u.y, s: 'Echo', c: 'good' }); if (K.v[0]) UT.drawCards(K.C, K.v[0]); } },
