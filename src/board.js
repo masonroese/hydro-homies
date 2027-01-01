@@ -661,13 +661,19 @@ function draw() {
   L.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const F = live && U.fc ? U.fc : null;
   seeThrough(C);
-  for (const [, kind, q] of L) if (kind === 2) drawSwell(q); else if (kind === 3) { c.save(); c.translate(px(q % 8, q >> 3), py(q % 8, q >> 3)); c.scale(k, k); c.globalAlpha = thin[q]; spr('v' + V.K[q], g => A.reeds(g, V.K[q], B.act, true)); c.restore(); } else if (kind) unit(q, live, F); else {
+  for (const [, kind, q] of L) if (kind === 2) drawSwell(q); else if (kind === 3) {
+    c.save(); c.translate(px(q % 8, q >> 3), py(q % 8, q >> 3)); c.scale(k, k); c.globalAlpha = thin[q];
+    if (!terrain('reeds', q, true)) spr('v' + V.K[q], g => A.reeds(g, V.K[q], B.act, true));
+    c.restore();
+  } else if (kind) unit(q, live, F); else {
     const x = q % 8, y = q >> 3, X = px(x, y), Y = py(x, y), t = V.T[q];
     c.save(); c.translate(X, Y); c.scale(k, k); c.globalAlpha = thin[q];
     if (t === HOUSE) { if (F && F.H[q] < (base || C).H[q]) c.translate(Math.sin(now * 38) * .7, 0); if (!(C && C.bld && (C.bld.tiles || [C.bld.i]).includes(q) && (q !== (C.bld.tiles || [C.bld.i]).slice(-1)[0] || landmark(C.bld.id))) && !landmark(V.H[q] > 1 ? 'boarding' : 'cottage')) spr('h' + V.H[q] + V.K[q], g => A.house(g, V.H[q], V.K[q], B.act)); }
-    else if (t === ROCK) spr('r' + V.H[q] + V.K[q], g => A.rock(g, V.H[q], V.K[q] % 3, B.act));
-    else if (t === REEDS) spr('w' + V.K[q], g => A.reeds(g, V.K[q], B.act, false));
-    else if (V.K[q] === 9) spr('x', g => A.rubble(g));
+    else if (t === ROCK) {
+      if (!terrain('rock', q, V.H[q] < 2)) spr('r' + V.H[q] + V.K[q], g => A.rock(g, V.H[q], V.K[q] % 3, B.act));
+    } else if (t === REEDS) {
+      if (!terrain('reeds', q, false)) spr('w' + V.K[q], g => A.reeds(g, V.K[q], B.act, false));
+    } else if (V.K[q] === 9) spr('x', g => A.rubble(g));
     if (V.F[q]) for (const [a, b, s] of [[-14, -3, .62], [13, 0, .7], [0, 7, .85]]) { const f = 1 + Math.sin(now * 11 + a + q) * .13; fxProps(p => { c.save(); c.translate(a, b); c.scale(.9, f); c.globalAlpha = V.F[q] > 1 ? 1 : .65; p.flame(0, 0, s); c.restore(); }); }
     if (t === HOUSE && V.SH[q]) houseBubble(C, q);
     c.restore();
@@ -770,6 +776,23 @@ function landmark(id) {
   return true;
 }
 for (const id in BLDS) (bldIm[id] = new Image()).src = 'src/sprites/buildings/' + id + '.png';   // ready before the first battle
+// Terrain sheets have three variants and two rows, with the tile centred at (40, 44).
+// The second row is either cracked rock or the reeds in front of a unit.
+const terrainSheets = {};
+for (const kind of ['rock', 'reeds']) terrainSheets[kind] = A.PAL.map((_, act) => {
+  const im = new Image();
+  im.src = 'src/sprites/terrain/' + kind + '-' + act + '.png';
+  return im;
+});
+function terrain(kind, tile, lower) {
+  const im = terrainSheets[kind][B.act], w = 80, h = 64, s = 92 / 72;
+  if (!im || !im.complete || im.naturalWidth !== 3 * w || im.naturalHeight !== 2 * h) return false;
+  c.save();
+  c.imageSmoothingEnabled = false;
+  c.drawImage(im, (V.K[tile] % 3) * w, lower ? h : 0, w, h, -40 * s, -44 * s, w * s, h * s);
+  c.restore();
+  return true;
+}
 // the bubble over a house tile, at the houses' own pixel size, or one big one over a 2x2 landmark (in tile units, origin at the tile centre)
 function houseBubble(C, q, grow) {
   const t = C && C.bld && C.bld.tiles, p = 92 / 72 * (grow || 1);
