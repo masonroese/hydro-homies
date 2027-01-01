@@ -731,6 +731,9 @@ function templates(C, u) {
   }
   return out;
 }
+// How much a monster wants each thing it could hit, before up to 5 points of luck. A house (or a buoy) is worth as much as a diver:
+// divers can walk out of the way, houses can't.
+const WANT = { diver: 8, house: 8, boat: 14 };
 function scoreAttack(C, u, it, x, y, claim) {
   let s = 0;
   if (it.k === 'ward' || it.k === 'call') {
@@ -744,14 +747,14 @@ function scoreAttack(C, u, it, x, y, claim) {
     if (it.k === 'egg') { s += blocked(C, a, b) || C.T[i] === WATER || C.F[i] || C.spawns.some(p => p.x === a && p.y === b) ? -9 : 4; continue; }
     if (q && q !== u) {
       // the boat draws more fire than anything else, until somebody already has it covered. A pull can't move it, so it has to be close.
-      if (q.type === 'boat') s += it.k === 'pull' && Math.abs(a - x) + Math.abs(b - y) > 1 ? 0 : (claim[i] || 0) > (q.shield ? it.d : 0) ? 2 : 12 - (q.shield ? 3 : 0);
-      else if (q.side === 'w') s += 8 + (q.hp <= it.d ? 1 : 0) - (q.shield ? 3 : 0) + (it.crack || it.stuck ? 3 : 0);   // no use on a house
+      if (q.type === 'boat') s += it.k === 'pull' && Math.abs(a - x) + Math.abs(b - y) > 1 ? 0 : (claim[i] || 0) > (q.shield ? it.d : 0) ? 2 : WANT.boat - (q.shield ? 3 : 0);
+      else if (q.side === 'w') s += WANT.diver + (q.hp <= it.d ? 1 : 0) - (q.shield ? 3 : 0) + (it.crack || it.stuck ? 3 : 0);   // no use on a house
       else if (q.side === 'e') s -= 8;
       // a buoy is as good as a house, until somebody already has it covered
-      else s += q.type === 'buoy' && q.hp > (claim[i] || 0) ? 6 - (q.shield ? 2 : 0) : 1;
+      else s += q.type === 'buoy' && q.hp > (claim[i] || 0) ? WANT.house - (q.shield ? 2 : 0) : 1;
     } else if (C.T[i] === HOUSE) {
       const left = C.H[i] - (claim[i] || 0);
-      s += left > 0 ? 5.5 + Math.min(left, it.d) * 0.5 - (C.SH[i] ? 2 : 0) + (bldPer(C, i) - 1) : 1;
+      s += left > 0 ? WANT.house + (Math.min(left, it.d) - 1) * 0.5 - (C.SH[i] ? 2 : 0) + (bldPer(C, i) - 1) : 1;
     }
   }
   if (it.k === 'charge') {
