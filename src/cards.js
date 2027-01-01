@@ -185,8 +185,11 @@ march: { n: 'Double Time', a: 'tide', ty: 'S', r: 'c', c: 0, tg: SELF, dry: 1, v
   d: v => `The diver using this may move again, unless stuck in water.${v[0] ? ' Draw 1.' : ''}`, need: (C, u) => !!u && !!u.moved, no: 'This diver can still move', f: K => { const q = K.u; q.moved = 0; UT.ev(K.C, 'text', { x: q.x, y: q.y, s: 'Move again', c: 'good' }); if (K.v[0]) UT.drawCards(K.C, K.v[0]); } },
 zip: { n: 'Grapple Line', a: 'tide', ty: 'S', r: 'c', c: 0, tg: { k: 'dir', open: 1 }, v: [0], vu: [1],
   d: v => `Fly in a straight line until something stops you.${v[0] ? ' Draw 1.' : ''}`, f: K => { dash(K); if (K.v[0]) UT.drawCards(K.C, K.v[0]); } },
-plug: { n: 'Plug the Hole', a: 'tide', ty: 'S', r: 'c', c: 1, cu: 0, tg: near(ANY, 'hole'), v: [], x: 1,
-  d: () => `Seal a burrow. Nothing comes out of it. {Spent}.`, f: K => { const { C, t } = K; C.spawns = C.spawns.filter(s => s.x !== t.x || s.y !== t.y); C.st.blocked++; UT.ev(C, 'blocked', { x: t.x, y: t.y }); } },
+plug: { n: 'Plug the Hole', a: 'tide', ty: 'S', r: 'c', c: 1, cu: 0, tg: near(1, 'hole'), v: [], x: 1,
+  d: () => `Seal a burrow within 1 with a rock. {Spent}.`, f: K => {
+    const { C, t } = K, i = UT.ix(t.x, t.y); C.spawns = C.spawns.filter(s => s.x !== t.x || s.y !== t.y); C.st.blocked++;
+    C.T[i] = UT.ROCK; C.H[i] = 2; C.K[i] = i % 3; C.F[i] = 0; UT.ev(C, 'blocked', { x: t.x, y: t.y, s: 'Sealed' });
+  } },
 repairs: { n: 'Field Repairs', a: 'tide', ty: 'S', r: 'c', c: 1, tg: near(3, 'hurt'), v: [2], vu: [3],
   d: v => `Repair ${v[0]} on a diver within 3 and {bubble} it.`, f: K => { const q = unitAt(K); q.hp = Math.min(q.max, q.hp + K.v[0]); UT.ev(K.C, 'heal', { x: q.x, y: q.y, id: q.id, n: K.v[0] }); UT.shieldUnit(K.C, q); } },
 crossfire: { n: 'Crossfire', a: 'tide', ty: 'A', r: 'c', c: 1, tg: near(ANY, 'foe'), dmg: [0], v: [1], vu: [2],

@@ -1156,7 +1156,7 @@ UT.targets = (C, u, tg) => {
       case 'water': return !q && t === WATER;
       case 'barrel': return !!q && q.type === 'barrel';
       case 'land': return !q && !solid(C, x, y);
-      case 'hole': return C.spawns.some(s => s.x === x && s.y === y);
+      case 'hole': return !q && C.spawns.some(s => s.x === x && s.y === y);
       case 'tile': return t !== HOUSE && t !== ROCK;
       case 'light': return !!q && q.side === 'e' && !q.heavy;
       case 'strike': return q ? true : t === ROCK;

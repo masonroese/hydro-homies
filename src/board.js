@@ -283,7 +283,7 @@ const ANIM = {
     applySnap(e.snap, true); snd('wave'); const [x, y] = at(e.x, e.y);
     add(x, y, 16, { up: 1, c: ['#e6fbff', '#8fd6d8', '#54b9cf'], v: 190, w: 40 }); fx(420, t => ringFx(x, y, 12 + t * 46, '#8fe9f2', 1 - t)); await wait(260); },
   async dive(e) { const v = V.units.get(e.id), [x, y] = at(e.x, e.y); snd('spawn'); float(x, y - 66 * k, 'Goes under', '#ffe27a'); add(x, y, 12, { up: 1, c: V.T[ix(e.x, e.y)] === WATER ? ['#e6fbff', '#8fd6d8'] : ['#5f4a34', '#8a6b4a'], v: 150, w: 30 }); if (v) await tween(260, t => { v.z = -t * t * 62 * k; v.clip = 1; }); },
-  async blocked(e) { const [x, y] = at(e.x, e.y); snd('bump'); bang(3); add(x, y, 10, { c: ['#5f4a34', '#8a6b4a'], v: 130 }); float(x, y - 66 * k, 'Burrow blocked', '#ffe27a'); await wait(170); },
+  async blocked(e) { const [x, y] = at(e.x, e.y); snd('bump'); bang(3); add(x, y, 10, { c: ['#5f4a34', '#8a6b4a'], v: 130 }); float(x, y - 66 * k, e.s || 'Burrow blocked', '#ffe27a'); await wait(170); },
   // an enemy has settled on its next attack: its marks and its place in the order show before the next one moves
   async intent(e) {
     const u = e.snap.units.find(q => q.id === e.id); if (!u || !u.intent || u.stun || u.side !== 'e') return;
