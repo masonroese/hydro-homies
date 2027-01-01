@@ -721,7 +721,7 @@ const aboutFoe = (u, d) => u && u.sup && d.dsup ? d.dsup : u && u.sup && d.boom 
 const inspectUnit = (u, d0) => inspect(unitInfo(u, d0));
 function unitInfo(u, d0) {
   const d = d0 || UT.W[u.type] || UT.E[u.type] || UT.O[u.type], foe = u && u.side === 'e', st = [];
-  if (u) { if (u.shield) st.push('Bubbled'); if (u.burn) st.push('Burning'); if (u.crack) st.push('Cracked'); if (u.stun) st.push('Stunned'); if (u.heavy && foe) st.push('Heavy'); if (u.fly && foe) st.push('Floats'); if (UT.amph(u) && foe) st.push('Amphibious'); if (u.armor) st.push('Armoured'); }
+  if (u) { if (u.shield) st.push('Bubbled'); if (u.burn) st.push('Burning'); if (u.crack) st.push('Cracked ' + u.crack); if (u.stun) st.push('Stunned'); if (u.heavy && foe) st.push('Heavy'); if (u.fly && foe) st.push('Floats'); if (UT.amph(u) && foe) st.push('Amphibious'); if (u.armor) st.push('Armoured'); }
   let h = `${u ? `<span class="hp${foe ? '' : ' w'}">${u.hp}/${u.max}</span>` : ''}<h3>${u ? UT.nameOf(u) : d.n}</h3>`;
   if (d.t) h += `${d.amph ? `<p>${kw('Amphibious')}.</p>` : ''}${learned(d.id).map(([n, x]) => `<p><em>${n}.</em> ${kw(x)}</p>`).join('')}${u && UT.sunk(C, u) ? '<p>Standing in water: no Attacks from here.</p>' : ''}`;
   else h += `<p>${kw(aboutFoe(u, d))}</p>`;
@@ -759,7 +759,8 @@ function foeCard(u) {
   if (u.fly) h += row('Floats', 'can\'t be swept away by water.');
   if (UT.amph(u)) h += row('Amphibious', kw(UT.KEY.amphibious[1]));
   if (u.armor) h += row('Armour', kw(`attacks do ${u.armor} less. Collisions and fire get through.`));
-  for (const [k, l] of [['shield', 'Bubbled'], ['burn', 'Burning'], ['crack', 'Cracked']]) if (u[k]) h += row(l, kw(UT.KEY[UT.KEYALIAS[l.toLowerCase()] || k][1]));
+  if (u.crack) h += row(`Cracked ${u.crack}`, `takes 1 more from every hit, ${u.crack > 1 ? `for ${u.crack} turns` : 'this turn'}.`);
+  for (const [k, l] of [['shield', 'Bubbled'], ['burn', 'Burning']]) if (u[k]) h += row(l, kw(UT.KEY[UT.KEYALIAS[l.toLowerCase()] || k][1]));
   return h;
 }
 function openFoe(u) {

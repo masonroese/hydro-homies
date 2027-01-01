@@ -335,7 +335,8 @@ function stun(C, u) {
   if (u.boss) { if (u.stunned) return; u.stunned = 1; }   // a boss only falls for it once
   u.stun = 1; ev(C, 'stun', { x: u.x, y: u.y, id: u.id });
 }
-function crack(C, u) { if (u && !u.dead && !u.crack) { u.crack = 1; ev(C, 'crack', { x: u.x, y: u.y, id: u.id }); } }
+// u.crack: how many turns it stays Cracked, this one included. More Crack adds to it; endTurn counts it down.
+function crack(C, u, n) { if (u && !u.dead) { u.crack = (u.crack || 0) + (n || 1); ev(C, 'crack', { x: u.x, y: u.y, id: u.id, n: u.crack }); } }
 Object.assign(UT, { burnUnit, ignite, shieldUnit, shieldHouse, shieldTile, stun, crack });
 
 // ---------- movement
@@ -369,7 +370,7 @@ function collide(C, u, x, y, opt) {
     ev(C, 'text', { x, y, s: 'Braced', c: 'good' });
     if (C.fl.brace > 1 && !C.fl.theirs && !C.sim) draw(C, 1);
   } else hitTile(C, x, y, 1, 'bump', null);
-  if (has(C, 'cargohook') && !C.fl.hook) for (const m of [u, q]) if (m && m.side === 'e') { C.fl.hook = 1; if (m.hp > 0) crack(C, m); }
+  if (has(C, 'cargohook') && !C.fl.hook) for (const m of [u, q]) if (m && m.side === 'e') { C.fl.hook = 1; if (m.hp > 0) crack(C, m, 2); }
   if (C.pw.longshore && !C.fl.long && !C.sim) { C.fl.long = 1; draw(C, C.pw.longshore); }
   return q;
 }
@@ -750,7 +751,7 @@ function plan(C, u) {
     let base = 0;
     if (C.F[i] && !u.burn) base -= 12;
     // Hot Coals: they go round fire when they can, and never walk to their death in it
-    if (C.pw.coals) { const n = onFire(x, y).length; base -= n * 3; if (!u.shield && n * (C.pw.coals + u.crack) >= u.hp) base -= 99; }
+    if (C.pw.coals) { const n = onFire(x, y).length; base -= n * 3; if (!u.shield && n * (C.pw.coals + (u.crack ? 1 : 0)) >= u.hp) base -= 99; }
     if (env.has(i)) base -= 14;
     if (C.spawns.some(s => s.x === x && s.y === y)) base -= 6;
     let nh = 12;
@@ -949,10 +950,11 @@ UT.endTurn = C => {
   if (C.over) return;
   C.st.took = 0;
   C.fl.long = C.fl.theirs = 1;   // Longshoremen and the Ship's Manifest only watch your own turn
-  const left = C.energy;
+  const left = C.energy, all = () => C.units.concat(C.under || []), cracked = new Set(all().filter(u => u.crack).map(u => u.id));
   ev(C, 'enemyphase', {});
   resolve(C);
   if (C.over) return;
+  for (const u of all()) if (cracked.has(u.id) && u.crack) u.crack--;   // whatever was first Cracked just now keeps it for your next turn
   for (let i = 0; i < 64; i++) if (C.F[i]) C.F[i]--;
   if (!C.boss && C.turn >= C.limit) { C.over = 'win'; C.held = 1; return; }
   C.turn++;
@@ -1511,7 +1513,7 @@ UT.newCombat = o => {
     if (l.length) addUnit(C, 'barrel', ...UT.pick(C, l));
   }
   if (has(C, 'flint')) UT.pick(C, ms).burn = 1;
-  if (has(C, 'tooth')) ms.slice().sort((a, b) => b.hp - a.hp)[0].crack = 1;
+  if (has(C, 'tooth')) ms.slice().sort((a, b) => b.hp - a.hp)[0].crack = 3;
   C.draw = UT.shuffle(C, o.deck.map(c => Object.assign({ uid: C.nid++, id: c.id, up: c.up ? 1 : 0 }, c.id === 'cutlass' ? { cid: c.cid, grow: c.grow || 0 } : null)));
   // the player picks where the divers land: they wait off the board, and the battle begins with UT.deploy
   if (o.place) { C.placing = wardens(C); C.units = C.units.filter(u => u.side !== 'w'); } else begin(C);

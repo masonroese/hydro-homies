@@ -201,7 +201,7 @@ const ANIM = {
   async fire(e) { const [x, y] = at(e.x, e.y); snd('fire'); add(x, y, 10, { up: 1, c: ['#f0652a', '#ffd35a'], v: 120, g: -50, w: 34 }); await wait(45); },
   async douse() { snd('splash'); await wait(120); },
   async stun(e) { const [x, y] = at(e.x, e.y); snd('stun'); float(x, y - 62 * k, 'Stunned', '#ffe25a'); await wait(130); },
-  async crack(e) { const [x, y] = at(e.x, e.y); snd('crack'); float(x, y - 62 * k, 'Cracked', '#ffd9a0'); add(x, y - 24 * k, 8, { c: ['#fffbe0', '#c8a06a'], v: 130 }); await wait(120); },
+  async crack(e) { const [x, y] = at(e.x, e.y); snd('crack'); float(x, y - 62 * k, 'Crack ' + e.n, '#ffd9a0'); add(x, y - 24 * k, 8, { c: ['#fffbe0', '#c8a06a'], v: 130 }); await wait(120); },
   async heal(e) { const [x, y] = at(e.x, e.y); snd('heal'); if (e.n) float(x, y - 70 * k, '+' + e.n, '#9ff08a'); add(x, y, 10, { up: 1, c: ['#9ff08a', '#e6ffe0'], v: 90, g: -40, w: 30, m: .9 }); await wait(160); },
   async power(e) { const [x, y] = at(e.x, e.y); snd('power'); float(x, y - 78 * k, e.s, '#ffe27a', 1); fx(480, t => ringFx(x, y, 20 + t * 60, '#ffe27a', 1 - t)); await wait(260); },
   async ring(e) { const [x, y] = at(e.x, e.y); snd('shock'); fx(380, t => ringFx(x, y, 14 + t * 90, '#bff1ff', 1 - t)); await wait(150); },
@@ -817,8 +817,9 @@ function orderBadge(cx, cy, n) {
 }
 // Half the width of a unit's health bar, for placing badges beside it.
 const barHalf = n => n > 8 ? 37 * k : (n * 10.2 - 1.8) * k / 2;
-// Cracked: a yellow badge with dark cracks, just right of the health bar (cx, cy is its centre).
-function crackBadge(cx, cy) {
+// Cracked: a yellow badge with dark cracks, just right of the health bar (cx, cy is its centre), and the turns it has left.
+function crackBadge(cx, cy, n) {
+  label(cx + (n > 9 ? 17.5 : 13.5) * k, cy + k, String(n), 14 * k, '#ffd35a');
   c.save(); c.translate(cx, cy); c.scale(k, k);
   c.beginPath(); c.arc(0, 0, 8, 0, Math.PI * 2); c.fillStyle = INK; c.fill();
   c.beginPath(); c.arc(0, 0, 6.2, 0, Math.PI * 2); c.fillStyle = '#ffd35a'; c.fill();
@@ -832,7 +833,7 @@ let barCv = null;
 function faded(draw, v, X, Y, F, can) {
   const U = B.ui, u = v.s;
   if (U.focus === u.id || (U.hover && U.hover[0] === u.x && U.hover[1] === u.y)) return draw(v, X, Y, F, can);
-  const w = 132 * k, up = 46 * Math.max(.8, k), h = up + 10 * k, m = c;
+  const w = 160 * k, up = 46 * Math.max(.8, k), h = up + 10 * k, m = c;
   barCv = barCv || document.createElement('canvas');
   const cw = Math.ceil(w * dpr), ch = Math.ceil(h * dpr), L = Math.round((X - w / 2) * dpr) / dpr, T = Math.round((Y - up) * dpr) / dpr;
   if (barCv.width !== cw || barCv.height !== ch) { barCv.width = cw; barCv.height = ch; }
@@ -857,7 +858,7 @@ function pips(v, X, Y, F, can) {
     for (let i = 0; i < n; i++) { c.fillStyle = i < end ? good : i < now1 ? (bl ? '#ffb347' : '#7a3a22') : i < u.hp ? (bl ? '#fff' : '#8a9aa0') : '#34474c'; c.fillRect(x0 + i * (w + g), Y - h, w, h); }
     if (u.armor) { c.save(); c.translate(x0 - 10 * k, Y - h / 2); c.scale(k, k); A.poly(c, [[-5, -6], [5, -6], [5, 1], [0, 7], [-5, 1]], '#c8d2d0', { s: 1, lw: 1.8 }); c.restore(); }
   }
-  if (u.crack) crackBadge(X + barHalf(n) + 11 * k, Y - 4.5 * k);
+  if (u.crack) crackBadge(X + barHalf(n) + 11 * k, Y - 4.5 * k, u.crack);
   if (turnNo.has(u.id)) {
     if (u.intent && !u.stun) orderBadge(X, Y - (n > 8 ? 13 : 11) * k - 11 * Math.max(.8, k), turnNo.get(u.id));
     else if (U.busy) turnNo.delete(u.id);   // it has had its go
@@ -937,7 +938,7 @@ function overlays(U, C, base, F) {
       if (d && d.stun && !u.stun) { c.save(); c.translate(X, Y - 66 * k); c.scale(k, k); fxProps(q => q.stars(0, 0)); c.restore(); }
       if (d && d.shield && !u.shield) { c.save(); c.globalAlpha = .7; shieldAround(u.type, X, Y + 6 * k, k * SPR); c.restore(); }
       if (d && d.burn && !u.burn) { c.save(); c.translate(X - 14 * k, Y); c.scale(k, k); fxProps(q => q.flame(0, 0, .8)); c.restore(); }
-      if (d && d.crack && !u.crack) { c.save(); c.globalAlpha = .55 + Math.sin(now * 6) * .3; crackBadge(X + barHalf(u.max) + 11 * k, Y + 6 * k - v0lift(u) - 4.5 * k); c.restore(); }
+      if (d && d.crack > (u.crack || 0)) { c.save(); c.globalAlpha = .55 + Math.sin(now * 6) * .3; crackBadge(X + barHalf(u.max) + 11 * k, Y + 6 * k - v0lift(u) - 4.5 * k, d.crack); c.restore(); }
     }
     for (const d of D.units) if (!C.units.some(q => q.id === d.id)) { c.globalAlpha = .62; A.draw(c, d.type, px(d.x, d.y), py(d.x, d.y) + 6 * k, k * SPR, dpr, { sup: d.sup }); c.globalAlpha = 1; }
     for (let i = 0; i < 64; i++) {

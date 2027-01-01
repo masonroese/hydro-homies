@@ -13,7 +13,7 @@ function value(C) {
     if (u.side === 'w') s += 9 + u.hp * 2.5 + u.shield * 1.2 - (UT.sunk(D, u) ? 1.5 : 0);
     else if (u.side === 'e') {
       const d = UT.E[u.type];
-      s -= (u.boss ? 4 : d.elite ? 7 : u.type === 'egg' ? 3 : 5) + u.hp * (u.boss ? 3.4 : 1.6) - u.burn * 1.4 - u.crack * 1.2 + u.shield * 1.2;
+      s -= (u.boss ? 4 : d.elite ? 7 : u.type === 'egg' ? 3 : 5) + u.hp * (u.boss ? 3.4 : 1.6) - u.burn * 1.4 - Math.min(3, u.crack) * .6 + u.shield * 1.2;
       if (!u.fly && !u.heavy && !UT.amph(u)) for (const [a, b] of UT.DIRS) if (UT.on(u.x + a, u.y + b) && D.T[UT.ix(u.x + a, u.y + b)] === 1) { s += 0.4; break; }
     }
   }
