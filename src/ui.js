@@ -73,8 +73,9 @@ function cardEl(c, o) {
   const nm = d.n + (c.up ? '+' : '');
   const longName = nm.length > 13 || /\S{12}/.test(nm);
   const type = UT.TYPE[d.ty], rank = RARITY[d.r];
+  const rankLabel = ['u', 'r', 'boss'].includes(d.r) ? `<span class="rank">${rank}</span>` : '';
   const e = el(`card a-${d.a} r-${d.r}${d.ty === 'X' ? ' ominous' : ''}${c.up ? ' up' : ''}`,
-    `<div class="art" style="background-image:${A.cardBg(c.id)}"></div><div class="nm${longName ? ' long' : ''}">${nm}</div><div class="tx${plain.length > 55 ? ' long' : ''}${plain.length > 78 ? ' dense' : ''}"><span>${fmt(tx)}</span></div><div class="ty" title="${rank ? rank + ' ' : ''}${type}">${d.r === 'boss' ? 'Boss ' : ''}${type}</div>`);
+    `<div class="art" style="background-image:${A.cardBg(c.id)}"></div><div class="nm${longName ? ' long' : ''}">${nm}</div><div class="tx${plain.length > 55 ? ' long' : ''}${plain.length > 78 ? ' dense' : ''}"><span>${fmt(tx)}</span></div><div class="ty" title="${rank ? rank + ' ' : ''}${type}">${type}${rankLabel}</div>`);
   if (d.c >= 0) {
     const dial = el('co gauge', '<span></span>');
     dial.setAttribute('role', 'img');
