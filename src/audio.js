@@ -1,5 +1,5 @@
 // Hydro Homies: recorded sounds (src/sfx; JC Sounds' Pirate Pack Vol 1, CC-BY 4.0, and CC0 sets, credited in the README),
-// with synthesised effects until the recordings load and for the win and lose tunes; map music is synthesised, battles play src/music/battle.m4a.
+// with synthesised effects until the recordings load and for the win and lose tunes; map music is synthesised, battles play the recorded tracks in src/music.
 (function (G) {
 'use strict';
 const UT = G.UT, S = UT.SND = { on: true, music: true, vol: .4 };   // vol: see setVol
@@ -220,19 +220,24 @@ function rec(n) {
 // Music only plays in battles: a shuffled playlist of recorded tracks, a new one each battle and
 // the next when one ends. The title and crew screens play waves and gulls instead (the storm
 // ambience fades out under them); the map and shops have no music. Gains even out loudness.
-// Everything but battle.m4a is CC BY / CC0, credited in the README and the menu.
-S.mood = 'title'; S.act = 0;
+// opener.mp3 stays out of the shuffle: S.cue says when it plays (UT.songCue).
+// Everything but battle.m4a and opener.mp3 is CC BY / CC0, credited in the README and the menu.
+S.mood = 'title'; S.act = 0; S.cue = ''; S.run = null;
 const LIST = [['battle.m4a', .55], ['arex.mp3', .8], ['gangstazz.mp3', .8], ['newbeat.mp3', .8], ['lazy.mp3', .8], ['trappist.mp3', 1], ['planetman.mp3', .8]];
-let order = [], song = null, songGain = 1, inFight = false, shore = null;
-function nextSong() {
-  if (!order.length) { order = LIST.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } }
-  const [f, g] = LIST[order.pop()];
+const OPENER = ['opener.mp3', .85];
+let order = [], early = null, song = null, songGain = 1, inFight = false, shore = null;
+function nextSong(first) {
+  // early: the run that has already heard the opener as the second song of its first battle
+  const open = S.cue === 'final' || (S.cue === (first ? 'now' : 'next') && early !== S.run);
+  if (open && S.cue === 'next') early = S.run;
+  if (!open && !order.length) { order = LIST.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } }
+  const [f, g] = open ? OPENER : LIST[order.pop()];
   if (!song) { song = new Audio(); song.addEventListener('ended', () => { nextSong(); songTick(); }); }
   song.src = 'src/music/' + f; songGain = g;
 }
 function songTick() {
   const on = S.on && S.music && !(G.document && document.hidden), fight = S.mood === 'fight' || S.mood === 'boss';
-  if (fight && !inFight) nextSong();   // every battle starts a fresh track
+  if (fight && !inFight) nextSong(true);   // every battle starts a fresh track
   inFight = fight;
   if (on && fight) { song.volume = Math.min(1, S.vol * songGain * .7); if (song.paused) song.play().catch(() => {}); }
   else if (song && !song.paused) song.pause();

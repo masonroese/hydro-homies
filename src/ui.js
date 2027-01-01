@@ -277,7 +277,7 @@ function openFight(fresh) {
   hud.hidden = false; $('#fight').hidden = false; scr.hidden = true; over.hidden = true; B.ui.lamp = null;
   scr.className = '';
   B.act = R.act; B.sync(C); B.shown = C.beacon;
-  SND.act = R.act; SND.mood = node.k === 'boss' ? 'boss' : 'fight';
+  SND.act = R.act; SND.cue = UT.songCue(R, node); SND.run = R.seed; SND.mood = node.k === 'boss' ? 'boss' : 'fight';
   if (node.k === 'boss') primeBossDap(R.crew);
   if (!rewindArt) {
     rewindArt = new Image();
@@ -902,7 +902,7 @@ async function finish() {
   B.banner(fled ? 'It got away' : won ? (C.boss ? 'It sinks' : 'Successful defense!') : 'Lights out', won && !fled ? 'good' : 'bad');
   const c = C, n = node, had = R.st.bounties, rw = UT.finishFight(R, c, n);
   if (won) {
-    R.pearls += rw.pearls; rw.bottleOpen = !!rw.bottle; rw.relicOpen = !!rw.relic;
+    rw.pearlsOpen = rw.pearls > 0; rw.bottleOpen = !!rw.bottle; rw.relicOpen = !!rw.relic;
     R.scr = n.k === 'boss' && R.act === 2 ? { k: 'end', won: 1 } : { k: 'reward', rw };
   } else R.scr = { k: 'end', won: 0, why: c.beacon <= 0 ? 'The Beacon went out.' : 'All three divers are down.' };
   const pay = R.dev ? null : UT.metaBattle(meta, R, c, n, won, R.st.bounties > had); if (rw) rw.earn = pay;
@@ -1265,10 +1265,10 @@ function reward(at) {
   const s = el('sheet', `<h1>${rw.fled ? 'It got away' : boss ? 'The coast is quiet' : 'Salvage'}</h1><ul class="notes">${rw.fled ? `<li>${rw.fledN || UT.E[rw.fled].n} was still alive when the battle ended, so there are no rewards.</li>` : ''}${rw.notes.map(n => `<li>${n}</li>`).join('')}${rw.missed ? `<li>Bounty missed: ${rw.missed}.</li>` : ''}${rw.earn && rw.earn.coins ? `<li><b>+${rw.earn.coins} coins</b> for the bounty.</li>` : ''}</ul>`), items = [];
   const list = el('spoils'), tick = `<img class="tick" src="${img('m', 'tick')}" alt="Taken">`;
   // f takes it; without f it has already been taken
-  const row = (icon, name, text, f) => { const b = el('loot' + (f ? '' : ' got'), `<img src="${icon}" alt=""><div><b>${name}</b><span>${text}</span></div>${f ? '' : tick}`, f ? 'button' : 'div'); if (f) b.onclick = f; items.push(b); };
+  const row = (icon, name, text, f) => { const b = el('loot' + (f ? '' : ' got'), `<img src="${icon}" alt=""><div><b>${name}</b>${text ? `<span>${text}</span>` : ''}</div>${f ? '' : tick}`, f ? 'button' : 'div'); if (f) b.onclick = f; items.push(b); };
   const took = fx => { over.hidden = true; hideTip(); snd(fx); save(); reward(pg.at()); };
   const takeRelic = () => { rw.relicOpen = false; UT.addRelic(R, rw.relic); };
-  if (!rw.fled) row(img('m', 'pearl'), `${rw.pearls} pearls`, 'Already in your purse.');
+  if (!rw.fled) row(img('m', 'pearl'), `${rw.pearls} pearls`, '', rw.pearlsOpen && (() => { rw.pearlsOpen = false; R.pearls += rw.pearls; took('pearl'); }));
   if (rw.relic) row(img('r', rw.relic), RELICS[rw.relic].n, kwIn(RELICS[rw.relic].d), rw.relicOpen && (() => { takeRelic(); took('power'); }));
   if (rw.choose) {
     if (rw.chosen) row(img('r', rw.chosen), RELICS[rw.chosen].n, kwIn(RELICS[rw.chosen].d));
@@ -1311,11 +1311,11 @@ function reward(at) {
     items[items.length - 1].classList.add('omen');
   }
   // a relic is never left behind by accident, and a boss's relic has to be chosen
-  const left = !rw.cardDone || (rw.bottle && rw.bottleOpen), must = (rw.choose && !rw.chosen) || hull || up;
+  const left = !rw.cardDone || rw.pearlsOpen || (rw.bottle && rw.bottleOpen), must = (rw.choose && !rw.chosen) || hull || up;
   const next = el('btn ' + (left || must ? 'ghost' : 'red'), must ? (hull ? `Take the ${CARDS.dent.n} first` : up ? 'Level up first' : 'Choose a relic first') : left ? 'Skip the rest' : boss ? 'Sail on' : 'Back to the chart', 'button'); next.disabled = !!must;
   next.onclick = () => { snd('ui'); if (rw.relicOpen) takeRelic(); if (boss) { UT.nextAct(R); B.act = R.act; } map(); if (boss) B.banner(UT.ACTS[R.act].n, 'good'); };
   if (rw.earn) items.push(...el('', doneList(rw.earn.done)).children);
-  const pg = pager(scr, list, items); s.append(list, pg, next); scr.append(s); pg.fit(at); if (!rw.rung) { rw.rung = 1; if (!rw.fled) snd('pearl'); }
+  const pg = pager(scr, list, items); s.append(list, pg, next); scr.append(s); pg.fit(at);
 }
 // A choice laid over the current screen, with a way back.
 // act: [label, what it does] for a button beside Back

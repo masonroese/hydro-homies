@@ -26,6 +26,14 @@ UT.levelOf = xp => UT.XP.filter(n => xp >= n).length;
 UT.owed = R => UT.crewOf(R).w.flatMap(w => { const d = UT.diver(R, w), l = []; for (let lv = 2; lv <= UT.levelOf(d.xp); lv++) if (!d.picks[lv - 2]) l.push({ w, lv }); return l; });
 UT.levelUp = (R, w, lv, pick) => { UT.diver(R, w).picks[lv - 2] = pick; };
 UT.crewOf = R => UT.CREWS.find(c => c.id === R.crew);
+// When a battle plays the opener (src/music/opener.mp3) instead of the shuffle: all through the final boss, and once
+// early in a run, as its first song or its second, whichever the seed says. 'now' starts the battle with it, 'next'
+// plays it if the first battle outlasts its first song.
+UT.songCue = (R, node) => {
+  if (node.k === 'boss' && R.act === 2) return 'final';
+  const second = R.seed & 1, n = R.st.fights;
+  return R.dev ? '' : n === second ? 'now' : n === 0 ? 'next' : '';
+};
 
 UT.makeMap = R => {
   const ROWS = UT.ROWS, COLS = UT.COLS;
