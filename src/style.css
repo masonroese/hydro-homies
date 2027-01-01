@@ -308,6 +308,7 @@ p{margin:0}
 .grid .card{--w:142px}
 .upck{display:flex;align-items:center;gap:11px;min-height:44px;padding:0 10px;font:400 calc(23px*var(--fs))/1 var(--head);cursor:pointer}
 .upck input{width:26px;height:26px;margin:0;accent-color:var(--gold);cursor:pointer}
+.upck.small{font:400 calc(16px*var(--fs))/1.2 var(--body)}.upck.small input{width:22px;height:22px}
 .cardview .card{--w:210px!important;pointer-events:auto}.cardview .card:hover{transform:none}.cardview [data-key]{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .notes{display:grid;gap:5px;font-size:calc(17px*var(--fs));color:var(--foam);list-style:none;margin:0;padding:0}
 .notes b{color:var(--gold)}

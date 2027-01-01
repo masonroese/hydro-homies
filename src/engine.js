@@ -624,9 +624,9 @@ function trench(C, u, ts) {
   C.spawns = C.spawns.filter(s => C.T[ix(s.x, s.y)] !== WATER);
   ev(C, 'flood', { tiles: ts.filter(([x, y]) => C.T[ix(x, y)] === WATER) });
 }
-// Bosses use their ultimate on every fourth turn. 0 means this turn.
-const ULT_EVERY = 4;
-UT.ultIn = C => (ULT_EVERY - C.turn % ULT_EVERY) % ULT_EVERY;
+// Turns until a boss uses its ultimate: turn 3, then every fourth turn after. 0 means this turn.
+const ULT_FIRST = 3, ULT_EVERY = 4;
+UT.ultIn = C => ((ULT_FIRST - C.turn) % ULT_EVERY + ULT_EVERY) % ULT_EVERY;
 function freeSpot(C, u) {
   const c = [];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {

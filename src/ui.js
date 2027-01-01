@@ -632,8 +632,18 @@ function settle() {
   if (C.over) return finish();
   save(); update(); syncHover(); coach();
 }
+// Ending the turn while a diver could still walk asks first, until the box is ticked (R.noNudge, so it lasts the run).
+const canWalk = () => UT.wardens(C).filter(w => !w.moved && UT.reach(C, w, UT.moveOf(C, w)).size);
+function nudge(l) {
+  const n = l.map(w => UT.W[w.type].n), names = n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0];
+  snd('ui'); hideTip();
+  ask('End the turn?', `${names} can still move.${fc && fc.over === 'lose' ? ' Ending the turn now loses the run.' : ''}`, [['Go back'], ['End turn', () => { $('#bEnd').dataset.sure = 1; endTurn(); }, 'ghost']]);
+  const b = el('upck small', '<input type="checkbox"><span>Don’t remind me again this run</span>', 'label'), i = b.firstChild;
+  i.onchange = () => { snd('ui'); R.noNudge = i.checked ? 1 : 0; save(); }; over.querySelector('.row').before(b);
+}
 async function endTurn() {
   if (busy || !C || C.over || C.placing || R.scr.k !== 'fight') return;
+  const idle = R.noNudge || $('#bEnd').dataset.sure ? [] : canWalk(); if (idle.length) return nudge(idle);
   if (fc && fc.over === 'lose' && !$('#bEnd').dataset.sure) { $('#bEnd').dataset.sure = 1; $('#bEnd').textContent = 'End the run?'; snd('no'); setTimeout(() => { delete $('#bEnd').dataset.sure; if (C && !busy) $('#bEnd').textContent = 'End turn'; }, 2600); return; }
   delete $('#bEnd').dataset.sure;
   sel = null; selBottle = -1; pre = null; undo = []; meta.seen.ended = 1;

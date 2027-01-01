@@ -158,7 +158,7 @@ UT.E = {
   gulper: { n: 'Gulper', hp: 9, mv: 3, elite: 1, amph: 1, atks: [{ k: 'pull', d: 3 }, { k: 'tee', d: 2 }], d: 'Drags in its dinner, or sweeps the plate.' },
   ironsaw: { n: 'Ironsaw', hp: 10, mv: 3, elite: 1, amph: 1, armor: 1, atk: { k: 'charge', d: 3 }, d: 'Plated. Charges whatever is in the way.' },
   choir: { n: 'The Choir', hp: 8, mv: 2, elite: 1, amph: 1, atks: [{ k: 'ward', n: 5, d: 0 }, { k: 'lob', d: 2, splash: 1, max: 5 }], d: 'Bubbles everything one turn. Screams at a whole block the next.' },
-  // ult: what a boss does on turn 4 and every fourth turn after, instead of its usual attack
+  // ult: what a boss does on turn 3 and every fourth turn after, instead of its usual attack
   // bosses: plan picks this turn's attack, then they walk to where it lands best, like any other monster
   dredger: { n: 'The Dredger', hp: 7, mv: 2, boss: 1, amph: 1,
     atks: [{ k: 'tee', d: 2 }, { k: 'burst8', d: 1, push: 1 }, { k: 'call', n: 2, type: 'nipper', d: 0 }],
