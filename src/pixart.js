@@ -10,6 +10,8 @@ const CELLS = {frogman: [160, 480, 920, 590], walrus: [240, 480, 1120, 540], ott
 // How tall each pixel sprite stands, in game units (measured across all three poses): where health pips sit.
 const TOPS = {frogman: 79, walrus: 78, otter: 75, bosun: 78, harpooner: 78, keeper: 75, kite: 83, dynamo: 78, lineman: 78, stoker: 78, bellows: 78, wick: 78, selkie: 78, drifter: 78, sluice: 78, sapper: 78, fuse: 75, mortar: 78, mimic: 78, jester: 75, shade: 77, drummer: 78, bugler: 78, piper: 78, bulkhead: 78, rivet: 78, anchor: 78, nipper: 55, spitter: 56, urchin: 55, skipper: 67, puffer: 57, hermit: 54, sawfish: 58, jelly: 58, eel: 56, angler: 60, conch: 54, brood: 54, kelper: 62, worm: 67, egg: 38, fry: 38, oldpincers: 68, matron: 74, stormray: 68, gulper: 67, ironsaw: 58, choir: 73, dredger: 68, bell: 75, tentacle: 77, mother: 80, barrel: 77, buoy: 77, rod: 74};
 const CELL = 80, FX = 40, FY = 72;
+// The separately packed monsters use the same origin and keep the timings from art.js.
+const MONSTER_TOPS = { mantis: 55, hagfish: 65, inkfish: 67, bullshark: 78, wrack: 75 };
 // The sprite box from art.js: 220 x 180 game units, feet at (110, 145), at A.pixelSize units a pixel.
 const P = A.pixelSize, W = Math.round(220 / P), H = Math.round(180 / P), OX = Math.round(110 / P) - FX, OY = Math.round(145 / P) - FY;
 const here = (document.currentScript && document.currentScript.src) || location.href;
@@ -21,17 +23,30 @@ Promise.all(sheets.map(im => im.decode ? im.decode() : new Promise((ok, no) => {
 A.pixelArt = () => ready;
 
 const cache = new Map();
-// The blue Super monsters: one strip of the same three frames each, at sprites/super/<type>.png. Fetched the first time one is
-// drawn; until then, or if it can't be, the ordinary sprite stands in.
-const supers = {};
-const strip = type => {
-  let im = supers[type];
-  if (!im) { im = supers[type] = new Image(); im.src = new URL('sprites/super/' + type + '.png', here).href; }
-  return im.complete && im.naturalWidth ? im : null;
+// The new monsters and all Super variants use horizontal strips of three frames.
+const strips = new Map();
+const stripReady = im => im.complete && im.naturalWidth === CELL * 3 && im.naturalHeight === CELL;
+const strip = (folder, type) => {
+  const path = 'sprites/' + folder + '/' + type + '.png';
+  let im = strips.get(path);
+  if (!im) {
+    im = new Image();
+    if (folder === 'monsters') im.onload = () => {
+      if (!stripReady(im)) return;
+      A.TOP[type] = MONSTER_TOPS[type];
+      if (A.onPixels) A.onPixels();
+    };
+    strips.set(path, im);
+    im.src = new URL(path, here).href;
+  }
+  return stripReady(im) ? im : null;
 };
+for (const type of Object.keys(MONSTER_TOPS)) strip('monsters', type);
+
 A.sprite = (type, px, tint, frame, sup) => {
-  const cell = ready && CELLS[type], blue = sup && cell && UT.E[type] ? strip(type) : null;
-  if (!cell) return base(type, px, tint, frame, sup);
+  const cell = ready && CELLS[type], monster = MONSTER_TOPS[type] && strip('monsters', type);
+  const blue = sup && (cell || monster) && UT.E[type] ? strip('super', type) : null;
+  if ((!cell && !monster) || (monster && sup && !blue)) return base(type, px, tint, frame, sup);
   const f = frame === 1 || frame === 2 ? frame : 0, key = type + '|' + f + '|' + (tint || '') + (blue ? '|s' : '');
   let im = cache.get(key);
   if (im) return im;
@@ -39,7 +54,7 @@ A.sprite = (type, px, tint, frame, sup) => {
   im = document.createElement('canvas'); im.width = W; im.height = H;
   const c = im.getContext('2d');
   c.imageSmoothingEnabled = false;
-  if (blue) c.drawImage(blue, f * CELL, 0, CELL, CELL, OX, OY, CELL, CELL);
+  if (blue || monster) c.drawImage(blue || monster, f * CELL, 0, CELL, CELL, OX, OY, CELL, CELL);
   else c.drawImage(sheets[f], cell[0], cell[1], CELL, CELL, OX, OY, CELL, CELL);
   if (tint) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = tint; c.fillRect(0, 0, W, H); }
   cache.set(key, im);
