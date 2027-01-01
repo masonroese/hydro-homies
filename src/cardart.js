@@ -448,7 +448,7 @@ const M = {
 };
 const ic = new Map();
 A.icon = (kind, id) => {
-  if ((kind === 'r' && id !== 'leaky' && id !== 'shears' && !UT.RELICS[id].by) || (kind === 'b' && Object.hasOwn(B, id))) {   // the rest have no painting yet
+  if ((kind === 'r' && id !== 'leaky' && !UT.RELICS[id].by) || (kind === 'b' && Object.hasOwn(B, id))) {   // the rest have no painting yet
     return `src/sprites/items/${kind}-${id}.webp`;
   }
   const key = kind + id;
